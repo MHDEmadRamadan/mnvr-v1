@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { filterComboboxOptions } from "@/lib/combobox-filter";
 import { FieldShell, inputClass } from "@/components/form/FieldShell";
 import { fieldControlAriaProps } from "@/lib/form-validation";
+import type { EntityExistenceTone } from "@/lib/form-entity-hints";
 
 type ComboboxFieldProps = {
   label: string;
@@ -15,6 +16,7 @@ type ComboboxFieldProps = {
   allowCustom?: boolean;
   error?: string;
   hint?: string;
+  hintTone?: EntityExistenceTone;
   required?: boolean;
   placeholder?: string;
   className?: string;
@@ -33,6 +35,7 @@ export function ComboboxField({
   allowCustom = true,
   error,
   hint,
+  hintTone,
   required,
   placeholder,
   className,
@@ -159,6 +162,7 @@ export function ComboboxField({
       label={label}
       error={error}
       hint={hint}
+      hintTone={hintTone}
       required={required}
       className={className}
       fieldKey={fieldKey}

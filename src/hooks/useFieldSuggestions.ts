@@ -66,7 +66,7 @@ export function useFieldSuggestions(enabled = true) {
   );
 
   return useMemo(
-    () => ({ getComboboxOptions, loading, error, refresh }),
-    [getComboboxOptions, loading, error, refresh],
+    () => ({ getComboboxOptions, loading, error, refresh, suggestions }),
+    [getComboboxOptions, loading, error, refresh, suggestions],
   );
 }

@@ -7,6 +7,7 @@ import {
   CellWrap,
   formatCount,
   formatDisplayDate,
+  RepeatCountBadge,
   RowIndexCell,
   sanitizeText,
   StatusPill,
@@ -65,6 +66,13 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
             {sanitizeText(r.deviceImei)}
           </span>
         ),
+      },
+      {
+        id: "repeatCount",
+        label: "Repeat Count",
+        className: "min-w-[6.5rem] w-[100px]",
+        sortValue: (r) => r.repeatCount,
+        render: (r) => <RepeatCountBadge count={r.repeatCount} />,
       },
       {
         id: "deviceTickets",

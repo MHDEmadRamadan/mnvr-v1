@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { FieldShell, inputClass, type FieldShellVariant } from "@/components/form/FieldShell";
 import { fieldControlAriaProps } from "@/lib/form-validation";
+import type { EntityExistenceTone } from "@/lib/form-entity-hints";
 
 export function TextField({
   label,
@@ -10,6 +11,7 @@ export function TextField({
   onChange,
   error,
   hint,
+  hintTone,
   required,
   autoComplete,
   placeholder,
@@ -24,6 +26,7 @@ export function TextField({
   onChange: (value: string) => void;
   error?: string;
   hint?: string;
+  hintTone?: EntityExistenceTone;
   required?: boolean;
   autoComplete?: string;
   placeholder?: string;
@@ -40,6 +43,7 @@ export function TextField({
       label={label}
       error={error}
       hint={hint}
+      hintTone={hintTone}
       required={required}
       className={className}
       fieldKey={fieldKey}

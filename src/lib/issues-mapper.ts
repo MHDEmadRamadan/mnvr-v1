@@ -31,6 +31,7 @@ export type IssueRow = {
   other_issue: string | null;
   description: string | null;
   created_at: string;
+  repeat_count?: number | null;
   status?: "open" | "resolved" | null;
   created_by?: string | null;
   resolved_by?: string | null;
@@ -205,6 +206,10 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     otherIssue: str(row.other_issue),
     description: str(row.description),
     createdAt: row.created_at,
+    repeatCount:
+      typeof row.repeat_count === "number" && Number.isFinite(row.repeat_count)
+        ? Math.max(1, Math.trunc(row.repeat_count))
+        : 1,
     status: row.status === "resolved" ? "resolved" : "open",
     createdById: row.created_by ?? null,
     createdByName: profileDisplayName(creator, row.created_by),

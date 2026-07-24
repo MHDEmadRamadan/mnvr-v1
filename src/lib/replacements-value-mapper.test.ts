@@ -155,6 +155,7 @@ describe("issueToMaintenanceForm — edit load", () => {
       otherIssue: "",
       description: "",
       createdAt: new Date().toISOString(),
+      repeatCount: 1,
       imeiChanged: true,
       simChanged: "SIM-99",
       deviceChanged: false,

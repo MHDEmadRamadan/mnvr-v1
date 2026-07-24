@@ -18,6 +18,7 @@ const SORT_KEY_TO_SQL: Record<string, string> = {
   vehicleNumber: "vehicle_number",
   flespiStatus: "flespi_status",
   screenStatus: "screen_status",
+  repeatCount: "repeat_count",
 };
 
 export function resolveFilterSort(sort: IssueSort): { sortKey: string; ascending: boolean } {

@@ -9,6 +9,8 @@ function cellText(row: Issue, colId: string): string {
       return sanitizeText(row.vehicleNumber);
     case "deviceImei":
       return sanitizeText(row.deviceImei);
+    case "repeatCount":
+      return formatCount(row.repeatCount);
     case "deviceTickets":
       return sanitizeText(row.deviceTickets);
     case "softwareVersion":

@@ -14,6 +14,7 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     otherIssue: "",
     description: "First line\nSecond line",
     createdAt: "2026-07-11T10:15:00.000Z",
+    repeatCount: 1,
     status: "open",
     createdByName: "Ahmed",
     editedByName: null,

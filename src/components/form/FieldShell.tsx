@@ -1,4 +1,5 @@
 import { dashboardInput } from "@/components/issues/dashboard-ui";
+import type { EntityExistenceTone } from "@/lib/form-entity-hints";
 
 export type FieldShellVariant = "dashboard" | "auth";
 
@@ -22,10 +23,23 @@ function ErrorIcon() {
   );
 }
 
+function HintDot({ tone }: { tone: EntityExistenceTone }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={[
+        "mt-0.5 h-2 w-2 shrink-0 rounded-full",
+        tone === "new" ? "bg-emerald-500 dark:bg-emerald-400" : "bg-sky-500 dark:bg-sky-400",
+      ].join(" ")}
+    />
+  );
+}
+
 export function FieldShell({
   label,
   error,
   hint,
+  hintTone,
   required,
   children,
   className,
@@ -37,6 +51,8 @@ export function FieldShell({
   label: string;
   error?: string;
   hint?: string;
+  /** Visual tone for entity existence hints (create form). */
+  hintTone?: EntityExistenceTone;
   required?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -49,6 +65,12 @@ export function FieldShell({
 }) {
   const errorId = controlId && error ? `${controlId}-error` : undefined;
   const hasError = Boolean(error);
+  const hintClass =
+    hintTone === "new"
+      ? "text-emerald-700 dark:text-emerald-400"
+      : hintTone === "existing"
+        ? "text-sky-700 dark:text-sky-400"
+        : "text-zinc-500 dark:text-zinc-400";
 
   return (
     <div className={["block", className ?? ""].join(" ")} data-field-key={fieldKey}>
@@ -73,7 +95,10 @@ export function FieldShell({
       )}
       {children}
       {hint && !error ? (
-        <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{hint}</span>
+        <span className={["mt-1 flex items-start gap-1.5 text-xs font-medium", hintClass].join(" ")}>
+          {hintTone ? <HintDot tone={hintTone} /> : null}
+          <span>{hint}</span>
+        </span>
       ) : null}
       {error ? (
         <p

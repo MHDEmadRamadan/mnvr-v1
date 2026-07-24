@@ -11,9 +11,12 @@ import {
 } from "@/lib/maintenance-record-schema";
 import { applyMaintenanceFormPatch } from "@/lib/maintenance-form-patch";
 import { getFirstErrorKey, reconcileFieldErrors } from "@/lib/form-validation";
+import { deviceExistenceHint, vehicleExistenceHint, type EntityExistenceHint } from "@/lib/form-entity-hints";
 import { useFieldSuggestions } from "@/hooks/useFieldSuggestions";
 import { MaintenanceRecordForm } from "@/components/issues/MaintenanceRecordForm";
 import { dashboardBtnPrimary, dashboardBtnSecondary, dashboardPanel } from "@/components/issues/dashboard-ui";
+
+const ENTITY_HINT_DEBOUNCE_MS = 300;
 
 export function IssueModal({
   open,
@@ -33,8 +36,16 @@ export function IssueModal({
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const { getComboboxOptions, loading: suggestionsLoading, error: suggestionsError, refresh } =
-    useFieldSuggestions(open);
+  const [fieldHints, setFieldHints] = useState<
+    Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>
+  >({});
+  const {
+    getComboboxOptions,
+    loading: suggestionsLoading,
+    error: suggestionsError,
+    refresh,
+    suggestions,
+  } = useFieldSuggestions(open);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +55,7 @@ export function IssueModal({
     setFocusErrorKey(null);
     setSubmitAttempted(false);
     setSaveSuccess(false);
+    setFieldHints({});
   }, [open, isEdit, issue]);
 
   useEffect(() => {
@@ -54,6 +66,38 @@ export function IssueModal({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, open]);
+
+  useEffect(() => {
+    if (!open || isEdit) {
+      setFieldHints({});
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const suggestionsReady = !suggestionsLoading && !suggestionsError;
+      const next: Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>> = {};
+      const vehicleHint = vehicleExistenceHint(
+        values.vehicleNumber,
+        suggestions.vehicle_number,
+        suggestionsReady,
+      );
+      const imeiHint = deviceExistenceHint(values.imei, suggestions.imei, suggestionsReady);
+      if (vehicleHint) next.vehicleNumber = vehicleHint;
+      if (imeiHint) next.imei = imeiHint;
+      setFieldHints(next);
+    }, ENTITY_HINT_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    open,
+    isEdit,
+    values.vehicleNumber,
+    values.imei,
+    suggestions.vehicle_number,
+    suggestions.imei,
+    suggestionsLoading,
+    suggestionsError,
+  ]);
 
   const handleChange = useCallback((patch: Partial<MaintenanceRecordFormValues>) => {
     setValues((prev) => {
@@ -141,6 +185,7 @@ export function IssueModal({
               getComboboxOptions={getComboboxOptions}
               suggestionsLoading={suggestionsLoading}
               suggestionsError={suggestionsError}
+              fieldHints={isEdit ? undefined : fieldHints}
               focusErrorKey={focusErrorKey}
               onFocusErrorHandled={handleFocusErrorHandled}
             />

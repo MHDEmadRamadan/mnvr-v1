@@ -26,6 +26,10 @@ export type Issue = {
   /** Issue table description */
   description: string;
   createdAt: string;
+  /**
+   * Total issues for the same (vehicle_id, imei). Shared by every issue in that pair.
+   */
+  repeatCount: number;
   /** Kept for DB column compatibility; not used as a workflow in the UI. */
   status?: IssueWorkflowStatus;
   createdById?: string | null;

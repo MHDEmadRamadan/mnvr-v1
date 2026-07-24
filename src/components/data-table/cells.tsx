@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { repeatCountTone } from "@/lib/issues/repeat-count";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -97,3 +98,26 @@ export function RowIndexCell({ n }: { n: number }) {
     </span>
   );
 }
+
+const REPEAT_COUNT_TONE: Record<ReturnType<typeof repeatCountTone>, string> = {
+  gray: "bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/20 dark:bg-zinc-500/15 dark:text-zinc-300 dark:ring-zinc-500/30",
+  blue: "bg-sky-500/10 text-sky-800 ring-1 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/35",
+  yellow:
+    "bg-amber-500/10 text-amber-900 ring-1 ring-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/35",
+  red: "bg-red-500/10 text-red-700 ring-1 ring-red-500/25 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/35",
+};
+
+export function RepeatCountBadge({ count }: { count: number | null | undefined }) {
+  const value = typeof count === "number" && Number.isFinite(count) ? Math.max(1, Math.trunc(count)) : 1;
+  const tone = repeatCountTone(value);
+  return (
+    <span
+      className={`inline-flex min-w-[1.75rem] items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${REPEAT_COUNT_TONE[tone]}`}
+      title={`Repeat count ${value}`}
+    >
+      {value}
+    </span>
+  );
+}
+
+export { repeatCountTone };

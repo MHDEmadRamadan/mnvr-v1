@@ -28,6 +28,10 @@ describe("issues pagination helpers", () => {
       sortKey: "imei",
       ascending: true,
     });
+    assert.deepEqual(resolveFilterSort({ key: "repeatCount", direction: "desc" }), {
+      sortKey: "repeat_count",
+      ascending: false,
+    });
   });
 
   it("lists global search fields used by SQL RPC", () => {

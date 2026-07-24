@@ -9,6 +9,7 @@ import {
   type MaintenanceFormSectionId,
   type MaintenanceFormFieldConfig,
 } from "@/config/maintenance-form-config";
+import type { EntityExistenceHint } from "@/lib/form-entity-hints";
 import { FormFieldRenderer } from "@/components/form/FormFieldRenderer";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { getSectionsWithErrors, scrollAndFocusField } from "@/lib/form-validation";
@@ -20,6 +21,8 @@ type MaintenanceRecordFormProps = {
   getComboboxOptions: (field: MaintenanceFormFieldConfig, currentValue?: string | null) => string[];
   suggestionsLoading?: boolean;
   suggestionsError?: string | null;
+  /** Non-blocking informational hints (create mode vehicle / IMEI detection). */
+  fieldHints?: Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>;
   /** Set on failed submit to expand sections, scroll, and focus the first invalid field. */
   focusErrorKey?: string | null;
   onFocusErrorHandled?: () => void;
@@ -39,6 +42,7 @@ export function MaintenanceRecordForm({
   getComboboxOptions,
   suggestionsLoading,
   suggestionsError,
+  fieldHints,
   focusErrorKey,
   onFocusErrorHandled,
 }: MaintenanceRecordFormProps) {
@@ -158,6 +162,7 @@ export function MaintenanceRecordForm({
                       errors={errors}
                       onChange={onChange}
                       getComboboxOptions={getComboboxOptions}
+                      fieldHints={fieldHints}
                     />
                   ))}
                 </div>

@@ -9,6 +9,7 @@ import {
   EmptyCell,
   formatCount,
   formatDisplayDate,
+  RepeatCountBadge,
   sanitizeText,
   StatusPill,
 } from "@/components/data-table/cells";
@@ -130,7 +131,7 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Vehicle</p>
           <p className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
@@ -146,6 +147,12 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
           <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             {sanitizeText(issue.deviceImei) === "—" ? <EmptyCell /> : issue.deviceImei}
           </p>
+        </div>
+        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Repeat Count</p>
+          <div className="mt-1.5">
+            <RepeatCountBadge count={issue.repeatCount ?? 1} />
+          </div>
         </div>
       </div>
 

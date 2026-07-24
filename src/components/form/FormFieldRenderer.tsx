@@ -2,6 +2,7 @@
 
 import type { MaintenanceRecordFormValues } from "@/types/maintenance-record";
 import type { MaintenanceFormFieldConfig } from "@/config/maintenance-form-config";
+import type { EntityExistenceHint } from "@/lib/form-entity-hints";
 import { ComboboxField } from "@/components/form/ComboboxField";
 import { TextField } from "@/components/form/TextField";
 import { TextAreaField } from "@/components/form/TextAreaField";
@@ -16,6 +17,8 @@ type FormFieldRendererProps = {
   errors: Record<string, string>;
   onChange: (patch: Partial<MaintenanceRecordFormValues>) => void;
   getComboboxOptions: (field: MaintenanceFormFieldConfig, currentValue?: string | null) => string[];
+  /** Optional non-blocking hints keyed by form field (e.g. vehicle / IMEI existence). */
+  fieldHints?: Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>;
 };
 
 export function FormFieldRenderer({
@@ -24,9 +27,11 @@ export function FormFieldRenderer({
   errors,
   onChange,
   getComboboxOptions,
+  fieldHints,
 }: FormFieldRendererProps) {
   const error = errors[field.key];
   const fieldKey = field.key;
+  const hintInfo = fieldHints?.[field.key];
   const set =
     <K extends keyof MaintenanceRecordFormValues>(key: K) =>
     (value: MaintenanceRecordFormValues[K]) =>
@@ -40,6 +45,8 @@ export function FormFieldRenderer({
           value={values[field.key] as string}
           onChange={set(field.key) as (v: string) => void}
           error={error}
+          hint={hintInfo?.message}
+          hintTone={hintInfo?.tone}
           required={field.required}
           autoComplete={field.autoComplete}
           placeholder={field.placeholder}
@@ -73,6 +80,8 @@ export function FormFieldRenderer({
           onChange={set(field.key) as (v: string) => void}
           allowCustom={field.allowCustom ?? true}
           error={error}
+          hint={hintInfo?.message}
+          hintTone={hintInfo?.tone}
           required={field.required}
           placeholder={field.placeholder}
           className={field.className}

@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { LOCKED_COLUMN_KEYS } from "@/lib/issue-row-utils";
 
-const STORAGE_KEY = "mnvr-issues-visible-columns-v6";
+const STORAGE_KEY = "mnvr-issues-visible-columns-v7";
 const COLUMNS_EVENT = "mnvr-issues-columns-change";
 
 export const DEFAULT_VISIBLE_COLUMNS = [
   "_rowNum",
   "vehicleNumber",
   "deviceImei",
+  "repeatCount",
   "softwareVersion",
   "flespiStatus",
   "screenStatus",
