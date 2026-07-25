@@ -6,27 +6,6 @@ import { LOCKED_COLUMN_KEYS } from "@/lib/issue-row-utils";
 const STORAGE_KEY = "mnvr-issues-visible-columns-v7";
 const COLUMNS_EVENT = "mnvr-issues-columns-change";
 
-export const DEFAULT_VISIBLE_COLUMNS = [
-  "_rowNum",
-  "vehicleNumber",
-  "deviceImei",
-  "repeatCount",
-  "softwareVersion",
-  "flespiStatus",
-  "screenStatus",
-  "dotMatrixStatus",
-  "issueType",
-  "motherboardIssue",
-  "pmmIssue",
-  "ssdIssue",
-  "motherboardType",
-  "ssdType",
-  "diskHealth",
-  "powerOnHours",
-  "createdAt",
-  "description",
-] as const;
-
 function mergeLocked(keys: string[]): string[] {
   return [...new Set([...LOCKED_COLUMN_KEYS, ...keys])];
 }
@@ -84,10 +63,8 @@ function subscribe(onStoreChange: () => void) {
  * and during client hydration, then getSnapshot (localStorage) after hydration.
  */
 export function useIssueColumns(allKeys: string[]) {
-  const defaults = useMemo(
-    () => mergeLocked(DEFAULT_VISIBLE_COLUMNS.filter((k) => allKeys.includes(k))),
-    [allKeys],
-  );
+  /** First visit / Reset defaults: every available column is visible. */
+  const defaults = useMemo(() => mergeLocked(allKeys), [allKeys]);
 
   const serverSnapshot = useMemo(() => serializeKeys(defaults), [defaults]);
 

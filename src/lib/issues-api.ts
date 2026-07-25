@@ -68,12 +68,25 @@ async function pageFilteredIssueIds(
 async function fetchIssuesByIds(ids: string[]): Promise<Issue[]> {
   if (ids.length === 0) return [];
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase.from("issues").select(ISSUES_ENRICHED_SELECT).in("id", ids);
-  if (error) throw new Error(error.message);
+  const uniqueIds = [...new Set(ids)];
+  const byId = new Map<string, Issue>();
 
-  const mapped = ((data ?? []) as unknown as IssueRowWithRelations[]).map(mapIssueFromRow);
-  const byId = new Map(mapped.map((row) => [row.id, row]));
+  for (let i = 0; i < uniqueIds.length; i += ISSUES_FETCH_CHUNK) {
+    const chunk = uniqueIds.slice(i, i + ISSUES_FETCH_CHUNK);
+    const { data, error } = await supabase.from("issues").select(ISSUES_ENRICHED_SELECT).in("id", chunk);
+    if (error) throw new Error(error.message);
+    for (const row of ((data ?? []) as unknown as IssueRowWithRelations[]).map(mapIssueFromRow)) {
+      byId.set(row.id, row);
+    }
+  }
+
+  // Preserve caller order; skip ids that no longer exist (deleted).
   return ids.map((id) => byId.get(id)).filter((row): row is Issue => Boolean(row));
+}
+
+/** Fetch selected issues by id (skips deleted / missing). Order follows `ids`. */
+export async function fetchIssuesForSelectedExport(ids: string[]): Promise<Issue[]> {
+  return fetchIssuesByIds(ids.slice(0, ISSUES_MAX_EXPORT_ROWS));
 }
 
 /** Server-paginated enriched issues list with exact total count (same filter engine). */

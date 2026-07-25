@@ -18,8 +18,9 @@ import {
 } from "@/lib/issue-filters";
 import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
 import { ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-table-config";
-import { exportIssuesToCsv, copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
-import { fetchIssuesForExport } from "@/lib/issues-api";
+import { exportIssues, copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
+import type { IssueExportFormat, IssueExportScope } from "@/lib/issues/export-pipeline";
+import { fetchIssuesForExport, fetchIssuesForSelectedExport } from "@/lib/issues-api";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
 import { dashboardBtnPrimary, dashboardPanel } from "@/components/issues/dashboard-ui";
 import { IssueKpiCards } from "@/components/IssueKpiCards";
@@ -188,23 +189,53 @@ export default function IssuesPageClient() {
     [pushToast],
   );
 
-  const handleExportCsv = useCallback(async () => {
-    if (total === 0 || exporting) return;
-    setExporting(true);
-    try {
-      const rows = await fetchIssuesForExport(queryFilters, sort);
-      if (rows.length === 0) {
+  const handleExport = useCallback(
+    async (scope: IssueExportScope, format: IssueExportFormat) => {
+      if (exporting) return;
+      if (scope === "selected" && selectedIds.length === 0) {
+        pushToast("error", "Select at least one row to export");
+        return;
+      }
+      if (scope === "filtered" && total === 0) {
         pushToast("error", "No rows to export");
         return;
       }
-      exportIssuesToCsv(rows, visibleExportColumns);
-      pushToast("success", `Exported ${rows.length.toLocaleString()} rows`);
-    } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Export failed");
-    } finally {
-      setExporting(false);
-    }
-  }, [total, exporting, queryFilters, sort, visibleExportColumns, pushToast]);
+
+      setExporting(true);
+      try {
+        const rows =
+          scope === "selected"
+            ? await fetchIssuesForSelectedExport(selectedIds)
+            : await fetchIssuesForExport(queryFilters, sort);
+
+        if (rows.length === 0) {
+          pushToast(
+            "error",
+            scope === "selected"
+              ? "Selected rows are no longer available"
+              : "No rows to export",
+          );
+          return;
+        }
+
+        exportIssues(rows, visibleExportColumns, format, {
+          scope,
+          selectedCount: scope === "selected" ? selectedIds.length : undefined,
+        });
+        pushToast(
+          "success",
+          scope === "selected"
+            ? `Exported ${rows.length.toLocaleString()} selected row${rows.length === 1 ? "" : "s"}`
+            : `Exported ${rows.length.toLocaleString()} filtered row${rows.length === 1 ? "" : "s"}`,
+        );
+      } catch (e) {
+        pushToast("error", e instanceof Error ? e.message : "Export failed");
+      } finally {
+        setExporting(false);
+      }
+    },
+    [exporting, selectedIds, total, queryFilters, sort, visibleExportColumns, pushToast],
+  );
 
   const handleSave = useCallback(
     async (values: IssueCreateInput | IssueUpdateInput, editingId?: string) => {
@@ -281,11 +312,12 @@ export default function IssuesPageClient() {
       <div className={`${dashboardPanel} flex flex-col overflow-hidden`}>
         <IssuesToolbar
           onClearFilters={clearFilters}
-          onExportCsv={handleExportCsv}
+          onExport={handleExport}
           selectedCount={selectedIds.length}
           onBulkDelete={() => setBulkDeleteOpen(true)}
           hasActiveFilters={hasActiveIssueFilters(filters)}
-          exportDisabled={loading || exporting || total === 0}
+          filteredExportDisabled={loading || total === 0}
+          exporting={exporting}
           canDelete={isAdmin}
         />
 

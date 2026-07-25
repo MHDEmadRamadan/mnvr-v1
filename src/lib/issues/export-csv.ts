@@ -1,103 +1,39 @@
+/**
+ * Issues CSV/Excel download helpers — thin wrappers over the shared export pipeline.
+ */
+
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
-import { formatDisplayDate, formatCount, sanitizeText } from "@/components/data-table/cells";
-import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
+import {
+  downloadIssueExport,
+  type IssueExportFormat,
+  type IssueExportScope,
+} from "@/lib/issues/export-pipeline";
 
-function cellText(row: Issue, colId: string): string {
-  switch (colId) {
-    case "vehicleNumber":
-      return sanitizeText(row.vehicleNumber);
-    case "deviceImei":
-      return sanitizeText(row.deviceImei);
-    case "repeatCount":
-      return formatCount(row.repeatCount);
-    case "deviceTickets":
-      return sanitizeText(row.deviceTickets);
-    case "softwareVersion":
-      return sanitizeText(row.softwareVersion);
-    case "flespiStatus":
-      return sanitizeText(row.flespiStatus);
-    case "screenStatus":
-      return sanitizeText(row.screenStatus);
-    case "dotMatrixStatus":
-      return sanitizeText(row.dotMatrixStatus);
-    case "sshStatus":
-      return row.sshStatus === null ? "—" : row.sshStatus ? "Yes" : "No";
-    case "pmmSoftware":
-      return formatCount(row.pmmSoftware);
-    case "issueType":
-      return sanitizeText(row.issueType);
-    case "motherboardIssue":
-      return sanitizeText(row.motherboardIssue);
-    case "pmmIssue":
-      return sanitizeText(row.pmmIssue);
-    case "ssdIssue":
-      return sanitizeText(row.ssdIssue);
-    case "otherIssue":
-      return sanitizeText(row.otherIssue);
-    case "motherboardType":
-      return sanitizeText(row.motherboardType);
-    case "pmmType":
-      return sanitizeText(row.pmmType);
-    case "ssdType":
-      return sanitizeText(row.ssdType);
-    case "diskHealth":
-      return row.diskHealth === null ? "—" : row.diskHealth ? "Healthy" : "Unhealthy";
-    case "powerOnHours":
-      return formatCount(row.powerOnHours);
-    case "powerCycles":
-      return formatCount(row.powerCycles);
-    case "powerOffCount":
-      return formatCount(row.powerOffCount);
-    case "lifetime":
-      return formatCount(row.lifetime);
-    case "summarySsd":
-      return sanitizeText(row.summarySsd);
-    case "ssd":
-    case "motherboard":
-    case "sataCable":
-      return sanitizeText(row[colId as keyof Issue] as string | null);
-    case "imeiChanged":
-      return formatReplacementDbValueForDisplay(row.imeiChanged);
-    case "simChanged":
-      return formatReplacementDbValueForDisplay(row.simChanged);
-    case "deviceChanged":
-      return row.deviceChanged ? "Yes" : "No";
-    case "createdAt":
-      return formatDisplayDate(row.createdAt);
-    case "description":
-      return sanitizeText(row.description);
-    default:
-      return "";
-  }
-}
-
-function escapeCsv(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
-
+/** @deprecated Prefer downloadIssueExport — kept for callers expecting CSV-only API. */
 export function exportIssuesToCsv(
   rows: Issue[],
   columns: DataTableColumn<Issue>[],
-  filename = "issues-export.csv",
+  filename?: string,
 ): void {
-  const exportCols = columns.filter((c) => c.id !== "_rowNum");
-  const header = exportCols.map((c) => escapeCsv(c.label)).join(",");
-  const body = rows
-    .map((row) => exportCols.map((c) => escapeCsv(cellText(row, c.id))).join(","))
-    .join("\n");
-  const csv = `${header}\n${body}`;
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadIssueExport(rows, columns, "csv", {
+    scope: "filtered",
+    filename: filename ?? undefined,
+  });
+}
+
+export function exportIssues(
+  rows: Issue[],
+  columns: DataTableColumn<Issue>[],
+  format: IssueExportFormat,
+  options?: { scope?: IssueExportScope; selectedCount?: number; filename?: string },
+): void {
+  downloadIssueExport(rows, columns, format, options);
 }
 
 export {
   formatMaintenanceRecordForClipboard,
   copyMaintenanceRecordToClipboard,
 } from "@/lib/issues/format-maintenance-record-clipboard";
+
+export type { IssueExportFormat, IssueExportScope } from "@/lib/issues/export-pipeline";
