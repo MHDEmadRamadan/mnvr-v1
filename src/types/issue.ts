@@ -155,9 +155,10 @@ export type IssueQueryParams = {
 
 export type IssueKpis = {
   total: number;
-  open: number;
-  resolved: number;
-  critical: number;
+  /** Distinct non-empty values across motherboard / PMM / SSD / other issue fields. */
+  uniqueIssues: number;
+  /** Issue records with created_at in the current calendar month. */
+  issuesThisMonth: number;
 };
 
 export type IssueListResult = {

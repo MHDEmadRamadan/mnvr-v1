@@ -9,12 +9,13 @@ type IssueKpiCardsProps = {
 
 const cards = [
   { key: "total" as const, label: "Total issues", accent: "border-l-blue-500" },
-  { key: "critical" as const, label: "Critical issues", accent: "border-l-red-500" },
+  { key: "uniqueIssues" as const, label: "Unique issues", accent: "border-l-violet-500" },
+  { key: "issuesThisMonth" as const, label: "Issues this month", accent: "border-l-emerald-500" },
 ];
 
 export function IssueKpiCards({ kpis, loading }: IssueKpiCardsProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {cards.map((card) => (
         <div
           key={card.key}

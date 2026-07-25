@@ -155,22 +155,22 @@ function describeActiveFilters(filters: IssueQueryFilters): Record<string, strin
 
 export async function fetchIssueKpis(filters: IssueQueryFilters): Promise<IssueKpis> {
   const supabase = getSupabaseClient();
-  const base = issueQueryFiltersToRpcPayload(filters);
-  const critical = issueQueryFiltersToRpcPayload(filters, { criticalOnly: true });
+  const payload = issueQueryFiltersToRpcPayload(filters);
 
-  const [totalRes, criticalRes] = await Promise.all([
-    supabase.rpc("count_filtered_issues", { p_filters: base }),
-    supabase.rpc("count_filtered_issues", { p_filters: critical }),
-  ]);
+  const { data, error } = await supabase.rpc("issue_dashboard_kpis", { p_filters: payload });
+  if (error) throw new Error(error.message);
 
-  if (totalRes.error) throw new Error(totalRes.error.message);
-  if (criticalRes.error) throw new Error(criticalRes.error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  const record = (row ?? {}) as {
+    total?: number | string | null;
+    unique_issues?: number | string | null;
+    issues_this_month?: number | string | null;
+  };
 
   return {
-    total: Number(totalRes.data ?? 0),
-    open: 0,
-    resolved: 0,
-    critical: Number(criticalRes.data ?? 0),
+    total: Number(record.total ?? 0),
+    uniqueIssues: Number(record.unique_issues ?? 0),
+    issuesThisMonth: Number(record.issues_this_month ?? 0),
   };
 }
 

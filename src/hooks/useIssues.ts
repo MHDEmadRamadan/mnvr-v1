@@ -24,7 +24,7 @@ function toErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
 }
 
-const EMPTY_KPIS: IssueKpis = { total: 0, open: 0, resolved: 0, critical: 0 };
+const EMPTY_KPIS: IssueKpis = { total: 0, uniqueIssues: 0, issuesThisMonth: 0 };
 
 export type UseIssuesOptions = {
   /** Called when issues are known to have been deleted (local or realtime). */
