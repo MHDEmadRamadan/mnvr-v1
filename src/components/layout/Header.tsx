@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 function pageTitleFromPath(pathname: string) {
   if (pathname === "/issues") return "Issues";
+  if (pathname.startsWith("/issues/recycle-bin")) return "Recycle Bin";
   if (pathname.startsWith("/reports")) return "Reports";
   if (pathname.startsWith("/profile")) return "My Profile";
   if (pathname.startsWith("/settings")) return "My Profile";

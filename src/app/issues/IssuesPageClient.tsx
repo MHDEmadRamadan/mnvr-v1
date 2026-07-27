@@ -117,7 +117,7 @@ export default function IssuesPageClient() {
     update,
     remove,
     removeMany,
-  } = useIssues(queryParams, { onDeletedIds: deselectIds });
+  } = useIssues(queryParams, { onRemovedIds: deselectIds });
 
   const [exporting, setExporting] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>("closed");
@@ -259,7 +259,7 @@ export default function IssuesPageClient() {
     if (!deleteTarget) return;
     try {
       await remove(deleteTarget.id);
-      pushToast("success", "Issue deleted");
+      pushToast("success", "Issue moved to Recycle Bin");
       setDeleteTarget(null);
       if (safePage > 1) setPage(safePage);
     } catch (e) {
@@ -271,7 +271,7 @@ export default function IssuesPageClient() {
     try {
       const ids = [...selectedIds];
       await removeMany(ids);
-      pushToast("success", `Deleted ${ids.length} issues`);
+      pushToast("success", `Moved ${ids.length} issues to Recycle Bin`);
       setBulkDeleteOpen(false);
       if (safePage > 1) setPage(safePage);
     } catch (e) {
@@ -395,12 +395,14 @@ export default function IssuesPageClient() {
       {isAdmin ? (
         <DeleteConfirmModal
           open={!!deleteTarget}
-          title="Delete issue?"
+          title="Move issue to Recycle Bin?"
           description={
             deleteTarget
-              ? `Permanently delete “${deleteLabel}” and related device data when no other issues remain on that device.`
+              ? `Move “${deleteLabel}” to the Recycle Bin? You can restore it later from Recycle Bin.`
               : ""
           }
+          confirmLabel="Move to Recycle Bin"
+          busyLabel="Moving…"
           onClose={() => setDeleteTarget(null)}
           onConfirm={handleConfirmDelete}
         />
@@ -409,8 +411,10 @@ export default function IssuesPageClient() {
       {isAdmin ? (
         <DeleteConfirmModal
           open={bulkDeleteOpen}
-          title={`Delete ${selectedIds.length} issues?`}
-          description="This will permanently delete the selected issues and remove related device/vehicle data when no other issues remain on those devices."
+          title={`Move ${selectedIds.length} issues to Recycle Bin?`}
+          description="Selected issues will be soft-deleted and can be restored from Recycle Bin."
+          confirmLabel="Move to Recycle Bin"
+          busyLabel="Moving…"
           onClose={() => setBulkDeleteOpen(false)}
           onConfirm={handleConfirmBulkDelete}
         />

@@ -7,6 +7,7 @@ import type {
   IssueCreateInput,
   IssueKpis,
   IssueListResult,
+  IssueListScope,
   IssueQueryFilters,
   IssueQueryParams,
   IssueSort,
@@ -44,7 +45,7 @@ async function pageFilteredIssueIds(
   limit: number,
   offset: number,
   sort: IssueSort,
-  extras?: { criticalOnly?: boolean },
+  extras?: { criticalOnly?: boolean; recycleBinOnly?: boolean },
 ): Promise<{ ids: string[]; total: number }> {
   const supabase = getSupabaseClient();
   const { sortKey, ascending } = resolveFilterSort(sort);
@@ -93,15 +94,16 @@ export async function fetchIssuesForSelectedExport(ids: string[]): Promise<Issue
 export async function fetchIssues(params: IssueQueryParams): Promise<IssuePageResult> {
   const pageSize = Math.max(1, params.pageSize);
   const requestedFrom = (Math.max(1, params.page) - 1) * pageSize;
+  const scopeExtras = scopeToRpcExtras(params.scope);
 
-  let page = await pageFilteredIssueIds(params.filters, pageSize, requestedFrom, params.sort);
+  let page = await pageFilteredIssueIds(params.filters, pageSize, requestedFrom, params.sort, scopeExtras);
   const total = page.total;
   const totalPages = computeTotalPages(total, pageSize);
   const safePage = clampPage(params.page, totalPages);
 
   if (safePage !== Math.max(1, params.page)) {
     const from = (safePage - 1) * pageSize;
-    page = total === 0 ? { ids: [], total: 0 } : await pageFilteredIssueIds(params.filters, pageSize, from, params.sort);
+    page = total === 0 ? { ids: [], total: 0 } : await pageFilteredIssueIds(params.filters, pageSize, from, params.sort, scopeExtras);
   }
 
   const items = await fetchIssuesByIds(page.ids);
@@ -125,7 +127,7 @@ export async function fetchIssues(params: IssueQueryParams): Promise<IssuePageRe
   };
 }
 
-/** Chunked server fetch for CSV export — same RPC filters as the list. */
+/** Chunked server fetch for CSV export — same RPC filters as the list (active issues only). */
 export async function fetchIssuesForExport(
   filters: IssueQueryFilters,
   sort: IssueSort,
@@ -134,7 +136,9 @@ export async function fetchIssuesForExport(
   let offset = 0;
 
   while (rows.length < ISSUES_MAX_EXPORT_ROWS) {
-    const page = await pageFilteredIssueIds(filters, ISSUES_FETCH_CHUNK, offset, sort);
+    const page = await pageFilteredIssueIds(filters, ISSUES_FETCH_CHUNK, offset, sort, {
+      recycleBinOnly: false,
+    });
     if (page.ids.length === 0) break;
     const batch = await fetchIssuesByIds(page.ids);
     rows.push(...batch);
@@ -155,7 +159,7 @@ function describeActiveFilters(filters: IssueQueryFilters): Record<string, strin
 
 export async function fetchIssueKpis(filters: IssueQueryFilters): Promise<IssueKpis> {
   const supabase = getSupabaseClient();
-  const payload = issueQueryFiltersToRpcPayload(filters);
+  const payload = issueQueryFiltersToRpcPayload(filters, { recycleBinOnly: false });
 
   const { data, error } = await supabase.rpc("issue_dashboard_kpis", { p_filters: payload });
   if (error) throw new Error(error.message);
@@ -194,6 +198,38 @@ export async function deleteIssues(ids: string[]): Promise<void> {
 
 export async function deleteIssue(id: string): Promise<void> {
   await deleteIssues([id]);
+}
+
+export async function restoreIssues(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const supabase = getSupabaseClient();
+  const uniqueIds = [...new Set(ids)];
+  const { error } = await supabase.rpc("restore_maintenance_records", {
+    p_issue_ids: uniqueIds,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function restoreIssue(id: string): Promise<void> {
+  await restoreIssues([id]);
+}
+
+export async function permanentlyDeleteIssues(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const supabase = getSupabaseClient();
+  const uniqueIds = [...new Set(ids)];
+  const { error } = await supabase.rpc("permanently_delete_maintenance_records", {
+    p_issue_ids: uniqueIds,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function permanentlyDeleteIssue(id: string): Promise<void> {
+  await permanentlyDeleteIssues([id]);
+}
+
+function scopeToRpcExtras(scope: IssueListScope | undefined): { recycleBinOnly: boolean } {
+  return { recycleBinOnly: scope === "recycleBin" };
 }
 
 import { subscribeToIssueChanges, type IssueRealtimeEvent } from "@/lib/issues/issues-realtime";

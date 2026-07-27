@@ -84,6 +84,9 @@ export function FormFieldRenderer({
           hintTone={hintInfo?.tone}
           required={field.required}
           placeholder={field.placeholder}
+          autoComplete={field.autoComplete}
+          minCharsForSuggestions={field.suggestionMinChars}
+          maxSuggestions={field.maxSuggestions}
           className={field.className}
           fieldKey={fieldKey}
         />

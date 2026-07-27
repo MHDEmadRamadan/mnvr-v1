@@ -19,6 +19,7 @@ const SORT_KEY_TO_SQL: Record<string, string> = {
   flespiStatus: "flespi_status",
   screenStatus: "screen_status",
   repeatCount: "repeat_count",
+  deletedAt: "deleted_at",
 };
 
 export function resolveFilterSort(sort: IssueSort): { sortKey: string; ascending: boolean } {
@@ -50,7 +51,7 @@ function setTextOrMulti(
 /** Serialize IssueQueryFilters for the Postgres RPC (omit empty values). */
 export function issueQueryFiltersToRpcPayload(
   filters: IssueQueryFilters,
-  extras?: { criticalOnly?: boolean },
+  extras?: { criticalOnly?: boolean; recycleBinOnly?: boolean },
 ): IssueFilterRpcPayload {
   const out: IssueFilterRpcPayload = {};
 
@@ -114,6 +115,7 @@ export function issueQueryFiltersToRpcPayload(
   setNum("lifetimeMax", filters.lifetimeMax);
 
   if (extras?.criticalOnly) out.criticalOnly = true;
+  if (extras?.recycleBinOnly) out.recycleBinOnly = true;
 
   return out;
 }

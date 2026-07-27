@@ -4,8 +4,10 @@ import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 export type IssueRealtimeEvent = "INSERT" | "UPDATE" | "DELETE";
 
 export type IssueRealtimeMeta = {
-  /** Present for DELETE when Postgres sends the old row. */
+  /** Present for DELETE when Postgres sends the old row, or UPDATE. */
   id?: string;
+  /** Present on UPDATE when deleted_at changes or is set. */
+  deletedAt?: string | null;
 };
 
 export type IssueRealtimeListener = (
@@ -77,7 +79,13 @@ function attachChannel(): void {
     .on(
       "postgres_changes",
       { event: "UPDATE", schema: "public", table: "issues" },
-      () => scheduleNotify("UPDATE"),
+      (payload) => {
+        const row = payload.new && typeof payload.new === "object" ? payload.new : null;
+        const id = row && "id" in row ? String((row as { id: unknown }).id) : undefined;
+        const deletedAt =
+          row && "deleted_at" in row ? ((row as { deleted_at: unknown }).deleted_at as string | null) : undefined;
+        scheduleNotify("UPDATE", id ? { id, deletedAt } : undefined);
+      },
     )
     .on(
       "postgres_changes",

@@ -33,6 +33,10 @@ export type MaintenanceFormFieldConfig = {
   required?: boolean;
   /** DB column name for autocomplete suggestions (distinct values query). */
   suggestionField?: FormSuggestionFieldName;
+  /** Minimum typed characters before showing suggestion dropdown (default 0). */
+  suggestionMinChars?: number;
+  /** Maximum suggestions shown in the dropdown (default unlimited). */
+  maxSuggestions?: number;
   enumOptions?: readonly string[];
   allowCustom?: boolean;
   placeholder?: string;
@@ -69,7 +73,17 @@ export const MAINTENANCE_FORM_SECTIONS: {
 ];
 
 export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
-  { key: "vehicleNumber", label: "Vehicle number", type: "text", section: "vehicle", required: true },
+  {
+    key: "vehicleNumber",
+    label: "Vehicle number",
+    type: "combobox",
+    section: "vehicle",
+    required: true,
+    suggestionField: "vehicle_number",
+    allowCustom: true,
+    suggestionMinChars: 1,
+    maxSuggestions: 15,
+  },
   {
     key: "vehicleDescription",
     label: "Vehicle description",
@@ -81,10 +95,14 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
   {
     key: "imei",
     label: "IMEI",
-    type: "text",
+    type: "combobox",
     section: "device",
     required: true,
+    suggestionField: "imei",
+    allowCustom: true,
     autoComplete: "off",
+    suggestionMinChars: 1,
+    maxSuggestions: 15,
   },
   {
     key: "deviceDescription",

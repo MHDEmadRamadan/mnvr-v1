@@ -5,6 +5,7 @@ import type {
   Issue,
   IssueCreateInput,
   IssueKpis,
+  IssueListScope,
   IssueQueryParams,
   IssueUpdateInput,
 } from "@/types/issue";
@@ -15,6 +16,10 @@ import {
   deleteIssues as apiDeleteMany,
   fetchIssueKpis,
   fetchIssues,
+  permanentlyDeleteIssue as apiPermanentDelete,
+  permanentlyDeleteIssues as apiPermanentDeleteMany,
+  restoreIssue as apiRestore,
+  restoreIssues as apiRestoreMany,
   updateIssue as apiUpdate,
   type IssuesDbCounts,
 } from "@/lib/issues-api";
@@ -27,16 +32,30 @@ function toErrorMessage(error: unknown): string {
 const EMPTY_KPIS: IssueKpis = { total: 0, uniqueIssues: 0, issuesThisMonth: 0 };
 
 export type UseIssuesOptions = {
-  /** Called when issues are known to have been deleted (local or realtime). */
-  onDeletedIds?: (ids: string[]) => void;
+  /** Active list (default) or recycle bin. */
+  scope?: IssueListScope;
+  /** Called when rows leave the current list (delete, restore, or scope change via realtime). */
+  onRemovedIds?: (ids: string[]) => void;
 };
 
+function shouldRemoveFromList(
+  scope: IssueListScope,
+  event: "UPDATE" | "DELETE",
+  deletedAt: string | null | undefined,
+): boolean {
+  if (event === "DELETE") return true;
+  const isDeleted = deletedAt != null && deletedAt !== "";
+  if (scope === "active") return isDeleted;
+  return !isDeleted;
+}
+
 export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) {
+  const scope = options?.scope ?? params.scope ?? "active";
   const { isAuthenticated } = useAuth();
-  const onDeletedIdsRef = useRef(options?.onDeletedIds);
+  const onRemovedIdsRef = useRef(options?.onRemovedIds);
   useEffect(() => {
-    onDeletedIdsRef.current = options?.onDeletedIds;
-  }, [options?.onDeletedIds]);
+    onRemovedIdsRef.current = options?.onRemovedIds;
+  }, [options?.onRemovedIds]);
   const [items, setItems] = useState<Issue[]>([]);
   const [total, setTotal] = useState(0);
   const [safePage, setSafePage] = useState(1);
@@ -46,25 +65,30 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const queryParams = useMemo(
+    () => ({ ...params, scope }),
+    [params, scope],
+  );
+
   const paramsKey = useMemo(
     () =>
       JSON.stringify({
-        filters: params.filters,
-        page: params.page,
-        pageSize: params.pageSize,
-        sort: params.sort,
+        filters: queryParams.filters,
+        page: queryParams.page,
+        pageSize: queryParams.pageSize,
+        sort: queryParams.sort,
+        scope: queryParams.scope,
       }),
-    [params.filters, params.page, params.pageSize, params.sort],
+    [queryParams.filters, queryParams.page, queryParams.pageSize, queryParams.sort, queryParams.scope],
   );
 
   const loadPage = useCallback(async (showLoading: boolean) => {
     if (showLoading) setLoading(true);
     setError(null);
     try {
-      const [pageResult, kpiData] = await Promise.all([
-        fetchIssues(params),
-        fetchIssueKpis(params.filters),
-      ]);
+      const includeKpis = scope === "active";
+      const pageResult = await fetchIssues(queryParams);
+      const kpiData = includeKpis ? await fetchIssueKpis(queryParams.filters) : EMPTY_KPIS;
       setItems(pageResult.items);
       setTotal(pageResult.total);
       setSafePage(pageResult.safePage);
@@ -82,7 +106,7 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     } finally {
       setLoading(false);
     }
-  }, [params]);
+  }, [queryParams, scope]);
 
   const loadPageRef = useRef(loadPage);
   useEffect(() => {
@@ -97,10 +121,9 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
 
     void (async () => {
       try {
-        const [pageResult, kpiData] = await Promise.all([
-          fetchIssues(params),
-          fetchIssueKpis(params.filters),
-        ]);
+        const includeKpis = scope === "active";
+        const pageResult = await fetchIssues(queryParams);
+        const kpiData = includeKpis ? await fetchIssueKpis(queryParams.filters) : EMPTY_KPIS;
         if (cancelled) return;
         setItems(pageResult.items);
         setTotal(pageResult.total);
@@ -127,16 +150,26 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     return () => {
       cancelled = true;
     };
-  }, [paramsKey, params]);
+  }, [paramsKey, queryParams, scope]);
 
-  // Realtime: refetch current page when another user (or tab) changes issues.
-  // RLS on postgres_changes ensures only visible rows trigger events.
+  const scopeRef = useRef(scope);
+  useEffect(() => {
+    scopeRef.current = scope;
+  }, [scope]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
 
     return subscribeToIssueChanges((event, meta) => {
-      if (event === "DELETE" && meta?.id) {
-        onDeletedIdsRef.current?.([meta.id]);
+      if (meta?.id) {
+        if (event === "DELETE" && shouldRemoveFromList(scopeRef.current, "DELETE", null)) {
+          onRemovedIdsRef.current?.([meta.id]);
+        } else if (
+          event === "UPDATE" &&
+          shouldRemoveFromList(scopeRef.current, "UPDATE", meta.deletedAt)
+        ) {
+          onRemovedIdsRef.current?.([meta.id]);
+        }
       }
       void loadPageRef.current(false);
     });
@@ -162,14 +195,40 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
 
   const remove = useCallback(async (id: string) => {
     await apiDelete(id);
-    onDeletedIdsRef.current?.([id]);
+    onRemovedIdsRef.current?.([id]);
     await loadPage(false);
   }, [loadPage]);
 
   const removeMany = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return;
     await apiDeleteMany(ids);
-    onDeletedIdsRef.current?.(ids);
+    onRemovedIdsRef.current?.(ids);
+    await loadPage(false);
+  }, [loadPage]);
+
+  const restore = useCallback(async (id: string) => {
+    await apiRestore(id);
+    onRemovedIdsRef.current?.([id]);
+    await loadPage(false);
+  }, [loadPage]);
+
+  const restoreMany = useCallback(async (ids: string[]) => {
+    if (ids.length === 0) return;
+    await apiRestoreMany(ids);
+    onRemovedIdsRef.current?.(ids);
+    await loadPage(false);
+  }, [loadPage]);
+
+  const permanentDelete = useCallback(async (id: string) => {
+    await apiPermanentDelete(id);
+    onRemovedIdsRef.current?.([id]);
+    await loadPage(false);
+  }, [loadPage]);
+
+  const permanentDeleteMany = useCallback(async (ids: string[]) => {
+    if (ids.length === 0) return;
+    await apiPermanentDeleteMany(ids);
+    onRemovedIdsRef.current?.(ids);
     await loadPage(false);
   }, [loadPage]);
 
@@ -190,6 +249,10 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
       update,
       remove,
       removeMany,
+      restore,
+      restoreMany,
+      permanentDelete,
+      permanentDeleteMany,
     }),
     [
       items,
@@ -205,6 +268,10 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
       update,
       remove,
       removeMany,
+      restore,
+      restoreMany,
+      permanentDelete,
+      permanentDeleteMany,
     ],
   );
 }

@@ -11,6 +11,7 @@ type DeleteConfirmModalProps = {
   title: string;
   description: string;
   confirmLabel?: string;
+  busyLabel?: string;
   onClose: () => void;
   onConfirm: () => Promise<void> | void;
 };
@@ -20,6 +21,7 @@ export function DeleteConfirmModal({
   title,
   description,
   confirmLabel = "Delete",
+  busyLabel = "Deleting…",
   onClose,
   onConfirm,
 }: DeleteConfirmModalProps) {
@@ -69,7 +71,7 @@ export function DeleteConfirmModal({
               disabled={busy}
               className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-900 hover:bg-red-100 disabled:opacity-60 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-100 dark:hover:bg-red-950/70"
             >
-              {busy ? "Deleting…" : confirmLabel}
+              {busy ? busyLabel : confirmLabel}
             </button>
           </div>
         </div>

@@ -38,6 +38,9 @@ export type Issue = {
   editedById?: string | null;
   editedByName?: string | null;
   editedAt?: string | null;
+  deletedAt?: string | null;
+  deletedById?: string | null;
+  deletedByName?: string | null;
   vehicleId?: string | null;
   vehicleNumber?: string | null;
   vehicleDescription?: string | null;
@@ -146,11 +149,15 @@ export type IssueSort = {
   direction: "asc" | "desc";
 };
 
+export type IssueListScope = "active" | "recycleBin";
+
 export type IssueQueryParams = {
   filters: IssueQueryFilters;
   page: number;
   pageSize: number;
   sort: IssueSort;
+  /** Active issues (default) or recycle bin only. */
+  scope?: IssueListScope;
 };
 
 export type IssueKpis = {

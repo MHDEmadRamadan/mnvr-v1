@@ -19,6 +19,11 @@ type ComboboxFieldProps = {
   hintTone?: EntityExistenceTone;
   required?: boolean;
   placeholder?: string;
+  autoComplete?: string;
+  /** Minimum typed characters before showing suggestions (default 0). */
+  minCharsForSuggestions?: number;
+  /** Cap filtered suggestion count (default unlimited). */
+  maxSuggestions?: number;
   className?: string;
   fieldKey?: string;
 };
@@ -38,6 +43,9 @@ export function ComboboxField({
   hintTone,
   required,
   placeholder,
+  autoComplete,
+  minCharsForSuggestions = 0,
+  maxSuggestions,
   className,
   fieldKey,
 }: ComboboxFieldProps) {
@@ -52,7 +60,10 @@ export function ComboboxField({
   const [listRect, setListRect] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const query = draft ?? value;
-  const filtered = filterComboboxOptions(options, query);
+  const showSuggestions = query.trim().length >= minCharsForSuggestions;
+  const filtered = showSuggestions
+    ? filterComboboxOptions(options, query, maxSuggestions)
+    : [];
   const exactMatch = options.some((o) => o.toLowerCase() === query.trim().toLowerCase());
   const canCreate = allowCustom && query.trim() !== "" && !exactMatch;
   const listItems = canCreate ? [...filtered, `__create__:${query.trim()}`] : filtered;
@@ -176,7 +187,8 @@ export function ComboboxField({
           aria-controls={listId}
           aria-autocomplete="list"
           value={query}
-          placeholder={placeholder ?? "Search or type…"}
+          placeholder={placeholder === undefined ? "Search or type…" : placeholder}
+          autoComplete={autoComplete}
           className={inputClass(error)}
           {...fieldControlAriaProps(controlId, error)}
           onFocus={() => {

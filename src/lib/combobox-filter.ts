@@ -22,15 +22,21 @@ export function mergeSuggestionsWithCurrentValue(
 }
 
 /** Type-ahead filter: startsWith matches first, then contains. */
-export function filterComboboxOptions(options: string[], query: string): string[] {
+export function filterComboboxOptions(
+  options: string[],
+  query: string,
+  limit?: number,
+): string[] {
   const q = query.trim().toLowerCase();
-  if (!q) return options;
+  if (!q) return limit ? options.slice(0, limit) : options;
   const starts: string[] = [];
   const contains: string[] = [];
   for (const opt of options) {
     const lower = opt.toLowerCase();
     if (lower.startsWith(q)) starts.push(opt);
     else if (lower.includes(q)) contains.push(opt);
+    if (limit && starts.length + contains.length >= limit) break;
   }
-  return [...starts, ...contains];
+  const merged = [...starts, ...contains];
+  return limit ? merged.slice(0, limit) : merged;
 }

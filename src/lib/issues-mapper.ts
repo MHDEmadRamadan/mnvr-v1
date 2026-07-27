@@ -36,8 +36,11 @@ export type IssueRow = {
   created_by?: string | null;
   resolved_by?: string | null;
   edited_at?: string | null;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
   created_by_profile?: ProfileJoin | ProfileJoin[] | null;
   resolved_by_profile?: ProfileJoin | ProfileJoin[] | null;
+  deleted_by_profile?: ProfileJoin | ProfileJoin[] | null;
 };
 
 type ProfileJoin = {
@@ -195,6 +198,7 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
   const replacements = pickLatest(device?.replacements ?? null);
   const creator = pickOne(row.created_by_profile ?? null);
   const editor = pickOne(row.resolved_by_profile ?? null);
+  const deleter = pickOne(row.deleted_by_profile ?? null);
 
   return {
     id: extractUuidString(row.id, "issue.id"),
@@ -216,6 +220,9 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     editedById: row.resolved_by ?? null,
     editedByName: profileDisplayName(editor, row.resolved_by),
     editedAt: row.edited_at ?? null,
+    deletedAt: row.deleted_at ?? null,
+    deletedById: row.deleted_by ?? null,
+    deletedByName: profileDisplayName(deleter, row.deleted_by),
     vehicleId: joinRowId(vehicle?.id),
     vehicleNumber: nullableStr(vehicle?.vehicle_number ?? null),
     vehicleDescription: nullableStr(vehicle?.description ?? null),

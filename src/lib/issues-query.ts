@@ -54,6 +54,7 @@ export const ISSUES_ENRICHED_SELECT = `
   *,
   created_by_profile:created_by ( full_name, email ),
   resolved_by_profile:resolved_by ( full_name, email ),
+  deleted_by_profile:deleted_by ( full_name, email ),
   device:device_id (
     id,
     imei,

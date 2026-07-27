@@ -9,7 +9,11 @@ const PUBLIC_PATHS = new Set(["/login"]);
 const UNAUTHORIZED_PATH = "/unauthorized";
 
 function isAdminOnlyPath(pathname: string): boolean {
-  return pathname.startsWith("/admin") || pathname.startsWith("/reports");
+  return (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/reports") ||
+    pathname.startsWith("/issues/recycle-bin")
+  );
 }
 
 type AuthGateProps = {

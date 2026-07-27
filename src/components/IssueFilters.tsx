@@ -41,12 +41,12 @@ const PREFERRED_ISSUE_TYPE_OPTIONS = [
 type IssueFiltersProps = {
   value: IssuesFilterState;
   onChange: (next: IssuesFilterState) => void;
-  columns: ColumnOption[];
-  visibleKeys: Set<string>;
-  onToggleColumn: (key: string) => void;
-  onShowAllColumns: () => void;
-  onHideAllColumns: () => void;
-  onResetColumns: () => void;
+  columns?: ColumnOption[];
+  visibleKeys?: Set<string>;
+  onToggleColumn?: (key: string) => void;
+  onShowAllColumns?: () => void;
+  onHideAllColumns?: () => void;
+  onResetColumns?: () => void;
   isColumnLocked?: (key: string) => boolean;
 };
 
@@ -247,15 +247,17 @@ export function IssueFilters({
               </button>
             </>
           ) : null}
-          <ColumnSelector
-            columns={columns}
-            visibleKeys={visibleKeys}
-            onToggleColumn={onToggleColumn}
-            onShowAll={onShowAllColumns}
-            onHideAll={onHideAllColumns}
-            onResetDefaults={onResetColumns}
-            isColumnLocked={isColumnLocked}
-          />
+          {columns ? (
+            <ColumnSelector
+              columns={columns}
+              visibleKeys={visibleKeys ?? new Set()}
+              onToggleColumn={onToggleColumn ?? (() => {})}
+              onShowAll={onShowAllColumns ?? (() => {})}
+              onHideAll={onHideAllColumns ?? (() => {})}
+              onResetDefaults={onResetColumns ?? (() => {})}
+              isColumnLocked={isColumnLocked}
+            />
+          ) : null}
         </div>
       </div>
 
