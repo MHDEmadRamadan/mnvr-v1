@@ -20,6 +20,7 @@ import {
   dbReplacementValueToUi,
   formReplacementValueToDb,
 } from "@/lib/replacements-value-mapper";
+import { normalizeJiraTicketId } from "@/lib/jira-ticket";
 
 export type IssueRow = {
   id: string;
@@ -228,7 +229,12 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     vehicleDescription: nullableStr(vehicle?.description ?? null),
     deviceImei: nullableStr(device?.imei ?? null),
     deviceDescription: nullableStr(device?.description ?? null),
-    deviceTickets: nullableStr(device?.tickets ?? null),
+    deviceTickets: (() => {
+      const raw = nullableStr(device?.tickets ?? null);
+      if (!raw) return null;
+      const normalized = normalizeJiraTicketId(raw);
+      return normalized || raw;
+    })(),
     deviceStatusId: joinRowId(status?.id),
     softwareVersion: nullableStr(status?.software_version ?? null),
     flespiStatus: nullableStr(status?.flespi_status ?? null),
@@ -267,7 +273,7 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     vehicleDescription: issue.vehicleDescription ?? "",
     imei: issue.deviceImei ?? "",
     deviceDescription: issue.deviceDescription ?? "",
-    deviceTickets: issue.deviceTickets ?? "",
+    deviceTickets: normalizeJiraTicketId(issue.deviceTickets) || (issue.deviceTickets ?? ""),
     softwareVersion: issue.softwareVersion ?? "",
     flespiStatus: issue.flespiStatus ?? "",
     screenStatus: issue.screenStatus ?? "",
@@ -332,7 +338,7 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     vehicle_description: input.vehicleDescription,
     imei: input.imei,
     device_description: input.deviceDescription,
-    device_tickets: input.deviceTickets,
+    device_tickets: normalizeJiraTicketId(input.deviceTickets),
     software_version: input.softwareVersion,
     flespi_status: input.flespiStatus,
     screen_status: input.screenStatus,

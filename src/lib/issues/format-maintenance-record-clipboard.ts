@@ -1,5 +1,6 @@
 import type { Issue } from "@/types/issue";
 import { hasReplacementChange } from "@/lib/replacements-value-mapper";
+import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 
 type ClipboardField = {
   label: string;
@@ -95,7 +96,7 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
       fields: [
         { label: "IMEI", value: formatClipboardText(record.deviceImei) },
         { label: "Device Description", value: formatClipboardText(record.deviceDescription) },
-        { label: "Tickets", value: formatClipboardText(record.deviceTickets) },
+        { label: "Tickets", value: formatClipboardText(formatJiraTicketDisplay(record.deviceTickets) || record.deviceTickets) },
       ],
     },
     {

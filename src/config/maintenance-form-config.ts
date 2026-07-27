@@ -114,10 +114,11 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
   },
   {
     key: "deviceTickets",
-    label: "Tickets (Jira URL or reference)",
+    label: "Tickets (Jira)",
     type: "text",
     section: "device",
     className: "md:col-span-2",
+    placeholder: "e.g. 25465 or IHD-25465",
   },
   {
     key: "softwareVersion",

@@ -46,7 +46,7 @@ export type Issue = {
   vehicleDescription?: string | null;
   deviceImei?: string | null;
   deviceDescription?: string | null;
-  /** Jira ticket URL or reference from device.tickets */
+  /** Numeric Jira ticket ID (device.tickets) — links built from NEXT_PUBLIC_JIRA_BASE_URL. */
   deviceTickets?: string | null;
   deviceStatusId?: string | null;
   softwareVersion?: string | null;

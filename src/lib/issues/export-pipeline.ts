@@ -7,6 +7,7 @@ import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
+import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 
 export type IssueExportFormat = "csv" | "xlsx";
 
@@ -93,7 +94,7 @@ export function formatExportCell(row: Issue, colId: string): string | number {
     case "repeatCount":
       return numberOrEmpty(row.repeatCount);
     case "deviceTickets":
-      return textOrEmpty(row.deviceTickets);
+      return textOrEmpty(formatJiraTicketDisplay(row.deviceTickets) || null);
     case "softwareVersion":
       return textOrEmpty(row.softwareVersion);
     case "flespiStatus":

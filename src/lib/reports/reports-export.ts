@@ -4,6 +4,7 @@ import type { ReportExportFormat } from "@/types/reports";
 import { formatDisplayDate, sanitizeText } from "@/components/data-table/cells";
 import { REPORT_EXPORT_COLUMNS } from "@/config/reports-table-config";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
+import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 
 function boolText(value: boolean | null | undefined): string {
   if (value === null || value === undefined) return "";
@@ -14,7 +15,7 @@ function rowToRecord(row: Issue): Record<string, string | number> {
   return {
     Vehicle: sanitizeText(row.vehicleNumber),
     IMEI: sanitizeText(row.deviceImei),
-    Tickets: sanitizeText(row.deviceTickets),
+    Tickets: formatJiraTicketDisplay(row.deviceTickets) || sanitizeText(row.deviceTickets),
     "Issue Type": sanitizeText(row.issueType),
     "Motherboard Issue": sanitizeText(row.motherboardIssue),
     "PMM Issue": sanitizeText(row.pmmIssue),

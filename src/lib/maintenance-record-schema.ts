@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MaintenanceRecordFormValues } from "@/types/maintenance-record";
 import { coerceDbBoolean } from "@/lib/coerce-db-boolean";
+import { normalizeJiraTicketId, isValidJiraTicketInput } from "@/lib/jira-ticket";
 import { validateReplacementValueFields } from "@/lib/maintenance-form-patch";
 import {
   REPLACEMENT_MOTHERBOARD_OPTIONS,
@@ -28,7 +29,13 @@ export const maintenanceRecordFormSchema = z.object({
   vehicleDescription: z.string(),
   imei: z.string().trim().min(1, "Device IMEI is required"),
   deviceDescription: z.string(),
-  deviceTickets: z.string(),
+  deviceTickets: z
+    .string()
+    .transform((s) => s.trim())
+    .refine((s) => isValidJiraTicketInput(s), {
+      message: "Enter a ticket number, IHD-12345, or a full Jira URL",
+    })
+    .transform((s) => normalizeJiraTicketId(s)),
   softwareVersion: z.string(),
   flespiStatus: z.string(),
   screenStatus: z.string(),

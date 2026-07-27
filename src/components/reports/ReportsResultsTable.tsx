@@ -1,8 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Issue } from "@/types/issue";
 import { REPORT_TABLE_COLUMNS } from "@/config/reports-table-config";
 import { formatDisplayDate, sanitizeText } from "@/components/data-table/cells";
+import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
 type Props = {
@@ -15,6 +17,13 @@ type Props = {
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 };
+
+function cellContent(row: Issue, colId: string): ReactNode {
+  if (colId === "deviceTickets") {
+    return <DeviceTicketsDisplay value={row.deviceTickets} className="text-xs" />;
+  }
+  return cellValue(row, colId);
+}
 
 function cellValue(row: Issue, colId: string): string {
   switch (colId) {
@@ -109,7 +118,7 @@ export function ReportsResultsTable({
                 >
                   {REPORT_TABLE_COLUMNS.map((col) => (
                     <td key={col.id} className="max-w-[14rem] truncate whitespace-nowrap px-3 py-2 text-zinc-800 dark:text-zinc-200">
-                      {cellValue(row, col.id)}
+                      {cellContent(row, col.id)}
                     </td>
                   ))}
                 </tr>

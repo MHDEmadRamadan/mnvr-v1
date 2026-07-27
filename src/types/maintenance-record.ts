@@ -19,7 +19,7 @@ export type MaintenanceRecordFormValues = {
   vehicleDescription: string;
   imei: string;
   deviceDescription: string;
-  /** Optional Jira ticket URL or reference (device.tickets) */
+  /** Numeric Jira ticket ID stored in device.tickets */
   deviceTickets: string;
   softwareVersion: string;
   flespiStatus: string;
