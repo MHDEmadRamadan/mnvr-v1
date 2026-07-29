@@ -1,20 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
 import { useIssues } from "@/hooks/useIssues";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import {
-  defaultFilterState,
-  filtersEqual,
-  mergeFiltersIntoParams,
-  parseFiltersFromParams,
-  toIssueQueryFilters,
-  type IssuesFilterState,
-} from "@/lib/issue-filters";
+import { useUrlSyncedFilters } from "@/hooks/useUrlSyncedFilters";
+import { useToasts } from "@/hooks/useToasts";
+import { toIssueQueryFilters } from "@/lib/issue-filters";
 import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
@@ -24,43 +17,14 @@ import { RecycleBinTable } from "@/components/issues/RecycleBinTable";
 import type { SortState } from "@/components/data-table/types";
 import { IssuePagination } from "@/components/IssuePagination";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
-import { Toasts, type Toast } from "@/components/Toasts";
+import { Toasts } from "@/components/Toasts";
 
 export default function RecycleBinPageClient() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const skipUrlWriteRef = useRef(false);
-
-  const [filters, setFilters] = useState<IssuesFilterState>(() =>
-    parseFiltersFromParams(new URLSearchParams(searchParams.toString())),
-  );
-  const debouncedFilters = useDebouncedValue(filters, 300);
-
-  useEffect(() => {
-    const fromUrl = parseFiltersFromParams(new URLSearchParams(searchParams.toString()));
-    setFilters((prev) => {
-      if (filtersEqual(prev, fromUrl)) return prev;
-      skipUrlWriteRef.current = true;
-      return fromUrl;
-    });
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (skipUrlWriteRef.current) {
-      skipUrlWriteRef.current = false;
-      return;
-    }
-    const next = mergeFiltersIntoParams(
-      new URLSearchParams(searchParams.toString()),
-      debouncedFilters,
-    );
-    const qs = next.toString();
-    const target = qs ? `${pathname}?${qs}` : pathname;
-    if (qs !== searchParams.toString()) {
-      router.replace(target, { scroll: false });
-    }
-  }, [debouncedFilters, pathname, router, searchParams]);
+  const {
+    filters, debouncedFilters, initialFilterState,
+    handleFilterChange: onFilterChange, clearFilters: onClearFilters,
+  } = useUrlSyncedFilters();
+  const { toasts, pushToast } = useToasts();
 
   const [pageSize, setPageSize] = useState(ISSUES_DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(1);
@@ -105,26 +69,17 @@ export default function RecycleBinPageClient() {
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
   const [bulkRestoreOpen, setBulkRestoreOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [toasts, setToasts] = useState<Toast[]>([]);
 
   const selectedIds = useMemo(
     () => Object.keys(rowSelection).filter((id) => rowSelection[id]),
     [rowSelection],
   );
 
-  const pushToast = useCallback((type: Toast["type"], message: string) => {
-    const toast: Toast = { id: crypto.randomUUID(), type, message };
-    setToasts((prev) => [toast, ...prev].slice(0, 3));
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== toast.id));
-    }, 2600);
-  }, []);
-
-  const handleFilterChange = useCallback((next: IssuesFilterState) => {
-    setFilters(next);
+  const handleFilterChange = useCallback((next: Parameters<typeof onFilterChange>[0]) => {
+    onFilterChange(next);
     setPage(1);
     setRowSelection({});
-  }, []);
+  }, [onFilterChange]);
 
   const handleSortChange = useCallback((next: SortState) => {
     setSort(next);
@@ -132,10 +87,10 @@ export default function RecycleBinPageClient() {
   }, []);
 
   const clearFilters = useCallback(() => {
-    setFilters(defaultFilterState());
+    onClearFilters();
     setPage(1);
     setRowSelection({});
-  }, []);
+  }, [onClearFilters]);
 
   const issueLabel = (issue: Issue | null) =>
     issue
@@ -216,7 +171,12 @@ export default function RecycleBinPageClient() {
           hasActiveFilters={hasActiveIssueFilters(filters)}
         />
 
-        <IssueFilters value={filters} onChange={handleFilterChange} />
+        <IssueFilters
+          value={filters}
+          onChange={handleFilterChange}
+          resetState={initialFilterState}
+          recycleBinOnly
+        />
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-zinc-200/80 dark:border-zinc-800/80">
           <RecycleBinTable

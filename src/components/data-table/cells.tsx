@@ -119,5 +119,3 @@ export function RepeatCountBadge({ count }: { count: number | null | undefined }
     </span>
   );
 }
-
-export { repeatCountTone };

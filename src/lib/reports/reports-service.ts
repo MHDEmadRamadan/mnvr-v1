@@ -2,7 +2,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Issue } from "@/types/issue";
 import type { ReportExportFormat, ReportFilters, ReportMetrics, ReportQueryResult } from "@/types/reports";
 import { mapIssueFromRow, type IssueRowWithRelations } from "@/lib/issues-mapper";
-import { computeReportMetrics } from "@/lib/reports/reports-metrics";
 import { buildReportExportBuffer } from "@/lib/reports/reports-export";
 import { logReportQuery, logReportQueryError } from "@/lib/reports/reports-debug";
 import { ISSUES_ENRICHED_SELECT, ISSUES_FETCH_CHUNK, ISSUES_MAX_EXPORT_ROWS } from "@/lib/issues-query";
@@ -137,8 +136,26 @@ export async function computeReportMetricsForFilters(
   supabase: SupabaseClient,
   filters: ReportFilters,
 ): Promise<ReportMetrics> {
-  const rows = await fetchReportIssuesForMetrics(supabase, filters);
-  return computeReportMetrics(rows);
+  const payload = issueQueryFiltersToRpcPayload(reportFiltersToIssueQueryFilters(filters));
+
+  const { data, error } = await supabase.rpc("report_metrics", {
+    p_filters: payload,
+    p_top_n: 8,
+  });
+
+  if (error) throw new Error(error.message);
+
+  const result = data as ReportMetrics;
+  return {
+    totalIssues: Number(result.totalIssues ?? 0),
+    byIssueType: result.byIssueType ?? [],
+    byMotherboardType: result.byMotherboardType ?? [],
+    byPmmType: result.byPmmType ?? [],
+    bySsdType: result.bySsdType ?? [],
+    topFailures: result.topFailures ?? [],
+    topReplacements: result.topReplacements ?? [],
+    monthlyTrends: result.monthlyTrends ?? [],
+  };
 }
 
 export async function exportReportIssues(

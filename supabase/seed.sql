@@ -1,0 +1,2 @@
+-- Optional local seed data. Intentionally empty — production data lives in Supabase cloud.
+-- `supabase db reset` applies migrations then runs this file when configured in config.toml.

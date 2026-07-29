@@ -1,17 +1,10 @@
 import type { CreateUserInput, Profile, ResetUserPasswordInput, UpdateUserInput, UserRole } from "@/types/auth";
-import { isValidAccessToken } from "@/lib/auth-token";
+import { buildAuthHeaders } from "@/lib/api-client";
 
 export type AdminUserUpdateResult = Profile & { message?: string };
 
-async function authHeaders(getAccessToken: () => Promise<string | null>): Promise<HeadersInit> {
-  const token = await getAccessToken();
-  if (!isValidAccessToken(token)) {
-    throw new Error("Not authenticated. Please sign in again.");
-  }
-  return {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json",
-  };
+function authHeaders(getAccessToken: () => Promise<string | null>): Promise<HeadersInit> {
+  return buildAuthHeaders(getAccessToken, { "Content-Type": "application/json" });
 }
 
 async function readApiError(res: Response, fallback: string): Promise<string> {

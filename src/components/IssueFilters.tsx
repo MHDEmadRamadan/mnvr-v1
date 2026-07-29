@@ -4,8 +4,11 @@ import { useMemo, useState } from "react";
 import {
   countActiveFilters,
   defaultFilterState,
-  getActiveFilterChips,
+  getToolbarFilterChips,
+  isIssueFilterFieldActive,
+  normalizeIssuesFilterState,
   removeFilterChip,
+  toIssueQueryFilters,
   type ActiveFilterChip,
   type IssuesFilterState,
 } from "@/lib/issue-filters";
@@ -23,24 +26,17 @@ import { MultiSelectFilter } from "@/components/issues/filters/MultiSelectFilter
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { dashboardBtnSecondary, dashboardInput } from "@/components/issues/dashboard-ui";
+import { issueQueryFiltersToRpcPayload } from "@/lib/issues/filter-rpc";
 
 export type { IssuesFilterState };
-
-const PREFERRED_ISSUE_TYPE_OPTIONS = [
-  "LV",
-  "PMM Issue",
-  "Motherboard Issue",
-  "SSD Issue",
-  "SIM Issue",
-  "Camera Issue",
-  "Power Issue",
-  "Software Issue",
-  "Other Issue",
-] as const;
 
 type IssueFiltersProps = {
   value: IssuesFilterState;
   onChange: (next: IssuesFilterState) => void;
+  /** Restored by Reset Filters (defaults to empty filter state). */
+  resetState?: IssuesFilterState;
+  /** When true, suggestion values come from soft-deleted issues only. */
+  recycleBinOnly?: boolean;
   columns?: ColumnOption[];
   visibleKeys?: Set<string>;
   onToggleColumn?: (key: string) => void;
@@ -59,6 +55,8 @@ function focusFilterControl(fieldId: IssueFilterFieldId) {
 export function IssueFilters({
   value,
   onChange,
+  resetState,
+  recycleBinOnly = false,
   columns,
   visibleKeys,
   onToggleColumn,
@@ -67,13 +65,19 @@ export function IssueFilters({
   onResetColumns,
   isColumnLocked,
 }: IssueFiltersProps) {
-  const chips = useMemo(() => getActiveFilterChips(value), [value]);
-  // Issue Type selections already render as compact chips inside their control.
-  const toolbarChips = useMemo(
-    () => chips.filter((chip) => chip.fieldId !== "issueType"),
-    [chips],
-  );
+  const applyChange = (patch: Partial<IssuesFilterState>) => {
+    onChange(normalizeIssuesFilterState({ ...value, ...patch }));
+  };
+
+  const toolbarChips = useMemo(() => getToolbarFilterChips(value), [value]);
   const activeCount = useMemo(() => countActiveFilters(value), [value]);
+  const suggestionFilters = useMemo(
+    () =>
+      issueQueryFiltersToRpcPayload(toIssueQueryFilters(value), {
+        recycleBinOnly: recycleBinOnly || undefined,
+      }),
+    [value, recycleBinOnly],
+  );
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -82,11 +86,8 @@ export function IssueFilters({
   );
 
   const activeAdvancedCount = useMemo(
-    () =>
-      ADVANCED_ISSUE_FILTER_FIELDS.filter((f) =>
-        chips.some((chip) => chip.fieldId === f.id),
-      ).length,
-    [chips],
+    () => ADVANCED_ISSUE_FILTER_FIELDS.filter((f) => isIssueFilterFieldActive(value, f.id)).length,
+    [value],
   );
 
   const groupedAdvanced = useMemo(
@@ -101,12 +102,13 @@ export function IssueFilters({
 
   const clearAll = () => onChange(defaultFilterState());
   const resetFilters = () => {
-    onChange(defaultFilterState());
+    onChange(normalizeIssuesFilterState(resetState ?? defaultFilterState()));
     setAdvancedOpen(false);
+    setMobileOpen(false);
   };
 
   const handleRemoveChip = (chip: ActiveFilterChip) => {
-    onChange(removeFilterChip(value, chip));
+    onChange(normalizeIssuesFilterState(removeFilterChip(value, chip)));
   };
 
   const handleEditField = (fieldId: IssueFilterFieldId) => {
@@ -126,7 +128,7 @@ export function IssueFilters({
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">⌕</span>
           <input
             value={value.globalSearch}
-            onChange={(e) => onChange({ ...value, globalSearch: e.target.value })}
+            onChange={(e) => applyChange({ globalSearch: e.target.value })}
             placeholder="Vehicle, IMEI, tickets, issues, types…"
             className={`${dashboardInput} pl-9`}
             aria-label="Search"
@@ -135,15 +137,16 @@ export function IssueFilters({
         </div>
       </label>
 
-      <FilterValueControl fieldId="date" state={value} onChange={onChange} />
+      <FilterValueControl fieldId="date" state={value} onChange={(next) => onChange(normalizeIssuesFilterState(next))} />
 
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Vehicle Number</span>
         <MultiSelectFilter
           values={value.vehicleNumber}
-          onChange={(next) => onChange({ ...value, vehicleNumber: next })}
+          onChange={(next) => applyChange({ vehicleNumber: next })}
           placeholder="Select vehicles…"
           suggestionField="vehicle_number"
+          suggestionFilters={suggestionFilters}
           aria-label="Vehicle Number"
           data-filter-field="vehicleNumber"
         />
@@ -153,9 +156,10 @@ export function IssueFilters({
         <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">IMEI</span>
         <MultiSelectFilter
           values={value.deviceImei}
-          onChange={(next) => onChange({ ...value, deviceImei: next })}
+          onChange={(next) => applyChange({ deviceImei: next })}
           placeholder="Select IMEIs…"
           suggestionField="imei"
+          suggestionFilters={suggestionFilters}
           aria-label="IMEI"
           data-filter-field="deviceImei"
         />
@@ -165,10 +169,10 @@ export function IssueFilters({
         <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Issue Type</span>
         <MultiSelectFilter
           values={value.issueType}
-          onChange={(next) => onChange({ ...value, issueType: next })}
+          onChange={(next) => applyChange({ issueType: next })}
           placeholder="Select types…"
           suggestionField="issue_type"
-          preferredOptions={PREFERRED_ISSUE_TYPE_OPTIONS}
+          suggestionFilters={suggestionFilters}
           aria-label="Issue Type"
           data-filter-field="issueType"
         />
@@ -203,7 +207,8 @@ export function IssueFilters({
                     key={field.id}
                     fieldId={field.id}
                     state={value}
-                    onChange={onChange}
+                    suggestionFilters={suggestionFilters}
+                    onChange={(next) => onChange(normalizeIssuesFilterState(next))}
                   />
                 ))}
               </div>
@@ -280,7 +285,6 @@ export function IssueFilters({
         ) : null}
         <div className="mt-3">
           <ActiveFilterChips
-            state={value}
             chips={toolbarChips}
             onRemoveChip={handleRemoveChip}
             onEditField={handleEditField}
@@ -291,7 +295,6 @@ export function IssueFilters({
 
       <div className="lg:hidden">
         <ActiveFilterChips
-          state={value}
           chips={toolbarChips}
           onRemoveChip={handleRemoveChip}
           onEditField={() => setMobileOpen(true)}

@@ -4,15 +4,23 @@ import type { IssuesFilterState } from "@/lib/issue-filters";
 import { getIssueFilterField, type IssueFilterFieldId } from "@/config/issue-filter-catalog";
 import { MultiSelectFilter } from "@/components/issues/filters/MultiSelectFilter";
 import { dashboardInput, dashboardSelect } from "@/components/issues/dashboard-ui";
+import type { IssueFilterRpcPayload } from "@/lib/issues/filter-rpc";
 
 type FilterValueControlProps = {
   fieldId: IssueFilterFieldId;
   state: IssuesFilterState;
   onChange: (next: IssuesFilterState) => void;
+  suggestionFilters?: IssueFilterRpcPayload;
   autoFocus?: boolean;
 };
 
-export function FilterValueControl({ fieldId, state, onChange, autoFocus }: FilterValueControlProps) {
+export function FilterValueControl({
+  fieldId,
+  state,
+  onChange,
+  suggestionFilters,
+  autoFocus,
+}: FilterValueControlProps) {
   const field = getIssueFilterField(fieldId);
   if (!field) return null;
 
@@ -62,25 +70,6 @@ export function FilterValueControl({ fieldId, state, onChange, autoFocus }: Filt
           </>
         ) : null}
       </div>
-    );
-  }
-
-  if (field.control === "status") {
-    return (
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
-        <select
-          autoFocus={autoFocus}
-          data-filter-field={fieldId}
-          value={state.status}
-          onChange={(e) => setKey("status", e.target.value)}
-          className={dashboardSelect}
-        >
-          <option value="">Any</option>
-          <option value="open">Open</option>
-          <option value="resolved">Resolved</option>
-        </select>
-      </label>
     );
   }
 
@@ -218,6 +207,7 @@ export function FilterValueControl({ fieldId, state, onChange, autoFocus }: Filt
           onChange={(next) => setKey(key, next)}
           placeholder={field.label}
           suggestionField={field.suggestionField}
+          suggestionFilters={suggestionFilters}
           autoFocus={autoFocus}
           aria-label={field.label}
           data-filter-field={fieldId}

@@ -386,12 +386,5 @@ export function maintenanceUpdateToRpcPayload(input: MaintenanceRecordUpdateInpu
   };
 }
 
-/** @deprecated Use maintenance record RPC mappers */
-export function mapIssueToRow(): Partial<IssueRow> {
-  return {};
-}
 
-/** @deprecated Use maintenance record RPC mappers */
-export function mapIssueUpdateToRow(): Partial<IssueRow> {
-  return {};
-}
+

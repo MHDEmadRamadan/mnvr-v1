@@ -7,6 +7,7 @@ import { getFieldSuggestions } from "@/lib/form-suggestions/suggestions-client";
 import { useAuth } from "@/contexts/AuthContext";
 import { dashboardInput } from "@/components/issues/dashboard-ui";
 import type { FormSuggestionFieldName } from "@/lib/form-suggestions/field-map";
+import type { IssueFilterRpcPayload } from "@/lib/issues/filter-rpc";
 
 type FloatingPosition = {
   left: number;
@@ -20,7 +21,8 @@ type MultiSelectFilterProps = {
   onChange: (values: string[]) => void;
   placeholder?: string;
   suggestionField?: FormSuggestionFieldName;
-  preferredOptions?: readonly string[];
+  /** Active list filters so suggestions reflect the current filterable dataset. */
+  suggestionFilters?: IssueFilterRpcPayload;
   maxVisibleChips?: number;
   autoFocus?: boolean;
   "aria-label"?: string;
@@ -47,7 +49,7 @@ export function MultiSelectFilter({
   onChange,
   placeholder,
   suggestionField,
-  preferredOptions = [],
+  suggestionFilters,
   maxVisibleChips = 2,
   autoFocus,
   "aria-label": ariaLabel,
@@ -64,17 +66,14 @@ export function MultiSelectFilter({
   const [loading, setLoading] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [position, setPosition] = useState<FloatingPosition | null>(null);
-  const loadedRef = useRef(false);
 
   const normalizedValues = useMemo(() => uniqueOptions(values), [values]);
   const selected = useMemo(
     () => new Set(normalizedValues.map((value) => value.toLocaleLowerCase())),
     [normalizedValues],
   );
-  const options = useMemo(
-    () => uniqueOptions(preferredOptions, fetchedOptions, normalizedValues),
-    [fetchedOptions, normalizedValues, preferredOptions],
-  );
+  // Dropdown options are ONLY live DB values — never inject preferred/selected fabrications.
+  const options = fetchedOptions;
   const filtered = useMemo(
     () => filterComboboxOptions(options, query),
     [options, query],
@@ -82,6 +81,11 @@ export function MultiSelectFilter({
   const activeIndex = Math.min(highlight, Math.max(0, filtered.length - 1));
   const visibleChips = normalizedValues.slice(0, maxVisibleChips);
   const hiddenChipCount = Math.max(0, normalizedValues.length - visibleChips.length);
+
+  const filtersKey = useMemo(
+    () => JSON.stringify(suggestionFilters ?? {}),
+    [suggestionFilters],
+  );
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -150,26 +154,31 @@ export function MultiSelectFilter({
   );
 
   useEffect(() => {
-    if (!open || !suggestionField || loadedRef.current) return;
+    if (!open || !suggestionField) return;
     let cancelled = false;
-    setLoading(true);
-    void getFieldSuggestions(getAccessToken, suggestionField)
-      .then((next) => {
-        if (!cancelled) {
-          setFetchedOptions(next);
-          loadedRef.current = true;
-        }
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      setLoading(true);
+      void getFieldSuggestions(getAccessToken, suggestionField, {
+        filters: suggestionFilters,
       })
-      .catch(() => {
-        if (!cancelled) setFetchedOptions([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+        .then((next) => {
+          if (!cancelled) setFetchedOptions(next);
+        })
+        .catch(() => {
+          if (!cancelled) setFetchedOptions([]);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, 0);
+
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [getAccessToken, open, suggestionField]);
+  }, [getAccessToken, open, suggestionField, filtersKey, suggestionFilters]);
 
   useEffect(() => {
     if (!open) return;

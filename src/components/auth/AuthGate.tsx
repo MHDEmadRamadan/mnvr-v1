@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 
-const PUBLIC_PATHS = new Set(["/login"]);
+const PUBLIC_PATHS = new Set(["/login", "/dev/export-smoke"]);
 const UNAUTHORIZED_PATH = "/unauthorized";
 
 function isAdminOnlyPath(pathname: string): boolean {

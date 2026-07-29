@@ -4,6 +4,72 @@ import type { ReportFilters } from "@/types/reports";
 /** JSON payload accepted by `page_filtered_issues` / `count_filtered_issues`. */
 export type IssueFilterRpcPayload = Record<string, string | boolean | number | string[]>;
 
+/** Keys accepted by `page_filtered_issues` / `get_field_suggestion_values`. */
+export const ISSUE_FILTER_RPC_KEYS = new Set([
+  "globalSearch",
+  "issueType",
+  "motherboardIssue",
+  "pmmIssue",
+  "ssdIssue",
+  "otherIssue",
+  "deviceImei",
+  "deviceTickets",
+  "vehicleNumber",
+  "softwareVersion",
+  "pmmSoftware",
+  "flespiStatus",
+  "screenStatus",
+  "dotmatrixStatus",
+  "motherboardType",
+  "pmmType",
+  "ssdType",
+  "ssd",
+  "motherboard",
+  "sataCable",
+  "imeiChanged",
+  "simChanged",
+  "createdBy",
+  "editedBy",
+  "createdFrom",
+  "createdTo",
+  "sshStatus",
+  "diskHealth",
+  "deviceChanged",
+  "powerOnHoursMin",
+  "powerOnHoursMax",
+  "powerCyclesMin",
+  "powerCyclesMax",
+  "powerOffCountMin",
+  "powerOffCountMax",
+  "lifetimeMin",
+  "lifetimeMax",
+  "criticalOnly",
+  "recycleBinOnly",
+]);
+
+/** Strip unknown keys from untrusted filter JSON before RPC calls. */
+export function sanitizeIssueFilterRpcPayload(raw: unknown): IssueFilterRpcPayload {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: IssueFilterRpcPayload = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!ISSUE_FILTER_RPC_KEYS.has(key)) continue;
+    if (typeof value === "boolean" || typeof value === "number") {
+      out[key] = value;
+    } else if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (trimmed) out[key] = trimmed;
+    } else if (Array.isArray(value)) {
+      const items = value
+        .filter((v): v is string => typeof v === "string")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      if (items.length === 1) out[key] = items[0];
+      else if (items.length > 1) out[key] = [...new Set(items)];
+    }
+  }
+  return out;
+}
+
 const SORT_KEY_TO_SQL: Record<string, string> = {
   createdAt: "created_at",
   editedAt: "edited_at",
@@ -66,36 +132,27 @@ export function issueQueryFiltersToRpcPayload(
   };
 
   setText("globalSearch", filters.globalSearch);
-  setText("status", filters.status);
   setTextOrMulti(out, "issueType", filters.issueType);
   setTextOrMulti(out, "motherboardIssue", filters.motherboardIssue);
   setTextOrMulti(out, "pmmIssue", filters.pmmIssue);
   setTextOrMulti(out, "ssdIssue", filters.ssdIssue);
   setTextOrMulti(out, "otherIssue", filters.otherIssue);
-  setTextOrMulti(out, "description", filters.description);
   setTextOrMulti(out, "deviceImei", filters.deviceImei);
   setTextOrMulti(out, "deviceTickets", filters.deviceTickets);
-  setTextOrMulti(out, "deviceDescription", filters.deviceDescription);
   setTextOrMulti(out, "vehicleNumber", filters.vehicleNumber);
-  setTextOrMulti(out, "vehicleDescription", filters.vehicleDescription);
   setTextOrMulti(out, "softwareVersion", filters.softwareVersion);
   setTextOrMulti(out, "pmmSoftware", filters.pmmSoftware);
   setTextOrMulti(out, "flespiStatus", filters.flespiStatus);
   setTextOrMulti(out, "screenStatus", filters.screenStatus);
   setTextOrMulti(out, "dotmatrixStatus", filters.dotmatrixStatus);
-  setTextOrMulti(out, "deviceStatusDescription", filters.deviceStatusDescription);
   setTextOrMulti(out, "motherboardType", filters.motherboardType);
   setTextOrMulti(out, "pmmType", filters.pmmType);
-  setTextOrMulti(out, "hardwareDescription", filters.hardwareDescription);
   setTextOrMulti(out, "ssdType", filters.ssdType);
-  setTextOrMulti(out, "summarySsd", filters.summarySsd);
-  setTextOrMulti(out, "storageDescription", filters.storageDescription);
   setText("ssd", filters.ssd);
   setText("motherboard", filters.motherboard);
   setText("sataCable", filters.sataCable);
   setText("imeiChanged", filters.imeiChanged);
   setText("simChanged", filters.simChanged);
-  setTextOrMulti(out, "replacementsDescription", filters.replacementsDescription);
   setText("createdBy", filters.createdBy);
   setText("editedBy", filters.editedBy);
   setText("createdFrom", filters.createdFrom);

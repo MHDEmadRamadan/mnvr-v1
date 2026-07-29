@@ -2,8 +2,8 @@ import type { IssueQueryFilters, TextFilterValue } from "@/types/issue";
 import { normalizeTextFilterValues } from "@/lib/issues/filter-rpc";
 
 /**
- * Active filter keys that participate in cross-field OR matching.
- * Empty / unset filters are omitted (they must not AND-restrict results).
+ * Active filter keys that participate in server-side matching.
+ * Empty / unset filters are omitted (they must not restrict results).
  */
 export type ActiveIssueFilterClause =
   | { kind: "text"; key: string; values: string[] }
@@ -11,16 +11,23 @@ export type ActiveIssueFilterClause =
   | { kind: "range"; key: string; min?: number | string; max?: number | string }
   | { kind: "globalSearch"; value: string };
 
+const DATE_RANGE_KEY = "createdAt";
+
 function textValues(value: TextFilterValue | undefined): string[] {
   return normalizeTextFilterValues(value);
 }
 
+function isDateRangeClause(clause: ActiveIssueFilterClause): boolean {
+  return clause.kind === "range" && clause.key === DATE_RANGE_KEY;
+}
+
 /**
- * Build the logical OR clauses implied by IssueQueryFilters.
+ * Build active filter clauses implied by IssueQueryFilters.
  * Within a multi-value text clause, values are OR'd (IN / any-match).
- * Across clauses, combination is OR (not AND).
+ * Across non-date clauses, combination is OR (match any active filter).
+ * Date range is AND'd separately as the only exception.
  */
-export function buildOrFilterClauses(filters: IssueQueryFilters): ActiveIssueFilterClause[] {
+export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssueFilterClause[] {
   const clauses: ActiveIssueFilterClause[] = [];
 
   const pushText = (key: keyof IssueQueryFilters, value: TextFilterValue | undefined) => {
@@ -31,34 +38,23 @@ export function buildOrFilterClauses(filters: IssueQueryFilters): ActiveIssueFil
   if (filters.globalSearch?.trim()) {
     clauses.push({ kind: "globalSearch", value: filters.globalSearch.trim() });
   }
-  if (filters.status?.trim()) {
-    clauses.push({ kind: "exact", key: "status", value: filters.status.trim() });
-  }
 
   pushText("issueType", filters.issueType);
   pushText("motherboardIssue", filters.motherboardIssue);
   pushText("pmmIssue", filters.pmmIssue);
   pushText("ssdIssue", filters.ssdIssue);
   pushText("otherIssue", filters.otherIssue);
-  pushText("description", filters.description);
   pushText("deviceImei", filters.deviceImei);
   pushText("deviceTickets", filters.deviceTickets);
-  pushText("deviceDescription", filters.deviceDescription);
   pushText("vehicleNumber", filters.vehicleNumber);
-  pushText("vehicleDescription", filters.vehicleDescription);
   pushText("softwareVersion", filters.softwareVersion);
   pushText("pmmSoftware", filters.pmmSoftware);
   pushText("flespiStatus", filters.flespiStatus);
   pushText("screenStatus", filters.screenStatus);
   pushText("dotmatrixStatus", filters.dotmatrixStatus);
-  pushText("deviceStatusDescription", filters.deviceStatusDescription);
   pushText("motherboardType", filters.motherboardType);
   pushText("pmmType", filters.pmmType);
-  pushText("hardwareDescription", filters.hardwareDescription);
   pushText("ssdType", filters.ssdType);
-  pushText("summarySsd", filters.summarySsd);
-  pushText("storageDescription", filters.storageDescription);
-  pushText("replacementsDescription", filters.replacementsDescription);
 
   if (filters.ssd?.trim()) clauses.push({ kind: "exact", key: "ssd", value: filters.ssd.trim() });
   if (filters.motherboard?.trim()) {
@@ -126,7 +122,7 @@ export function buildOrFilterClauses(filters: IssueQueryFilters): ActiveIssueFil
   if (filters.createdFrom?.trim() || filters.createdTo?.trim()) {
     clauses.push({
       kind: "range",
-      key: "createdAt",
+      key: DATE_RANGE_KEY,
       min: filters.createdFrom?.trim() || undefined,
       max: filters.createdTo?.trim() || undefined,
     });
@@ -135,24 +131,52 @@ export function buildOrFilterClauses(filters: IssueQueryFilters): ActiveIssueFil
   return clauses;
 }
 
-/** Human-readable OR expression for regression assertions. */
-export function describeOrFilterExpression(filters: IssueQueryFilters): string {
-  const clauses = buildOrFilterClauses(filters);
-  if (clauses.length === 0) return "(no active filters)";
-  return clauses
-    .map((c) => {
-      if (c.kind === "text") {
-        return c.values.length === 1
-          ? `${c.key}=${c.values[0]}`
-          : `(${c.values.map((v) => `${c.key}=${v}`).join(" OR ")})`;
-      }
-      if (c.kind === "exact") return `${c.key}=${String(c.value)}`;
-      if (c.kind === "globalSearch") return `globalSearch=${c.value}`;
-      const parts = [
-        c.min != null ? `${c.key}>=${c.min}` : null,
-        c.max != null ? `${c.key}<=${c.max}` : null,
-      ].filter(Boolean);
-      return `(${parts.join(" AND ")})`;
-    })
-    .join(" OR ");
+/** Non-date clauses that participate in the cross-field OR group. */
+export function buildOrFilterGroupClauses(filters: IssueQueryFilters): ActiveIssueFilterClause[] {
+  return buildActiveFilterClauses(filters).filter((clause) => !isDateRangeClause(clause));
+}
+
+/** Date range clause (AND restriction, never part of the OR group). */
+export function buildDateFilterClause(filters: IssueQueryFilters): ActiveIssueFilterClause | null {
+  return buildActiveFilterClauses(filters).find(isDateRangeClause) ?? null;
+}
+
+function formatClause(c: ActiveIssueFilterClause): string {
+  if (c.kind === "text") {
+    return c.values.length === 1
+      ? `${c.key}=${c.values[0]}`
+      : `(${c.values.map((v) => `${c.key}=${v}`).join(" OR ")})`;
+  }
+  if (c.kind === "exact") return `${c.key}=${String(c.value)}`;
+  if (c.kind === "globalSearch") return `globalSearch=${c.value}`;
+  const parts = [
+    c.min != null ? `${c.key}>=${c.min}` : null,
+    c.max != null ? `${c.key}<=${c.max}` : null,
+  ].filter(Boolean);
+  return `(${parts.join(" AND ")})`;
+}
+
+function clauseSortKey(c: ActiveIssueFilterClause): string {
+  if (c.kind === "globalSearch") return "globalSearch";
+  return c.key;
+}
+
+function formatOrGroup(clauses: ActiveIssueFilterClause[]): string {
+  if (clauses.length === 0) return "";
+  const ordered = [...clauses].sort((a, b) => clauseSortKey(a).localeCompare(clauseSortKey(b)));
+  if (ordered.length === 1) return formatClause(ordered[0]!);
+  return `(${ordered.map(formatClause).join(" OR ")})`;
+}
+
+/** Human-readable expression: (OR group) AND (date range). */
+export function describeActiveFilterExpression(filters: IssueQueryFilters): string {
+  const orClauses = buildOrFilterGroupClauses(filters);
+  const dateClause = buildDateFilterClause(filters);
+  const parts: string[] = [];
+
+  if (orClauses.length > 0) parts.push(formatOrGroup(orClauses));
+  if (dateClause) parts.push(formatClause(dateClause));
+
+  if (parts.length === 0) return "(no active filters)";
+  return parts.join(" AND ");
 }

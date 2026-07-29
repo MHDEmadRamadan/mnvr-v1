@@ -1,20 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue, IssueCreateInput, IssueUpdateInput } from "@/types/issue";
 import { useIssues } from "@/hooks/useIssues";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIssueColumns } from "@/hooks/useIssueColumns";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useUrlSyncedFilters } from "@/hooks/useUrlSyncedFilters";
+import { useToasts } from "@/hooks/useToasts";
 import {
-  defaultFilterState,
-  filtersEqual,
-  mergeFiltersIntoParams,
-  parseFiltersFromParams,
+  describeFilterState,
   toIssueQueryFilters,
-  type IssuesFilterState,
 } from "@/lib/issue-filters";
 import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
 import { ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-table-config";
@@ -33,46 +29,17 @@ import type { SortState } from "@/components/data-table/types";
 import { IssuePagination } from "@/components/IssuePagination";
 import { IssueModal } from "@/components/IssueModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
-import { Toasts, type Toast } from "@/components/Toasts";
+import { Toasts } from "@/components/Toasts";
 
 type ModalMode = "closed" | "create" | "edit";
 
 export default function IssuesPageClient() {
-  const { isAdmin } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const skipUrlWriteRef = useRef(false);
-
-  const [filters, setFilters] = useState<IssuesFilterState>(() =>
-    parseFiltersFromParams(new URLSearchParams(searchParams.toString())),
-  );
-  const debouncedFilters = useDebouncedValue(filters, 300);
-
-  useEffect(() => {
-    const fromUrl = parseFiltersFromParams(new URLSearchParams(searchParams.toString()));
-    setFilters((prev) => {
-      if (filtersEqual(prev, fromUrl)) return prev;
-      skipUrlWriteRef.current = true;
-      return fromUrl;
-    });
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (skipUrlWriteRef.current) {
-      skipUrlWriteRef.current = false;
-      return;
-    }
-    const next = mergeFiltersIntoParams(
-      new URLSearchParams(searchParams.toString()),
-      debouncedFilters,
-    );
-    const qs = next.toString();
-    const target = qs ? `${pathname}?${qs}` : pathname;
-    if (qs !== searchParams.toString()) {
-      router.replace(target, { scroll: false });
-    }
-  }, [debouncedFilters, pathname, router, searchParams]);
+  const { isAdmin, profile } = useAuth();
+  const {
+    filters, debouncedFilters, initialFilterState,
+    handleFilterChange: onFilterChange, clearFilters: onClearFilters,
+  } = useUrlSyncedFilters();
+  const { toasts, pushToast } = useToasts();
 
   const [pageSize, setPageSize] = useState(ISSUES_DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(1);
@@ -125,7 +92,6 @@ export default function IssuesPageClient() {
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  const [toasts, setToasts] = useState<Toast[]>([]);
 
   const selectedIds = useMemo(
     () => Object.keys(rowSelection).filter((id) => rowSelection[id]),
@@ -137,19 +103,11 @@ export default function IssuesPageClient() {
     [visibleKeys],
   );
 
-  const pushToast = useCallback((type: Toast["type"], message: string) => {
-    const toast: Toast = { id: crypto.randomUUID(), type, message };
-    setToasts((prev) => [toast, ...prev].slice(0, 3));
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== toast.id));
-    }, 2600);
-  }, []);
-
-  const handleFilterChange = useCallback((next: IssuesFilterState) => {
-    setFilters(next);
+  const handleFilterChange = useCallback((next: Parameters<typeof onFilterChange>[0]) => {
+    onFilterChange(next);
     setPage(1);
     setRowSelection({});
-  }, []);
+  }, [onFilterChange]);
 
   const handleSortChange = useCallback((next: SortState) => {
     setSort(next);
@@ -157,10 +115,10 @@ export default function IssuesPageClient() {
   }, []);
 
   const clearFilters = useCallback(() => {
-    setFilters(defaultFilterState());
+    onClearFilters();
     setPage(1);
     setRowSelection({});
-  }, []);
+  }, [onClearFilters]);
 
   const openCreate = useCallback(() => {
     setEditingIssue(null);
@@ -218,9 +176,21 @@ export default function IssuesPageClient() {
           return;
         }
 
-        exportIssues(rows, visibleExportColumns, format, {
+        await exportIssues(rows, visibleExportColumns, format, {
           scope,
           selectedCount: scope === "selected" ? selectedIds.length : undefined,
+          excelMeta:
+            format === "xlsx"
+              ? {
+                  generatedAt: new Date(),
+                  generatedBy: profile?.fullName?.trim() || profile?.email || "—",
+                  filterSummary:
+                    scope === "filtered"
+                      ? describeFilterState(debouncedFilters)
+                      : ["Selected rows only"],
+                  totalRecords: rows.length,
+                }
+              : undefined,
         });
         pushToast(
           "success",
@@ -234,7 +204,17 @@ export default function IssuesPageClient() {
         setExporting(false);
       }
     },
-    [exporting, selectedIds, total, queryFilters, sort, visibleExportColumns, pushToast],
+    [
+      exporting,
+      selectedIds,
+      total,
+      queryFilters,
+      sort,
+      visibleExportColumns,
+      pushToast,
+      profile,
+      debouncedFilters,
+    ],
   );
 
   const handleSave = useCallback(
@@ -324,6 +304,7 @@ export default function IssuesPageClient() {
         <IssueFilters
           value={filters}
           onChange={handleFilterChange}
+          resetState={initialFilterState}
           columns={ISSUES_COLUMN_OPTIONS}
           visibleKeys={visibleKeys}
           onToggleColumn={toggleColumn}

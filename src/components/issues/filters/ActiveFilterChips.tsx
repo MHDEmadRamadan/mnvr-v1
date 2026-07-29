@@ -1,9 +1,8 @@
 "use client";
 
-import type { ActiveFilterChip, IssuesFilterState } from "@/lib/issue-filters";
+import type { ActiveFilterChip } from "@/lib/issue-filters";
 
 type ActiveFilterChipsProps = {
-  state: IssuesFilterState;
   chips: ActiveFilterChip[];
   onRemoveChip: (chip: ActiveFilterChip) => void;
   onEditField: (fieldId: ActiveFilterChip["fieldId"]) => void;

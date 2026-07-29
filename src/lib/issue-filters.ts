@@ -1,7 +1,9 @@
 import type { IssueQueryFilters, TextFilterValue } from "@/types/issue";
 import type { IssueFilterFieldId } from "@/config/issue-filter-catalog";
 import {
+  DEPRECATED_FILTER_PARAM_KEYS,
   getIssueFilterField,
+  INLINE_MULTI_CHIP_FILTER_IDS,
   ISSUE_FILTER_FIELDS,
   MULTI_VALUE_FILTER_KEYS,
 } from "@/config/issue-filter-catalog";
@@ -17,13 +19,10 @@ export type IssuesFilterState = {
   dateMode: "all" | "current_month" | "range";
   fromDate: string;
   toDate: string;
-  status: "" | "open" | "resolved";
   vehicleNumber: string[];
   deviceImei: string[];
   issueType: string[];
-  vehicleDescription: string[];
   deviceTickets: string[];
-  deviceDescription: string[];
   softwareVersion: string[];
   pmmSoftware: string[];
   motherboardType: string[];
@@ -33,7 +32,6 @@ export type IssuesFilterState = {
   pmmIssue: string[];
   ssdIssue: string[];
   otherIssue: string[];
-  description: string[];
   deviceChanged: "" | "true" | "false";
   ssd: "" | ReplacementSsd;
   motherboard: "" | ReplacementMotherboard;
@@ -55,11 +53,6 @@ export type IssuesFilterState = {
   powerOffCountMax: string;
   lifetimeMin: string;
   lifetimeMax: string;
-  summarySsd: string[];
-  storageDescription: string[];
-  hardwareDescription: string[];
-  replacementsDescription: string[];
-  deviceStatusDescription: string[];
 };
 
 export type ActiveFilterChip = {
@@ -91,6 +84,14 @@ function parseOptionalNumber(raw: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Tri-state and boolean keys stored as "" | "true" | "false" in URL state. */
+const BOOL_FILTER_KEYS = ["deviceChanged", "sshStatus", "diskHealth"] as const;
+
+function parseTriStateBool(raw: string): "" | "true" | "false" {
+  if (raw === "true" || raw === "false") return raw;
+  return "";
+}
+
 function parseBool(raw: "" | "true" | "false"): boolean | undefined {
   if (raw === "true") return true;
   if (raw === "false") return false;
@@ -101,6 +102,38 @@ function emptyMulti(): string[] {
   return [];
 }
 
+/** Case-insensitive dedupe for multi-select filter arrays. */
+export function normalizeMultiFilterValues(values: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!value) continue;
+    const key = value.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(value);
+  }
+  return result;
+}
+
+/** Single normalization pass for all filter state mutations (UI, URL, reset). */
+export function normalizeIssuesFilterState(state: IssuesFilterState): IssuesFilterState {
+  const next: IssuesFilterState = { ...state };
+  for (const key of MULTI_VALUE_FILTER_KEYS) {
+    const value = next[key as keyof IssuesFilterState];
+    if (Array.isArray(value)) {
+      Object.assign(next, { [key]: normalizeMultiFilterValues(value) });
+    }
+  }
+  for (const key of BOOL_FILTER_KEYS) {
+    const raw = String(next[key as keyof IssuesFilterState] ?? "");
+    Object.assign(next, { [key]: parseTriStateBool(raw) });
+  }
+  next.globalSearch = state.globalSearch.trim();
+  return next;
+}
+
 export function defaultFilterState(): IssuesFilterState {
   const month = monthRange();
   return {
@@ -108,13 +141,10 @@ export function defaultFilterState(): IssuesFilterState {
     dateMode: "all",
     fromDate: isoToDateInput(month.from.toISOString()),
     toDate: isoToDateInput(month.to.toISOString()),
-    status: "",
     vehicleNumber: emptyMulti(),
     deviceImei: emptyMulti(),
     issueType: emptyMulti(),
-    vehicleDescription: emptyMulti(),
     deviceTickets: emptyMulti(),
-    deviceDescription: emptyMulti(),
     softwareVersion: emptyMulti(),
     pmmSoftware: emptyMulti(),
     motherboardType: emptyMulti(),
@@ -124,7 +154,6 @@ export function defaultFilterState(): IssuesFilterState {
     pmmIssue: emptyMulti(),
     ssdIssue: emptyMulti(),
     otherIssue: emptyMulti(),
-    description: emptyMulti(),
     deviceChanged: "",
     ssd: "",
     motherboard: "",
@@ -146,16 +175,11 @@ export function defaultFilterState(): IssuesFilterState {
     powerOffCountMax: "",
     lifetimeMin: "",
     lifetimeMax: "",
-    summarySsd: emptyMulti(),
-    storageDescription: emptyMulti(),
-    hardwareDescription: emptyMulti(),
-    replacementsDescription: emptyMulti(),
-    deviceStatusDescription: emptyMulti(),
   };
 }
 
 function toQueryMulti(values: string[]): TextFilterValue | undefined {
-  const cleaned = normalizeTextFilterValues(values);
+  const cleaned = normalizeMultiFilterValues(normalizeTextFilterValues(values));
   if (cleaned.length === 0) return undefined;
   return cleaned.length === 1 ? cleaned[0] : cleaned;
 }
@@ -164,14 +188,11 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   const filters: IssueQueryFilters = {};
 
   if (state.globalSearch.trim()) filters.globalSearch = state.globalSearch.trim();
-  if (state.status === "open" || state.status === "resolved") filters.status = state.status;
 
   filters.vehicleNumber = toQueryMulti(state.vehicleNumber);
   filters.deviceImei = toQueryMulti(state.deviceImei);
   filters.issueType = toQueryMulti(state.issueType);
-  filters.vehicleDescription = toQueryMulti(state.vehicleDescription);
   filters.deviceTickets = toQueryMulti(state.deviceTickets);
-  filters.deviceDescription = toQueryMulti(state.deviceDescription);
   filters.softwareVersion = toQueryMulti(state.softwareVersion);
   filters.pmmSoftware = toQueryMulti(state.pmmSoftware);
   filters.motherboardType = toQueryMulti(state.motherboardType);
@@ -181,15 +202,9 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   filters.pmmIssue = toQueryMulti(state.pmmIssue);
   filters.ssdIssue = toQueryMulti(state.ssdIssue);
   filters.otherIssue = toQueryMulti(state.otherIssue);
-  filters.description = toQueryMulti(state.description);
   filters.flespiStatus = toQueryMulti(state.flespiStatus);
   filters.screenStatus = toQueryMulti(state.screenStatus);
   filters.dotmatrixStatus = toQueryMulti(state.dotmatrixStatus);
-  filters.summarySsd = toQueryMulti(state.summarySsd);
-  filters.storageDescription = toQueryMulti(state.storageDescription);
-  filters.hardwareDescription = toQueryMulti(state.hardwareDescription);
-  filters.replacementsDescription = toQueryMulti(state.replacementsDescription);
-  filters.deviceStatusDescription = toQueryMulti(state.deviceStatusDescription);
 
   if (state.ssd) filters.ssd = state.ssd;
   if (state.motherboard) filters.motherboard = state.motherboard;
@@ -242,7 +257,7 @@ function isMultiKey(key: string): boolean {
   return (MULTI_VALUE_FILTER_KEYS as readonly string[]).includes(key);
 }
 
-function isFieldActive(state: IssuesFilterState, fieldId: IssueFilterFieldId): boolean {
+export function isIssueFilterFieldActive(state: IssuesFilterState, fieldId: IssueFilterFieldId): boolean {
   const field = getIssueFilterField(fieldId);
   if (!field) return false;
 
@@ -259,7 +274,10 @@ function isFieldActive(state: IssuesFilterState, fieldId: IssueFilterFieldId): b
 
   const key = field.stateKeys[0] as keyof IssuesFilterState;
   const value = state[key];
-  if (Array.isArray(value)) return value.some((v) => String(v).trim().length > 0);
+  if (Array.isArray(value)) return normalizeMultiFilterValues(value).length > 0;
+  if ((BOOL_FILTER_KEYS as readonly string[]).includes(String(key))) {
+    return value === "true" || value === "false";
+  }
   return typeof value === "string" ? value.trim().length > 0 : Boolean(value);
 }
 
@@ -267,15 +285,16 @@ export function getActiveFilterChips(state: IssuesFilterState): ActiveFilterChip
   const chips: ActiveFilterChip[] = [];
 
   for (const field of ISSUE_FILTER_FIELDS) {
-    if (!isFieldActive(state, field.id)) continue;
+    if (!isIssueFilterFieldActive(state, field.id)) continue;
     if (field.id === "globalSearch") continue;
 
     if (field.control === "multiAutocomplete" || isMultiKey(field.stateKeys[0])) {
-      const values = state[field.stateKeys[0] as keyof IssuesFilterState] as string[];
+      const values = normalizeMultiFilterValues(
+        state[field.stateKeys[0] as keyof IssuesFilterState] as string[],
+      );
       for (const value of values) {
-        if (!value.trim()) continue;
         chips.push({
-          id: `${field.id}:${value}`,
+          id: `${field.id}:${value.toLocaleLowerCase()}`,
           fieldId: field.id,
           label: field.label,
           value,
@@ -305,8 +324,20 @@ export function getActiveFilterChips(state: IssuesFilterState): ActiveFilterChip
   return chips;
 }
 
+const INLINE_CHIP_ID_SET = new Set<string>(INLINE_MULTI_CHIP_FILTER_IDS);
+
+/** Chips shown in the toolbar row (excludes inline multi-select controls). */
+export function getToolbarFilterChips(state: IssuesFilterState): ActiveFilterChip[] {
+  return getActiveFilterChips(state).filter((chip) => !INLINE_CHIP_ID_SET.has(chip.fieldId));
+}
+
 export function countActiveFilters(state: IssuesFilterState): number {
-  return getActiveFilterChips(state).length;
+  let count = 0;
+  for (const field of ISSUE_FILTER_FIELDS) {
+    if (!isIssueFilterFieldActive(state, field.id)) continue;
+    count += 1;
+  }
+  return count;
 }
 
 export function clearFilterField(state: IssuesFilterState, fieldId: IssueFilterFieldId): IssuesFilterState {
@@ -332,7 +363,9 @@ export function removeFilterChip(state: IssuesFilterState, chip: ActiveFilterChi
     if (!Array.isArray(current)) return clearFilterField(state, chip.fieldId);
     return {
       ...state,
-      [key]: current.filter((v) => v !== chip.multiValue),
+      [key]: current.filter(
+        (v) => v.toLocaleLowerCase() !== chip.multiValue!.toLocaleLowerCase(),
+      ),
     };
   }
   return clearFilterField(state, chip.fieldId);
@@ -366,12 +399,6 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
     return v;
   }
 
-  if (field.control === "status") {
-    if (state.status === "open") return "Open";
-    if (state.status === "resolved") return "Resolved";
-    return state.status;
-  }
-
   if (field.control === "numericRange") {
     const min = String(state[field.stateKeys[0] as keyof IssuesFilterState] ?? "").trim();
     const max = String(state[field.stateKeys[1] as keyof IssuesFilterState] ?? "").trim();
@@ -388,24 +415,40 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
 }
 
 export function describeFilterState(state: IssuesFilterState): string[] {
-  return getActiveFilterChips(state).map((chip) => `${chip.label}: ${chip.value}`);
+  const summaries: string[] = [];
+  for (const field of ISSUE_FILTER_FIELDS) {
+    if (!isIssueFilterFieldActive(state, field.id)) continue;
+    if (field.id === "globalSearch") {
+      summaries.push(`Search: ${state.globalSearch.trim()}`);
+      continue;
+    }
+    if (field.control === "multiAutocomplete" || isMultiKey(field.stateKeys[0])) {
+      const values = normalizeMultiFilterValues(
+        state[field.stateKeys[0] as keyof IssuesFilterState] as string[],
+      );
+      if (values.length > 0) summaries.push(`${field.label}: ${values.join(", ")}`);
+      continue;
+    }
+    summaries.push(`${field.label}: ${formatFilterChipValue(state, field.id)}`);
+  }
+  return summaries;
 }
 
 function parseLegacyOrMulti(raw: string | null, all: string[]): string[] {
-  if (all.length > 0) return [...new Set(all.map((v) => v.trim()).filter(Boolean))];
+  if (all.length > 0) return normalizeMultiFilterValues(all);
   if (raw == null || raw.trim() === "") return [];
   // Legacy: single string, or JSON array
   if (raw.startsWith("[")) {
     try {
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
-        return parsed.map((v) => String(v).trim()).filter(Boolean);
+        return normalizeMultiFilterValues(parsed.map((v) => String(v)));
       }
     } catch {
       /* fall through */
     }
   }
-  return [raw.trim()].filter(Boolean);
+  return normalizeMultiFilterValues([raw]);
 }
 
 /** Compact URL serialization — only non-default values. */
@@ -446,6 +489,11 @@ export function mergeFiltersIntoParams(
   for (const key of Object.keys(defaultFilterState())) {
     merged.delete(key);
   }
+  // Drop legacy workflow status and description-based filters from URLs.
+  merged.delete("status");
+  for (const key of DEPRECATED_FILTER_PARAM_KEYS) {
+    merged.delete(key);
+  }
   for (const [key, value] of serializeFiltersToParams(state).entries()) {
     merged.append(key, value);
   }
@@ -471,12 +519,26 @@ export function parseFiltersFromParams(params: URLSearchParams): IssuesFilterSta
   if (state.dateMode !== "all" && state.dateMode !== "current_month" && state.dateMode !== "range") {
     state.dateMode = "all";
   }
-  if (state.status !== "" && state.status !== "open" && state.status !== "resolved") {
-    state.status = "";
+
+  return normalizeIssuesFilterState(state);
+}
+
+function canonicalFilterSearchParams(state: IssuesFilterState): string {
+  const normalized: IssuesFilterState = { ...state };
+  for (const key of MULTI_VALUE_FILTER_KEYS) {
+    const value = normalized[key as keyof IssuesFilterState];
+    if (Array.isArray(value)) {
+      const sorted = [...normalizeMultiFilterValues(value)].sort((a, b) => a.localeCompare(b));
+      Object.assign(normalized, { [key]: sorted });
+    }
   }
-  return state;
+  const entries = [...serializeFiltersToParams(normalized).entries()].sort(([aKey, aVal], [bKey, bVal]) => {
+    const keyCmp = aKey.localeCompare(bKey);
+    return keyCmp !== 0 ? keyCmp : aVal.localeCompare(bVal);
+  });
+  return new URLSearchParams(entries).toString();
 }
 
 export function filtersEqual(a: IssuesFilterState, b: IssuesFilterState): boolean {
-  return serializeFiltersToParams(a).toString() === serializeFiltersToParams(b).toString();
+  return canonicalFilterSearchParams(a) === canonicalFilterSearchParams(b);
 }

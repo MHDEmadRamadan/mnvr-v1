@@ -46,4 +46,18 @@ describe("form suggestion field map", () => {
       );
     }
   });
+
+  it("includes device_tickets for filter dropdown suggestions", () => {
+    assert.ok(ALL_FORM_SUGGESTION_FIELDS.includes("device_tickets"));
+    assert.equal(FORM_SUGGESTION_FIELD_SOURCES.device_tickets.column, "tickets");
+  });
+
+  it("documents that vehicle/imei suggestions are issue-scoped via RPC", () => {
+    // Logical sources remain vehicles/device columns, but values must come through
+    // get_field_suggestion_values which joins non-deleted issues (not orphan tables).
+    assert.equal(FORM_SUGGESTION_FIELD_SOURCES.vehicle_number.table, "vehicles");
+    assert.equal(FORM_SUGGESTION_FIELD_SOURCES.imei.table, "device");
+    assert.ok(ALL_FORM_SUGGESTION_FIELDS.includes("vehicle_number"));
+    assert.ok(ALL_FORM_SUGGESTION_FIELDS.includes("imei"));
+  });
 });

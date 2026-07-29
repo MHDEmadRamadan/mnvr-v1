@@ -24,7 +24,6 @@ export type IssueFilterControlType =
   | "multiAutocomplete"
   | "enum"
   | "boolean"
-  | "status"
   | "date"
   | "numericRange"
   | "triStateText";
@@ -35,9 +34,7 @@ export type IssueFilterFieldId =
   | "vehicleNumber"
   | "deviceImei"
   | "issueType"
-  | "vehicleDescription"
   | "deviceTickets"
-  | "deviceDescription"
   | "softwareVersion"
   | "pmmSoftware"
   | "flespiStatus"
@@ -61,7 +58,9 @@ export type IssueFilterFieldId =
   | "motherboardIssue"
   | "pmmIssue"
   | "ssdIssue"
-  | "otherIssue";
+  | "otherIssue"
+  | "createdBy"
+  | "editedBy";
 
 export type IssueFilterFieldDef = {
   id: IssueFilterFieldId;
@@ -75,14 +74,12 @@ export type IssueFilterFieldDef = {
   stateKeys: readonly string[];
 };
 
-/** State keys that hold string[] (multi-select OR within field; fields OR across filters). */
+/** State keys that hold string[] (multi-select OR within field; different fields combine with OR). */
 export const MULTI_VALUE_FILTER_KEYS = [
   "vehicleNumber",
   "deviceImei",
   "issueType",
-  "vehicleDescription",
   "deviceTickets",
-  "deviceDescription",
   "softwareVersion",
   "pmmSoftware",
   "motherboardType",
@@ -92,15 +89,21 @@ export const MULTI_VALUE_FILTER_KEYS = [
   "pmmIssue",
   "ssdIssue",
   "otherIssue",
-  "description",
   "flespiStatus",
   "screenStatus",
   "dotmatrixStatus",
-  "summarySsd",
-  "storageDescription",
+] as const;
+
+/** Legacy URL/state keys stripped when merging filter params (no longer filterable). */
+export const DEPRECATED_FILTER_PARAM_KEYS = [
+  "description",
+  "vehicleDescription",
+  "deviceDescription",
   "hardwareDescription",
+  "storageDescription",
   "replacementsDescription",
   "deviceStatusDescription",
+  "summarySsd",
 ] as const;
 
 export const ISSUE_FILTER_CATEGORY_LABELS: Record<IssueFilterCategory, string> = {
@@ -169,16 +172,6 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     stateKeys: ["issueType"],
   },
 
-  // Advanced — Vehicle
-  {
-    id: "vehicleDescription",
-    label: "Vehicle Description",
-    category: "vehicle",
-    control: "multiAutocomplete",
-    advanced: true,
-    stateKeys: ["vehicleDescription"],
-  },
-
   // Device
   {
     id: "deviceTickets",
@@ -186,15 +179,8 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     category: "device",
     control: "multiAutocomplete",
     advanced: true,
+    suggestionField: "device_tickets",
     stateKeys: ["deviceTickets"],
-  },
-  {
-    id: "deviceDescription",
-    label: "Device Description",
-    category: "device",
-    control: "multiAutocomplete",
-    advanced: true,
-    stateKeys: ["deviceDescription"],
   },
 
   // Device Status
@@ -412,6 +398,22 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     suggestionField: "other_issue",
     stateKeys: ["otherIssue"],
   },
+  {
+    id: "createdBy",
+    label: "Created By",
+    category: "issueInfo",
+    control: "text",
+    advanced: true,
+    stateKeys: ["createdBy"],
+  },
+  {
+    id: "editedBy",
+    label: "Edited By",
+    category: "issueInfo",
+    control: "text",
+    advanced: true,
+    stateKeys: ["editedBy"],
+  },
 ] as const;
 
 const FIELD_BY_ID = new Map(ISSUE_FILTER_FIELDS.map((f) => [f.id, f]));
@@ -422,7 +424,9 @@ export function getIssueFilterField(id: IssueFilterFieldId): IssueFilterFieldDef
 
 export const PRIMARY_ISSUE_FILTER_IDS = ISSUE_FILTER_FIELDS.filter((f) => f.primary).map((f) => f.id);
 
-export const ADVANCED_ISSUE_FILTER_FIELDS = ISSUE_FILTER_FIELDS.filter((f) => f.advanced);
+/** Multi-select controls render inline chips — exclude from the toolbar chip row. */
+export const INLINE_MULTI_CHIP_FILTER_IDS = ISSUE_FILTER_FIELDS.filter(
+  (f) => f.control === "multiAutocomplete",
+).map((f) => f.id);
 
-/** @deprecated Prefer ADVANCED_ISSUE_FILTER_FIELDS */
-export const ADDABLE_ISSUE_FILTER_FIELDS = ADVANCED_ISSUE_FILTER_FIELDS;
+export const ADVANCED_ISSUE_FILTER_FIELDS = ISSUE_FILTER_FIELDS.filter((f) => f.advanced);

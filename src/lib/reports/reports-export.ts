@@ -5,11 +5,7 @@ import { formatDisplayDate, sanitizeText } from "@/components/data-table/cells";
 import { REPORT_EXPORT_COLUMNS } from "@/config/reports-table-config";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
-
-function boolText(value: boolean | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  return value ? "Yes" : "No";
-}
+import { boolYesNo, escapeCsvField } from "@/lib/issues/export-pipeline";
 
 function rowToRecord(row: Issue): Record<string, string | number> {
   return {
@@ -28,31 +24,26 @@ function rowToRecord(row: Issue): Record<string, string | number> {
     Flespi: sanitizeText(row.flespiStatus),
     Screen: sanitizeText(row.screenStatus),
     Dotmatrix: sanitizeText(row.dotMatrixStatus),
-    SSH: boolText(row.sshStatus),
+    SSH: boolYesNo(row.sshStatus),
     "SSD Replacement": sanitizeText(row.ssd),
     "Motherboard Replacement": sanitizeText(row.motherboard),
     "SATA Cable": sanitizeText(row.sataCable),
     "IMEI Changed": formatReplacementDbValueForDisplay(row.imeiChanged),
     "SIM Changed": formatReplacementDbValueForDisplay(row.simChanged),
-    "Device Changed": boolText(row.deviceChanged),
+    "Device Changed": boolYesNo(row.deviceChanged),
     pmm_software: row.pmmSoftware ?? "",
     Description: sanitizeText(row.description),
     Created: formatDisplayDate(row.createdAt),
   };
 }
 
-function escapeCsv(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
-
 function buildCsv(rows: Issue[]): Buffer {
   const headers = REPORT_EXPORT_COLUMNS.map((c) => c.label);
-  const headerLine = headers.map(escapeCsv).join(",");
+  const headerLine = headers.map(escapeCsvField).join(",");
   const body = rows
     .map((row) => {
       const record = rowToRecord(row);
-      return headers.map((h) => escapeCsv(String(record[h] ?? ""))).join(",");
+      return headers.map((h) => escapeCsvField(String(record[h] ?? ""))).join(",");
     })
     .join("\n");
   return Buffer.from(`${headerLine}\n${body}`, "utf-8");
@@ -84,16 +75,4 @@ export function buildReportExportBuffer(
     filename: `issues-report-${stamp}.csv`,
     contentType: "text/csv; charset=utf-8",
   };
-}
-
-/** Client-side CSV download from already-fetched page rows (fallback). */
-export function downloadReportCsv(rows: Issue[], filename = "issues-report.csv"): void {
-  const { buffer } = buildReportExportBuffer(rows, "csv");
-  const blob = new Blob([new Uint8Array(buffer)], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }

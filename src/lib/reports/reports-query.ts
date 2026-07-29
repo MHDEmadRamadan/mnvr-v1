@@ -4,5 +4,3 @@
  */
 
 export const REPORTS_PAGE_SIZE_DEFAULT = 25;
-export const REPORTS_FETCH_CHUNK = 1000;
-export const REPORTS_MAX_EXPORT_ROWS = 50_000;

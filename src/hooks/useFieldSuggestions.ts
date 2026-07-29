@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { MaintenanceFormFieldConfig } from "@/config/maintenance-form-config";
 import { mergeSuggestionsWithCurrentValue } from "@/lib/combobox-filter";
-import {
-  getAllFieldSuggestions,
-  invalidateFieldSuggestionsCache,
-} from "@/lib/form-suggestions/suggestions-client";
+import { getAllFieldSuggestions } from "@/lib/form-suggestions/suggestions-client";
 import type { FormSuggestionFieldName } from "@/lib/form-suggestions/field-map";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -18,30 +15,27 @@ export function useFieldSuggestions(enabled = true) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(
-    async (refresh = false) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getAllFieldSuggestions(getAccessToken, { refresh });
-        setSuggestions(data);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load suggestions");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [getAccessToken],
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Empty filters → all non-deleted issues (form autocomplete).
+      const data = await getAllFieldSuggestions(getAccessToken, { filters: {} });
+      setSuggestions(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load suggestions");
+    } finally {
+      setLoading(false);
+    }
+  }, [getAccessToken]);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
 
-    // Defer so the effect body does not synchronously call setState (React Compiler lint).
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      void load(false);
+      void load();
     }, 0);
 
     return () => {
@@ -51,8 +45,7 @@ export function useFieldSuggestions(enabled = true) {
   }, [enabled, load]);
 
   const refresh = useCallback(async () => {
-    invalidateFieldSuggestionsCache();
-    await load(true);
+    await load();
   }, [load]);
 
   const getComboboxOptions = useCallback(

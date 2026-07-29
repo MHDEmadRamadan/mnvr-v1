@@ -1,6 +1,6 @@
 /**
- * Maps autocomplete field names (snake_case DB columns) to table + column.
- * Only whitelisted fields are queryable — prevents arbitrary table access.
+ * Whitelist of autocomplete field names for filter/form suggestions.
+ * Values are loaded via get_field_suggestion_values RPC (issue-scoped).
  */
 export type FormSuggestionFieldName =
   | "software_version"
@@ -16,14 +16,34 @@ export type FormSuggestionFieldName =
   | "ssd_issue"
   | "other_issue"
   | "vehicle_number"
-  | "imei";
+  | "imei"
+  | "device_tickets";
 
-export type FieldSuggestionSource = {
-  table: "device_status" | "hardware" | "storage" | "issues" | "vehicles" | "device";
-  column: string;
-};
+export const ALL_FORM_SUGGESTION_FIELDS = [
+  "software_version",
+  "flespi_status",
+  "screen_status",
+  "dotmatrix_status",
+  "motherboard_type",
+  "pmm_type",
+  "ssd_type",
+  "issue_type",
+  "motherboard_issue",
+  "pmm_issue",
+  "ssd_issue",
+  "other_issue",
+  "vehicle_number",
+  "imei",
+  "device_tickets",
+] as const satisfies readonly FormSuggestionFieldName[];
 
-export const FORM_SUGGESTION_FIELD_SOURCES: Record<FormSuggestionFieldName, FieldSuggestionSource> = {
+const SUGGESTION_FIELD_SET = new Set<string>(ALL_FORM_SUGGESTION_FIELDS);
+
+/** Documentation of logical column sources (RPC joins through issues). */
+export const FORM_SUGGESTION_FIELD_SOURCES: Record<
+  FormSuggestionFieldName,
+  { table: string; column: string }
+> = {
   software_version: { table: "device_status", column: "software_version" },
   flespi_status: { table: "device_status", column: "flespi_status" },
   screen_status: { table: "device_status", column: "screen_status" },
@@ -38,17 +58,9 @@ export const FORM_SUGGESTION_FIELD_SOURCES: Record<FormSuggestionFieldName, Fiel
   other_issue: { table: "issues", column: "other_issue" },
   vehicle_number: { table: "vehicles", column: "vehicle_number" },
   imei: { table: "device", column: "imei" },
+  device_tickets: { table: "device", column: "tickets" },
 };
 
-export const ALL_FORM_SUGGESTION_FIELDS = Object.keys(
-  FORM_SUGGESTION_FIELD_SOURCES,
-) as FormSuggestionFieldName[];
-
 export function isFormSuggestionFieldName(value: string): value is FormSuggestionFieldName {
-  return value in FORM_SUGGESTION_FIELD_SOURCES;
-}
-
-export function resolveFieldSuggestionSource(fieldName: string): FieldSuggestionSource | null {
-  if (!isFormSuggestionFieldName(fieldName)) return null;
-  return FORM_SUGGESTION_FIELD_SOURCES[fieldName];
+  return SUGGESTION_FIELD_SET.has(value);
 }

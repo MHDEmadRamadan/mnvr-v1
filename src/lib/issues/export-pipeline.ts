@@ -1,6 +1,7 @@
 /**
  * Shared Issues export pipeline (CSV + Excel).
  * Builds a column-aligned table from Issue rows, then serializes to CSV or XLSX.
+ * Excel presentation (styles) lives in export-xlsx.ts — same IssueExportTable as CSV.
  */
 
 import * as XLSX from "xlsx";
@@ -8,6 +9,9 @@ import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
+import type { IssueExcelMeta } from "@/lib/issues/export-xlsx";
+
+export type { IssueExcelMeta };
 
 export type IssueExportFormat = "csv" | "xlsx";
 
@@ -68,7 +72,7 @@ export function formatExportDateTime(value: string | null | undefined): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
-function boolYesNo(value: boolean | null | undefined): string {
+export function boolYesNo(value: boolean | null | undefined): string {
   if (value === null || value === undefined) return exportEmpty();
   return value ? "Yes" : "No";
 }
@@ -224,22 +228,30 @@ function autoColumnWidths(table: IssueExportTable): { wch: number }[] {
   });
 }
 
-export function buildIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
+/**
+ * Plain Excel (standard `xlsx`) — same IssueExportTable values as CSV, no styling.
+ * Used for parity verification; production download uses the ExcelJS presentation layer.
+ */
+export function buildPlainIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
   const sheetData = [table.headers, ...table.rows.map((row) => row.map((cell) => cell))];
   const sheet = XLSX.utils.aoa_to_sheet(sheetData);
   sheet["!cols"] = autoColumnWidths(table);
-
-  // Mark date-like columns as text (already formatted) — keep numeric columns as numbers.
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "Issues");
   return XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
 }
 
-export function buildIssueXlsxBlob(table: IssueExportTable): Blob {
-  const buffer = buildIssueXlsxArrayBuffer(table);
-  return new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+/** @deprecated Prefer buildPlainIssueXlsxArrayBuffer — kept for call sites/tests. */
+export function buildIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
+  return buildPlainIssueXlsxArrayBuffer(table);
+}
+
+export async function buildIssueXlsxBlob(
+  table: IssueExportTable,
+  meta?: IssueExcelMeta,
+): Promise<Blob> {
+  const { buildIssueXlsxBlob: buildStyled } = await import("@/lib/issues/export-xlsx");
+  return buildStyled(table, meta);
 }
 
 function stamp(): string {
@@ -270,20 +282,34 @@ function triggerDownload(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
+export type IssueExportDownloadOptions = {
+  scope?: IssueExportScope;
+  selectedCount?: number;
+  filename?: string;
+  /** Excel report header only — ignored for CSV. */
+  excelMeta?: IssueExcelMeta;
+};
+
 /** Build and download Issues export (CSV or Excel) from rows + visible columns. */
-export function downloadIssueExport(
+export async function downloadIssueExport(
   rows: Issue[],
   columns: DataTableColumn<Issue>[],
   format: IssueExportFormat,
-  options?: { scope?: IssueExportScope; selectedCount?: number; filename?: string },
-): void {
+  options?: IssueExportDownloadOptions,
+): Promise<void> {
   const table = buildIssueExportTable(rows, columns);
   const scope = options?.scope ?? "filtered";
   const filename =
     options?.filename ?? issueExportFilename(format, scope, options?.selectedCount ?? rows.length);
 
   if (format === "xlsx") {
-    triggerDownload(buildIssueXlsxBlob(table), filename);
+    triggerDownload(
+      await buildIssueXlsxBlob(table, {
+        ...options?.excelMeta,
+        totalRecords: options?.excelMeta?.totalRecords ?? rows.length,
+      }),
+      filename,
+    );
     return;
   }
   triggerDownload(buildIssueCsvBlob(table), filename);

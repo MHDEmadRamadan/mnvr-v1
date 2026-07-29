@@ -1,13 +1,9 @@
 import type { ReportExportFormat, ReportFilters, ReportMetrics, ReportQueryResult } from "@/types/reports";
-import { isValidAccessToken } from "@/lib/auth-token";
+import { buildAuthHeaders } from "@/lib/api-client";
 import { serializeReportFilters } from "@/lib/reports/reports-filters";
 
-async function authHeaders(getAccessToken: () => Promise<string | null>): Promise<HeadersInit> {
-  const token = await getAccessToken();
-  if (!isValidAccessToken(token)) {
-    throw new Error("Not authenticated. Please sign in again.");
-  }
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(getAccessToken: () => Promise<string | null>): Promise<HeadersInit> {
+  return buildAuthHeaders(getAccessToken);
 }
 
 async function parseJson<T>(res: Response): Promise<T> {

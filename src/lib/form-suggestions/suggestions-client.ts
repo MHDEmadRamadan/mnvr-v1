@@ -3,8 +3,8 @@ import {
   isFormSuggestionFieldName,
   type FormSuggestionFieldName,
 } from "@/lib/form-suggestions/field-map";
-import { clientSuggestionsCache } from "@/lib/form-suggestions/suggestions-cache";
 import { isValidAccessToken } from "@/lib/auth-token";
+import type { IssueFilterRpcPayload } from "@/lib/issues/filter-rpc";
 
 type SuggestionsResponse = {
   field?: string;
@@ -24,13 +24,16 @@ async function authHeaders(getAccessToken: () => Promise<string | null>): Promis
 async function fetchSuggestionsFromApi(
   getAccessToken: () => Promise<string | null>,
   fieldName?: string,
-  refresh?: boolean,
+  filters?: IssueFilterRpcPayload,
 ): Promise<SuggestionsResponse> {
   const params = new URLSearchParams();
   if (fieldName) params.set("field", fieldName);
-  if (refresh) params.set("refresh", "1");
+  if (filters && Object.keys(filters).length > 0) {
+    params.set("filters", JSON.stringify(filters));
+  }
   const res = await fetch(`/api/form-suggestions?${params.toString()}`, {
     headers: await authHeaders(getAccessToken),
+    cache: "no-store",
   });
   const body = (await res.json()) as SuggestionsResponse;
   if (!res.ok) {
@@ -40,53 +43,29 @@ async function fetchSuggestionsFromApi(
 }
 
 /**
- * Client-side getFieldSuggestions — fetches distinct DB values via API with in-memory cache.
+ * Client-side getFieldSuggestions — live distinct values via API (no client cache).
  */
 export async function getFieldSuggestions(
   getAccessToken: () => Promise<string | null>,
   fieldName: string,
-  options?: { refresh?: boolean },
+  options?: { filters?: IssueFilterRpcPayload },
 ): Promise<string[]> {
   if (!isFormSuggestionFieldName(fieldName)) {
     throw new Error(`Unknown suggestion field: ${fieldName}`);
   }
 
-  if (!options?.refresh) {
-    const cached = clientSuggestionsCache.get(fieldName);
-    if (cached) return cached;
-  }
-
-  const body = await fetchSuggestionsFromApi(getAccessToken, fieldName, options?.refresh);
-  const values = body.values ?? [];
-  clientSuggestionsCache.set(fieldName, values);
-  return values;
+  const body = await fetchSuggestionsFromApi(getAccessToken, fieldName, options?.filters);
+  return body.values ?? [];
 }
 
 /** Prefetch all combobox suggestion lists (used when the form opens). */
 export async function getAllFieldSuggestions(
   getAccessToken: () => Promise<string | null>,
-  options?: {
-  refresh?: boolean;
-}): Promise<Record<FormSuggestionFieldName, string[]>> {
-  if (!options?.refresh) {
-    const allCached = ALL_FORM_SUGGESTION_FIELDS.every((f) => clientSuggestionsCache.get(f) !== null);
-    if (allCached) {
-      return Object.fromEntries(
-        ALL_FORM_SUGGESTION_FIELDS.map((f) => [f, clientSuggestionsCache.get(f)!]),
-      ) as Record<FormSuggestionFieldName, string[]>;
-    }
-  }
-
-  const body = await fetchSuggestionsFromApi(getAccessToken, undefined, options?.refresh);
+  options?: { filters?: IssueFilterRpcPayload },
+): Promise<Record<FormSuggestionFieldName, string[]>> {
+  const body = await fetchSuggestionsFromApi(getAccessToken, undefined, options?.filters);
   const suggestions = body.suggestions ?? ({} as Record<FormSuggestionFieldName, string[]>);
-
-  for (const field of ALL_FORM_SUGGESTION_FIELDS) {
-    clientSuggestionsCache.set(field, suggestions[field] ?? []);
-  }
-
-  return suggestions;
-}
-
-export function invalidateFieldSuggestionsCache(fieldName?: string): void {
-  clientSuggestionsCache.invalidate(fieldName);
+  return Object.fromEntries(
+    ALL_FORM_SUGGESTION_FIELDS.map((f) => [f, suggestions[f] ?? []]),
+  ) as Record<FormSuggestionFieldName, string[]>;
 }

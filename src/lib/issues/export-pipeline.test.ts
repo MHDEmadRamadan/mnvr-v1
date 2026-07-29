@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import {
   buildIssueCsvString,
   buildIssueExportTable,
+  buildIssueXlsxArrayBuffer,
   escapeCsvField,
   formatExportCell,
   formatExportDateTime,
@@ -25,6 +27,7 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     repeatCount: 3,
     vehicleNumber: "12345",
     deviceImei: "123456789012345",
+    deviceTickets: "25465",
     imeiChanged: null,
     simChanged: null,
     deviceChanged: false,
@@ -37,13 +40,15 @@ const columns: DataTableColumn<Issue>[] = [
   { id: "vehicleNumber", label: "Vehicle", render: () => null },
   { id: "deviceImei", label: "IMEI", render: () => null },
   { id: "repeatCount", label: "Repeat Count", render: () => null },
+  { id: "deviceTickets", label: "Tickets", render: () => null },
+  { id: "issueType", label: "Issue Type", render: () => null },
   { id: "createdAt", label: "Created", render: () => null },
   { id: "description", label: "Description", render: () => null },
 ];
 
 describe("issues export pipeline", () => {
   it("escapes commas, quotes, and newlines for CSV", () => {
-    assert.equal(escapeCsvField('a,b'), '"a,b"');
+    assert.equal(escapeCsvField("a,b"), '"a,b"');
     assert.equal(escapeCsvField('say "hi"'), '"say ""hi"""');
     assert.equal(escapeCsvField("a\nb"), '"a\nb"');
     assert.equal(escapeCsvField("plain"), "plain");
@@ -61,6 +66,8 @@ describe("issues export pipeline", () => {
       "Vehicle",
       "IMEI",
       "Repeat Count",
+      "Tickets",
+      "Issue Type",
       "Created At",
       "Description",
     ]);
@@ -81,7 +88,7 @@ describe("issues export pipeline", () => {
   it("builds CSV with CRLF and escaped description", () => {
     const table = buildIssueExportTable([sampleIssue()], columns);
     const csv = buildIssueCsvString(table);
-    assert.ok(csv.includes("Vehicle,IMEI,Repeat Count,Created At,Description"));
+    assert.ok(csv.includes("Vehicle,IMEI,Repeat Count,Tickets,Issue Type,Created At,Description"));
     assert.ok(csv.includes("\r\n"));
     assert.ok(csv.includes('"Line 1, with comma\nLine 2 ""quoted"""'));
   });
@@ -92,5 +99,68 @@ describe("issues export pipeline", () => {
       issueExportFilename("xlsx", "selected", 7),
       /^issues-selected-7-\d{4}-\d{2}-\d{2}\.xlsx$/,
     );
+  });
+
+  it("selected 1 row → Excel contains exactly 1 data row with values", () => {
+    const table = buildIssueExportTable([sampleIssue()], columns);
+    assert.equal(table.rows.length, 1);
+    const buffer = buildIssueXlsxArrayBuffer(table);
+    const wb = XLSX.read(buffer, { type: "array" });
+    const sheet = wb.Sheets.Issues;
+    assert.ok(sheet);
+    assert.equal(sheet.A1?.v, "Vehicle");
+    assert.equal(sheet.A2?.v, "12345");
+    assert.equal(sheet.B2?.v, "123456789012345");
+    assert.equal(sheet.C2?.v, 3);
+    assert.equal(sheet.D2?.v, "25465");
+    assert.equal(sheet.E2?.v, "SSD Failure");
+    assert.equal(sheet.A3, undefined);
+  });
+
+  it("selected multiple rows → Excel contains exactly those rows", () => {
+    const issues = [
+      sampleIssue({ id: "a", vehicleNumber: "111" }),
+      sampleIssue({ id: "b", vehicleNumber: "222" }),
+      sampleIssue({ id: "c", vehicleNumber: "333" }),
+    ];
+    const table = buildIssueExportTable(issues, columns);
+    assert.equal(table.rows.length, 3);
+    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
+    const sheet = wb.Sheets.Issues;
+    assert.equal(sheet.A2?.v, "111");
+    assert.equal(sheet.A3?.v, "222");
+    assert.equal(sheet.A4?.v, "333");
+    assert.equal(sheet.A5, undefined);
+  });
+
+  it("Excel values match CSV values from the same IssueExportTable", () => {
+    const issues = [
+      sampleIssue({ vehicleNumber: "V1", deviceImei: "111111111111111", repeatCount: 1 }),
+      sampleIssue({ vehicleNumber: "V2", deviceImei: "222222222222222", repeatCount: 5 }),
+    ];
+    const table = buildIssueExportTable(issues, columns);
+    const csvLines = buildIssueCsvString(table).split("\r\n");
+    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
+    const sheet = wb.Sheets.Issues;
+
+    assert.equal(csvLines.length - 1, table.rows.length);
+    for (let r = 0; r < table.rows.length; r++) {
+      for (let c = 0; c < table.columnIds.length; c++) {
+        const expected = table.rows[r][c];
+        const ref = XLSX.utils.encode_cell({ r: r + 1, c });
+        assert.equal(sheet[ref]?.v, expected, `mismatch at ${ref}`);
+      }
+    }
+  });
+
+  it("IMEI and vehicle remain string cell values in Excel", () => {
+    const table = buildIssueExportTable(
+      [sampleIssue({ vehicleNumber: "012345", deviceImei: "123456789012345" })],
+      columns,
+    );
+    const sheet = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" }).Sheets.Issues;
+    assert.equal(sheet.A2?.t, "s");
+    assert.equal(sheet.B2?.t, "s");
+    assert.equal(String(sheet.B2?.v), "123456789012345");
   });
 });

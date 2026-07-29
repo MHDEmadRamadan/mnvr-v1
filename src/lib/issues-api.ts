@@ -231,12 +231,3 @@ export async function permanentlyDeleteIssue(id: string): Promise<void> {
 function scopeToRpcExtras(scope: IssueListScope | undefined): { recycleBinOnly: boolean } {
   return { recycleBinOnly: scope === "recycleBin" };
 }
-
-import { subscribeToIssueChanges, type IssueRealtimeEvent } from "@/lib/issues/issues-realtime";
-
-export type { IssueRealtimeEvent };
-
-/** @deprecated Use subscribeToIssueChanges from issues-realtime.ts */
-export function subscribeToIssues(onChange: () => void): () => void {
-  return subscribeToIssueChanges(() => onChange());
-}

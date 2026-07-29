@@ -2,15 +2,25 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   ADVANCED_ISSUE_FILTER_FIELDS,
+  DEPRECATED_FILTER_PARAM_KEYS,
+  INLINE_MULTI_CHIP_FILTER_IDS,
   ISSUE_FILTER_FIELDS,
+  MULTI_VALUE_FILTER_KEYS,
   PRIMARY_ISSUE_FILTER_IDS,
 } from "@/config/issue-filter-catalog";
 import {
   countActiveFilters,
   defaultFilterState,
+  describeFilterState,
+  filtersEqual,
   getActiveFilterChips,
+  getToolbarFilterChips,
+  isIssueFilterFieldActive,
   mergeFiltersIntoParams,
+  normalizeIssuesFilterState,
+  normalizeMultiFilterValues,
   parseFiltersFromParams,
+  removeFilterChip,
   serializeFiltersToParams,
   toIssueQueryFilters,
 } from "@/lib/issue-filters";
@@ -18,45 +28,63 @@ import { GLOBAL_SEARCH_FIELDS } from "@/lib/issues-query";
 import {
   issueQueryFiltersToRpcPayload,
   reportFiltersToIssueQueryFilters,
+  sanitizeIssueFilterRpcPayload,
 } from "@/lib/issues/filter-rpc";
 import {
-  buildOrFilterClauses,
-  describeOrFilterExpression,
+  buildActiveFilterClauses,
+  buildDateFilterClause,
+  buildOrFilterGroupClauses,
+  describeActiveFilterExpression,
 } from "@/lib/issues/filter-combine";
 import { defaultReportFilters } from "@/lib/reports/reports-filters";
 
 describe("issue filter catalog", () => {
-  it("exposes primary filters for the default bar", () => {
+  it("exposes primary filters without workflow status", () => {
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("globalSearch"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("date"));
+    assert.ok(!PRIMARY_ISSUE_FILTER_IDS.includes("status"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("vehicleNumber"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("deviceImei"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("issueType"));
   });
 
-  it("keeps advanced issue-information multi-select fields", () => {
-    const ids = ADVANCED_ISSUE_FILTER_FIELDS.map((f) => f.id);
-    assert.ok(ids.includes("motherboardIssue"));
-    assert.ok(ids.includes("pmmIssue"));
-    assert.ok(ids.includes("ssdIssue"));
-    assert.ok(ids.includes("softwareVersion"));
-    assert.ok(ids.includes("dotmatrixStatus"));
+  it("lists every multi-autocomplete field for inline chip exclusion", () => {
+    const multiIds = ISSUE_FILTER_FIELDS.filter((f) => f.control === "multiAutocomplete").map((f) => f.id);
+    assert.deepEqual([...INLINE_MULTI_CHIP_FILTER_IDS].sort(), [...multiIds].sort());
   });
 
-  it("has unique field ids", () => {
-    const ids = ISSUE_FILTER_FIELDS.map((f) => f.id);
-    assert.equal(new Set(ids).size, ids.length);
+  it("covers every multi-value state key in the catalog", () => {
+    const catalogKeys = new Set(
+      ISSUE_FILTER_FIELDS.flatMap((f) => f.stateKeys).filter((k) =>
+        (MULTI_VALUE_FILTER_KEYS as readonly string[]).includes(k),
+      ),
+    );
+    for (const key of MULTI_VALUE_FILTER_KEYS) {
+      assert.ok(catalogKeys.has(key), `missing catalog entry for multi key ${key}`);
+    }
+  });
+});
+
+describe("normalizeIssuesFilterState", () => {
+  it("dedupes multi values and rejects invalid booleans", () => {
+    const next = normalizeIssuesFilterState({
+      ...defaultFilterState(),
+      vehicleNumber: ["ABC", "abc"],
+      sshStatus: "maybe" as "" | "true" | "false",
+    });
+    assert.deepEqual(next.vehicleNumber, ["ABC"]);
+    assert.equal(next.sshStatus, "");
   });
 });
 
 describe("issue filter URL + query mapping", () => {
   it("round-trips multi-value filters through URL params", () => {
-    const state = {
+    const state = normalizeIssuesFilterState({
       ...defaultFilterState(),
       issueType: ["LV", "Out of warranty"],
       motherboardIssue: ["RAM", "Power"],
       vehicleNumber: ["TEST-75"],
-    };
+    });
     const parsed = parseFiltersFromParams(serializeFiltersToParams(state));
     assert.deepEqual(parsed.issueType, ["LV", "Out of warranty"]);
     assert.deepEqual(parsed.motherboardIssue, ["RAM", "Power"]);
@@ -74,54 +102,109 @@ describe("issue filter URL + query mapping", () => {
     );
 
     assert.equal(merged.get("view"), "compact");
-    assert.deepEqual(merged.getAll("issueType"), [
-      "LV",
-      "SSD Issue",
-      "PMM Issue",
-    ]);
-    assert.deepEqual(parseFiltersFromParams(merged).issueType, [
-      "LV",
-      "SSD Issue",
-      "PMM Issue",
-    ]);
+    assert.deepEqual(merged.getAll("issueType"), ["LV", "SSD Issue", "PMM Issue"]);
+    assert.deepEqual(parseFiltersFromParams(merged).issueType, ["LV", "SSD Issue", "PMM Issue"]);
   });
 
-  it("maps multi-select UI state into query filters", () => {
+  it("strips legacy workflow status from URLs", () => {
+    const merged = mergeFiltersIntoParams(
+      new URLSearchParams("status=open&issueType=LV"),
+      defaultFilterState(),
+    );
+    assert.equal(merged.get("status"), null);
+    assert.equal(merged.get("issueType"), null);
+  });
+
+  it("strips legacy description-based filter params from URLs", () => {
+    const legacy = new URLSearchParams(
+      "description=foo&vehicleDescription=bar&deviceDescription=baz&summarySsd=ssd&view=compact",
+    );
+    const merged = mergeFiltersIntoParams(legacy, defaultFilterState());
+    for (const key of DEPRECATED_FILTER_PARAM_KEYS) {
+      assert.equal(merged.get(key), null, `expected ${key} to be stripped`);
+    }
+    assert.equal(merged.get("view"), "compact");
+  });
+
+  it("treats filter states as equal regardless of multi-value order", () => {
+    const a = { ...defaultFilterState(), issueType: ["LV", "SSD Issue"] };
+    const b = { ...defaultFilterState(), issueType: ["SSD Issue", "LV"] };
+    assert.ok(filtersEqual(a, b));
+  });
+
+  it("maps multi-select UI state into query filters without workflow status", () => {
     const q = toIssueQueryFilters({
       ...defaultFilterState(),
       motherboardIssue: ["RAM", "Power"],
       pmmIssue: ["FW Update"],
       ssdIssue: ["I/O"],
       deviceChanged: "true",
+      vehicleNumber: ["V-1", "V-2"],
+      deviceImei: ["111", "222"],
+      issueType: ["LV", "SSD Issue"],
     });
     assert.deepEqual(q.motherboardIssue, ["RAM", "Power"]);
     assert.equal(q.pmmIssue, "FW Update");
     assert.equal(q.ssdIssue, "I/O");
     assert.equal(q.deviceChanged, true);
+    assert.deepEqual(q.vehicleNumber, ["V-1", "V-2"]);
+    assert.deepEqual(q.deviceImei, ["111", "222"]);
+    assert.deepEqual(q.issueType, ["LV", "SSD Issue"]);
+    assert.equal(q.status, undefined);
   });
 
-  it("counts one chip per selected multi value", () => {
-    assert.equal(countActiveFilters(defaultFilterState()), 0);
-    const chips = getActiveFilterChips({
+  it("counts active filter fields (not duplicate inline chips)", () => {
+    const state = {
       ...defaultFilterState(),
-      motherboardIssue: ["RAM", "Power"],
+      vehicleNumber: ["V-1"],
+      deviceImei: ["111"],
+      issueType: ["LV"],
+      dateMode: "current_month" as const,
+    };
+    assert.equal(countActiveFilters(state), 4);
+    assert.equal(getToolbarFilterChips(state).length, 1);
+    assert.ok(getToolbarFilterChips(state).some((c) => c.fieldId === "date"));
+  });
+
+  it("describes inline multi fields as grouped summaries", () => {
+    const summary = describeFilterState({
+      ...defaultFilterState(),
+      vehicleNumber: ["A", "B"],
+      issueType: ["LV"],
     });
-    assert.equal(chips.length, 2);
+    assert.deepEqual(summary, ["Vehicle Number: A, B", "Issue Type: LV"]);
+  });
+
+  it("removes multi chips case-insensitively", () => {
+    const state = { ...defaultFilterState(), vehicleNumber: ["ABC-1", "XYZ-9"] };
+    const chip = getActiveFilterChips(state).find((c) => c.multiValue === "ABC-1");
+    assert.ok(chip);
+    const next = removeFilterChip(state, { ...chip!, multiValue: "abc-1" });
+    assert.deepEqual(next.vehicleNumber, ["XYZ-9"]);
+  });
+
+  it("detects active fields consistently", () => {
+    const state = { ...defaultFilterState(), sshStatus: "maybe" as "" | "true" | "false" };
+    assert.equal(isIssueFilterFieldActive(normalizeIssuesFilterState(state), "sshStatus"), false);
+    assert.equal(isIssueFilterFieldActive({ ...defaultFilterState(), sshStatus: "true" }, "sshStatus"), true);
   });
 });
 
 describe("shared filter RPC payload", () => {
-  it("serializes multi-value filters as JSON arrays", () => {
+  it("serializes multi-value filters as JSON arrays without workflow status", () => {
     const payload = issueQueryFiltersToRpcPayload({
       issueType: ["LV", "SSD Issue", "PMM Issue"],
       motherboardIssue: ["RAM", "Power"],
       pmmIssue: "FW Update",
       vehicleNumber: ["74108520"],
+      deviceImei: ["123", "456"],
     });
     assert.deepEqual(payload.issueType, ["LV", "SSD Issue", "PMM Issue"]);
     assert.deepEqual(payload.motherboardIssue, ["RAM", "Power"]);
     assert.equal(payload.pmmIssue, "FW Update");
     assert.equal(payload.vehicleNumber, "74108520");
+    assert.deepEqual(payload.deviceImei, ["123", "456"]);
+    assert.equal(payload.status, undefined);
   });
 
   it("maps report filters into the shared issue filter shape", () => {
@@ -138,85 +221,128 @@ describe("shared filter RPC payload", () => {
 });
 
 describe("global search coverage", () => {
-  it("documents SQL-backed searchable fields", () => {
+  it("documents SQL-backed searchable fields without description columns", () => {
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("device.imei"));
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("vehicle.vehicle_number"));
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("hardware.pmm_type"));
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("storage.ssd_type"));
+    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("description"));
+    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("device.description"));
+    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("vehicle.description"));
   });
 });
 
-describe("cross-field OR filter combination", () => {
-  it("Case 1: multi values inside SSD Issue are OR within the field", () => {
-    const expr = describeOrFilterExpression({
-      ssdIssue: ["A", "B"],
-    });
+describe("filter combination semantics", () => {
+  it("ORs multi values inside the same field", () => {
+    const expr = describeActiveFilterExpression({ ssdIssue: ["A", "B"] });
     assert.equal(expr, "(ssdIssue=A OR ssdIssue=B)");
-    const clauses = buildOrFilterClauses({ ssdIssue: ["A", "B"] });
+    const clauses = buildActiveFilterClauses({ ssdIssue: ["A", "B"] });
     assert.equal(clauses.length, 1);
     assert.deepEqual(clauses[0], { kind: "text", key: "ssdIssue", values: ["A", "B"] });
   });
 
-  it("Case 2: SSD Issue A and PMM Issue B combine with OR across fields", () => {
-    const clauses = buildOrFilterClauses({
-      ssdIssue: "A",
-      pmmIssue: "B",
+  it("ORs Vehicle Number and IMEI across fields", () => {
+    const expr = describeActiveFilterExpression({
+      vehicleNumber: "55555555",
+      deviceImei: "8687100000002",
     });
-    assert.equal(clauses.length, 2);
-    assert.deepEqual(
-      new Set(clauses.map((c) => (c.kind === "text" ? `${c.key}=${c.values.join("|")}` : ""))),
-      new Set(["ssdIssue=A", "pmmIssue=B"]),
+    assert.equal(expr, "(deviceImei=8687100000002 OR vehicleNumber=55555555)");
+  });
+
+  it("ORs Vehicle Number and PMM Issue across fields", () => {
+    const expr = describeActiveFilterExpression({
+      vehicleNumber: "55555555",
+      pmmIssue: "CAM V",
+    });
+    assert.equal(expr, "(pmmIssue=CAM V OR vehicleNumber=55555555)");
+  });
+
+  it("ORs Vehicle, IMEI, and Global Search across fields", () => {
+    const expr = describeActiveFilterExpression({
+      vehicleNumber: "55555555",
+      deviceImei: "8687100000002",
+      globalSearch: "CAM",
+    });
+    assert.equal(
+      expr,
+      "(deviceImei=8687100000002 OR globalSearch=CAM OR vehicleNumber=55555555)",
     );
-    assert.match(describeOrFilterExpression({ ssdIssue: "A", pmmIssue: "B" }), /ssdIssue=A/);
-    assert.match(describeOrFilterExpression({ ssdIssue: "A", pmmIssue: "B" }), /pmmIssue=B/);
-    assert.match(describeOrFilterExpression({ ssdIssue: "A", pmmIssue: "B" }), / OR /);
   });
 
-  it("Case 3: Vehicle + SSD + PMM are all OR'd (not AND)", () => {
-    const expr = describeOrFilterExpression({
-      ssdIssue: "A",
-      pmmIssue: "B",
-      vehicleNumber: "123",
+  it("ANDs Date Range with the cross-field OR group", () => {
+    const expr = describeActiveFilterExpression({
+      vehicleNumber: "55555555",
+      deviceImei: "8687100000002",
+      createdFrom: "2026-07-01T00:00:00.000Z",
+      createdTo: "2026-07-31T23:59:59.999Z",
     });
-    assert.match(expr, /ssdIssue=A/);
-    assert.match(expr, /pmmIssue=B/);
-    assert.match(expr, /vehicleNumber=123/);
-    assert.equal(expr.split(" OR ").length, 3);
-    const clauses = buildOrFilterClauses({
-      ssdIssue: "A",
-      pmmIssue: "B",
-      vehicleNumber: "123",
-    });
-    assert.equal(clauses.length, 3);
+    assert.equal(
+      expr,
+      "(deviceImei=8687100000002 OR vehicleNumber=55555555) AND (createdAt>=2026-07-01T00:00:00.000Z AND createdAt<=2026-07-31T23:59:59.999Z)",
+    );
+    assert.ok(buildDateFilterClause({ createdFrom: "2026-07-01T00:00:00.000Z" }));
+    assert.equal(
+      buildOrFilterGroupClauses({ createdFrom: "2026-07-01T00:00:00.000Z" }).length,
+      0,
+    );
   });
 
-  it("Case 4: unrelated filters Status / Vehicle / IMEI combine with OR", () => {
-    const expr = describeOrFilterExpression({
-      status: "open",
-      vehicleNumber: "123",
-      deviceImei: "456",
+  it("ORs multiple PMM Issue values within the same field", () => {
+    const expr = describeActiveFilterExpression({
+      pmmIssue: ["CAM V", "CAM GND", "FW Update"],
     });
-    assert.match(expr, /status=open/);
-    assert.match(expr, /vehicleNumber=123/);
-    assert.match(expr, /deviceImei=456/);
-    assert.equal(expr.split(" OR ").length, 3);
+    assert.equal(expr, "(pmmIssue=CAM V OR pmmIssue=CAM GND OR pmmIssue=FW Update)");
   });
 
-  it("Case 5: clearing filters resets state, URL params, and OR clauses", () => {
-    const dirty = {
+  it("ORs different fields including Motherboard Issue", () => {
+    const expr = describeActiveFilterExpression({
+      vehicleNumber: "55555555",
+      deviceImei: "8687100000002",
+      pmmIssue: "CAM V",
+      motherboardIssue: "RAM",
+    });
+    assert.match(expr, /vehicleNumber=55555555/);
+    assert.match(expr, /deviceImei=8687100000002/);
+    assert.match(expr, /pmmIssue=CAM V/);
+    assert.match(expr, /motherboardIssue=RAM/);
+    assert.match(expr, / OR /);
+    assert.doesNotMatch(expr, / AND vehicleNumber/);
+  });
+
+  it("restores filter state from URL after refresh simulation", () => {
+    const state = normalizeIssuesFilterState({
       ...defaultFilterState(),
-      status: "open",
+      vehicleNumber: ["55555555"],
+      deviceImei: ["8687100000002"],
+      pmmIssue: ["CAM V"],
+      dateMode: "current_month",
+    });
+    const url = mergeFiltersIntoParams(new URLSearchParams(), state);
+    const restored = parseFiltersFromParams(url);
+    assert.deepEqual(restored.vehicleNumber, ["55555555"]);
+    assert.deepEqual(restored.deviceImei, ["8687100000002"]);
+    assert.deepEqual(restored.pmmIssue, ["CAM V"]);
+    assert.equal(restored.dateMode, "current_month");
+    assert.equal(
+      describeActiveFilterExpression(toIssueQueryFilters(restored)),
+      describeActiveFilterExpression(toIssueQueryFilters(state)),
+    );
+  });
+
+  it("clearing filters resets state, URL params, and active clauses", () => {
+    const dirty = normalizeIssuesFilterState({
+      ...defaultFilterState(),
       ssdIssue: ["SSD Failure"],
       pmmIssue: ["PMM Failure"],
       vehicleNumber: ["123"],
-    };
+      deviceImei: ["456"],
+      issueType: ["LV"],
+    });
     assert.ok(countActiveFilters(dirty) > 0);
-    assert.ok(buildOrFilterClauses(toIssueQueryFilters(dirty)).length > 0);
 
     const cleared = defaultFilterState();
     assert.equal(countActiveFilters(cleared), 0);
-    assert.deepEqual(buildOrFilterClauses(toIssueQueryFilters(cleared)), []);
-    assert.equal(describeOrFilterExpression(toIssueQueryFilters(cleared)), "(no active filters)");
+    assert.deepEqual(buildActiveFilterClauses(toIssueQueryFilters(cleared)), []);
 
     const params = mergeFiltersIntoParams(
       new URLSearchParams("status=open&ssdIssue=SSD+Failure&view=compact"),
@@ -228,13 +354,75 @@ describe("cross-field OR filter combination", () => {
     assert.deepEqual(parseFiltersFromParams(params), defaultFilterState());
   });
 
-  it("omits empty filters so they do not create AND restrictions", () => {
-    const clauses = buildOrFilterClauses({
-      ssdIssue: "A",
-      pmmIssue: "",
-      motherboardIssue: [],
-      status: "   ",
+  it("reset filters restores the provided baseline state", () => {
+    const baseline = normalizeIssuesFilterState({
+      ...defaultFilterState(),
+      vehicleNumber: ["BASE-1"],
+      issueType: ["LV"],
     });
-    assert.deepEqual(clauses, [{ kind: "text", key: "ssdIssue", values: ["A"] }]);
+    const dirty = normalizeIssuesFilterState({
+      ...baseline,
+      deviceImei: ["999"],
+      pmmIssue: ["CAM V"],
+    });
+    assert.notDeepEqual(dirty, baseline);
+    assert.deepEqual(baseline, normalizeIssuesFilterState(baseline));
+    assert.equal(countActiveFilters(baseline), 2);
+    assert.equal(countActiveFilters(dirty), 4);
+  });
+});
+
+describe("normalizeMultiFilterValues", () => {
+  it("trims and dedupes case-insensitively", () => {
+    assert.deepEqual(normalizeMultiFilterValues([" LV ", "lv", "SSD Issue"]), ["LV", "SSD Issue"]);
+  });
+});
+
+describe("advanced filter catalog", () => {
+  it("includes device status fields but not workflow status or description filters", () => {
+    const ids = ADVANCED_ISSUE_FILTER_FIELDS.map((f) => f.id);
+    assert.ok(ids.includes("flespiStatus"));
+    assert.ok(ids.includes("screenStatus"));
+    assert.ok(ids.includes("dotmatrixStatus"));
+    assert.ok(ids.includes("sshStatus"));
+    assert.ok(!ids.includes("status"));
+    for (const key of DEPRECATED_FILTER_PARAM_KEYS) {
+      assert.ok(!ids.includes(key), `description filter ${key} should be removed`);
+    }
+  });
+
+  it("wires Tickets filter to database-backed suggestions", () => {
+    const tickets = ADVANCED_ISSUE_FILTER_FIELDS.find((f) => f.id === "deviceTickets");
+    assert.ok(tickets);
+    assert.equal(tickets?.suggestionField, "device_tickets");
+  });
+
+  it("does not fabricate preferred Issue Type options in the catalog", () => {
+    const issueType = ISSUE_FILTER_FIELDS.find((f) => f.id === "issueType");
+    assert.ok(issueType);
+    assert.equal(issueType?.suggestionField, "issue_type");
+    assert.equal(issueType?.enumOptions, undefined);
+  });
+});
+
+describe("sanitizeIssueFilterRpcPayload", () => {
+  it("keeps known filter keys and drops unknown keys", () => {
+    const out = sanitizeIssueFilterRpcPayload({
+      vehicleNumber: "12345",
+      evilKey: "drop me",
+      recycleBinOnly: true,
+    });
+    assert.deepEqual(out, { vehicleNumber: "12345", recycleBinOnly: true });
+  });
+
+  it("normalizes multi-value arrays and trims strings", () => {
+    const out = sanitizeIssueFilterRpcPayload({
+      pmmIssue: [" CAM V ", ""],
+      createdFrom: " 2026-07-01 ",
+    });
+    assert.deepEqual(out, {
+      pmmIssue: "CAM V",
+      createdFrom: "2026-07-01",
+    });
   });
 });

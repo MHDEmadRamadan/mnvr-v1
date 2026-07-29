@@ -1,6 +1,6 @@
 /**
  * Issue types — aligned with the `issues` table schema and related joins.
- * `Issue` / `IssueRow` is the flattened DTO used by the UI (no raw Supabase shape).
+ * `Issue` is the flattened DTO used by the UI (no raw Supabase shape).
  */
 
 import type {
@@ -81,9 +81,6 @@ export type Issue = {
   replacementsDescription?: string | null;
 };
 
-/** UI-facing enriched row (alias of Issue). */
-export type IssueRow = Issue;
-
 /** Full maintenance record create payload (all related tables). */
 export type IssueCreateInput = MaintenanceRecordCreateInput;
 
@@ -104,10 +101,7 @@ export type IssueQueryFilters = {
   globalSearch?: string;
   createdFrom?: string;
   createdTo?: string;
-  status?: IssueWorkflowStatus;
-  vehicleDescription?: TextFilterValue;
   deviceTickets?: TextFilterValue;
-  deviceDescription?: TextFilterValue;
   softwareVersion?: TextFilterValue;
   pmmSoftware?: TextFilterValue;
   motherboardType?: TextFilterValue;
@@ -117,7 +111,6 @@ export type IssueQueryFilters = {
   pmmIssue?: TextFilterValue;
   ssdIssue?: TextFilterValue;
   otherIssue?: TextFilterValue;
-  description?: TextFilterValue;
   deviceChanged?: boolean;
   ssd?: ReplacementSsd;
   motherboard?: ReplacementMotherboard;
@@ -137,11 +130,6 @@ export type IssueQueryFilters = {
   powerOffCountMax?: number;
   lifetimeMin?: number;
   lifetimeMax?: number;
-  summarySsd?: TextFilterValue;
-  storageDescription?: TextFilterValue;
-  hardwareDescription?: TextFilterValue;
-  replacementsDescription?: TextFilterValue;
-  deviceStatusDescription?: TextFilterValue;
 };
 
 export type IssueSort = {

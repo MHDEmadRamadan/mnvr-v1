@@ -31,7 +31,7 @@ export function ReportsFiltersPanel({ value, onChange, onApply, onReset }: Props
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Filters</h2>
           <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            Combine any fields — all active filters are applied together (AND logic).
+            Combine any fields — active filters match if any condition is met (OR logic). Date range always narrows results (AND).
           </p>
         </div>
         <div className="flex gap-2">

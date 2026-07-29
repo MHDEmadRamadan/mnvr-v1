@@ -5,7 +5,6 @@ import type { ReportFilters, ReportMetrics, ReportQueryResult } from "@/types/re
 import { defaultReportFilters } from "@/lib/reports/reports-filters";
 import { downloadReportExport, fetchReportMetrics, fetchReportQuery } from "@/lib/reports/reports-client";
 import { REPORTS_PAGE_SIZE_DEFAULT } from "@/lib/reports/reports-query";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useAuth } from "@/contexts/AuthContext";
 
 const EMPTY_METRICS: ReportMetrics = {
@@ -35,7 +34,6 @@ export function useReports(initialFilters?: ReportFilters) {
   const { getAccessToken, isAdmin } = useAuth();
   const [filters, setFilters] = useState<ReportFilters>(initialFilters ?? defaultReportFilters());
   const [appliedFilters, setAppliedFilters] = useState<ReportFilters>(filters);
-  const debouncedApplied = useDebouncedValue(appliedFilters, 300);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(REPORTS_PAGE_SIZE_DEFAULT);
@@ -47,7 +45,7 @@ export function useReports(initialFilters?: ReportFilters) {
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"csv" | "xlsx" | null>(null);
 
-  const filtersKey = useMemo(() => JSON.stringify(debouncedApplied), [debouncedApplied]);
+  const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
 
   const applyFilters = useCallback(() => {
     setAppliedFilters(filters);
@@ -61,72 +59,61 @@ export function useReports(initialFilters?: ReportFilters) {
     setPage(1);
   }, []);
 
+  // Fetch list + metrics in parallel on applied filter / page changes.
   useEffect(() => {
     if (!isAdmin) return;
 
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading flag when report filters change */
     setLoading(true);
+    setMetricsLoading(true);
     setError(null);
 
     void (async () => {
       try {
-        const result = await fetchReportQuery(getAccessToken, debouncedApplied, page, pageSize);
-        if (!cancelled) setQuery(result);
+        const [queryResult, metricsResult] = await Promise.all([
+          fetchReportQuery(getAccessToken, appliedFilters, page, pageSize),
+          fetchReportMetrics(getAccessToken, appliedFilters),
+        ]);
+        if (!cancelled) {
+          setQuery(queryResult);
+          setMetrics(metricsResult);
+        }
       } catch (e) {
         if (!cancelled) {
           setError(toErrorMessage(e));
           setQuery(EMPTY_QUERY);
+          setMetrics(EMPTY_METRICS);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setMetricsLoading(false);
+        }
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, page, pageSize, debouncedApplied, getAccessToken, isAdmin]);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-
-    let cancelled = false;
-    /* eslint-disable react-hooks/set-state-in-effect -- metrics loading when filters change */
-    setMetricsLoading(true);
-
-    void (async () => {
-      try {
-        const data = await fetchReportMetrics(getAccessToken, debouncedApplied);
-        if (!cancelled) setMetrics(data);
-      } catch {
-        if (!cancelled) setMetrics(EMPTY_METRICS);
-      } finally {
-        if (!cancelled) setMetricsLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [filtersKey, debouncedApplied, getAccessToken, isAdmin]);
+  }, [filtersKey, page, pageSize, appliedFilters, getAccessToken, isAdmin]);
 
   const exportReport = useCallback(
     async (format: "csv" | "xlsx") => {
       setExporting(format);
       try {
-        await downloadReportExport(getAccessToken, debouncedApplied, format);
+        await downloadReportExport(getAccessToken, appliedFilters, format);
       } finally {
         setExporting(null);
       }
     },
-    [debouncedApplied, getAccessToken],
+    [appliedFilters, getAccessToken],
   );
 
   return {
     filters,
     setFilters,
-    appliedFilters: debouncedApplied,
+    appliedFilters,
     applyFilters,
     resetFilters,
     page,

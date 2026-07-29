@@ -8,11 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "test:maintenance-rpc": "tsx scripts/test-maintenance-rpc.ts",
-    "test": "tsx --test src/lib/coerce-db-boolean.test.ts src/lib/replacements-value-mapper.test.ts src/lib/maintenance-form-audit.test.ts src/lib/maintenance-form-patch.test.ts src/lib/form-suggestions/field-map.test.ts src/lib/form-validation.test.ts src/lib/form-entity-hints.test.ts src/lib/jira-ticket.test.ts src/lib/auth-validation.test.ts src/lib/auth-lifecycle.test.ts src/lib/auth-session-policy.test.ts src/lib/auth-permissions.test.ts src/lib/auth-token.test.ts src/lib/issues-issue-tracking.test.ts src/lib/supabase-admin.test.ts src/lib/issues-pagination.test.ts src/lib/issues-realtime.test.ts src/lib/issues/format-maintenance-record-clipboard.test.ts src/lib/issues/export-pipeline.test.ts src/lib/issue-filters.test.ts"
+    "test": "tsx --test src/lib/coerce-db-boolean.test.ts src/lib/replacements-value-mapper.test.ts src/lib/maintenance-form-audit.test.ts src/lib/maintenance-form-patch.test.ts src/lib/form-suggestions/field-map.test.ts src/lib/form-validation.test.ts src/lib/form-entity-hints.test.ts src/lib/jira-ticket.test.ts src/lib/auth-validation.test.ts src/lib/auth-lifecycle.test.ts src/lib/auth-session-policy.test.ts src/lib/auth-permissions.test.ts src/lib/auth-token.test.ts src/lib/issues-issue-tracking.test.ts src/lib/supabase-admin.test.ts src/lib/issues-pagination.test.ts src/lib/issues-realtime.test.ts src/lib/issues/format-maintenance-record-clipboard.test.ts src/lib/issues/export-pipeline.test.ts src/lib/issues/export-xlsx.test.ts src/lib/issue-filters.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
     "@tanstack/react-table": "^8.21.3",
+    "exceljs": "^4.4.0",
     "next": "16.2.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",

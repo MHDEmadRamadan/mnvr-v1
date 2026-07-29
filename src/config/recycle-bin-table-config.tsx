@@ -89,7 +89,3 @@ export const RECYCLE_BIN_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     ],
   },
 ];
-
-export const RECYCLE_BIN_COLUMN_IDS = RECYCLE_BIN_TABLE_GROUPS.flatMap((g) =>
-  g.columns.map((c) => c.id),
-);
