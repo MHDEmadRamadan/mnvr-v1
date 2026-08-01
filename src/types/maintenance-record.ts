@@ -26,7 +26,8 @@ export type MaintenanceRecordFormValues = {
   screenStatus: string;
   dotmatrixStatus: string;
   sshStatus: boolean;
-  pmmSoftware: number | null;
+  /** PMM software version identifier (text). */
+  pmmSoftware: string;
   deviceStatusDescription: string;
   motherboardType: string;
   pmmType: string;
@@ -47,6 +48,7 @@ export type MaintenanceRecordFormValues = {
   /** null = no change (empty field); string = new SIM */
   simChanged: string | null;
   deviceChanged: boolean;
+  pmmReplaced: boolean;
   replacementsDescription: string;
   issueType: string;
   motherboardIssue: string;
@@ -54,6 +56,9 @@ export type MaintenanceRecordFormValues = {
   ssdIssue: string;
   otherIssue: string;
   issueDescription: string;
+  jordanReported: boolean;
+  jordanReviewedBy: string;
+  jordanReportNote: string;
 };
 
 /** Relation IDs required for updating an existing maintenance record — UUID strings only. */
@@ -83,7 +88,7 @@ export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
     screenStatus: "",
     dotmatrixStatus: "",
     sshStatus: false,
-    pmmSoftware: null,
+    pmmSoftware: "",
     deviceStatusDescription: "",
     motherboardType: "",
     pmmType: "",
@@ -102,6 +107,7 @@ export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
     imeiChanged: null,
     simChanged: null,
     deviceChanged: false,
+    pmmReplaced: false,
     replacementsDescription: "",
     issueType: "",
     motherboardIssue: "",
@@ -109,5 +115,8 @@ export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
     ssdIssue: "",
     otherIssue: "",
     issueDescription: "",
+    jordanReported: false,
+    jordanReviewedBy: "",
+    jordanReportNote: "",
   };
 }

@@ -54,7 +54,8 @@ export type Issue = {
   screenStatus?: string | null;
   dotMatrixStatus?: string | null;
   sshStatus?: boolean | null;
-  pmmSoftware?: number | null;
+  /** PMM software version identifier (text, e.g. "2.05", "1.13.1"). */
+  pmmSoftware?: string | null;
   deviceStatusDescription?: string | null;
   hardwareId?: string | null;
   motherboardType?: string | null;
@@ -78,7 +79,16 @@ export type Issue = {
   /** Raw replacements.sim_changed from DB — displayed as-is in tables/exports */
   simChanged: boolean | string | number | null;
   deviceChanged: boolean;
+  pmmReplaced: boolean;
   replacementsDescription?: string | null;
+  /** Whether this issue was reported to the Jordan engineering team. */
+  jordanReported: boolean;
+  /** Optional free-text name of who reviewed / handled the Jordan report. */
+  jordanReviewedBy?: string | null;
+  /** Timestamp set the first time jordanReported becomes true. */
+  jordanReportedAt?: string | null;
+  /** Optional multiline note attached to the Jordan report. */
+  jordanReportNote?: string | null;
 };
 
 /** Full maintenance record create payload (all related tables). */
@@ -97,7 +107,7 @@ export type IssueQueryFilters = {
   vehicleNumber?: TextFilterValue;
   flespiStatus?: TextFilterValue;
   screenStatus?: TextFilterValue;
-  /** Multi-field OR search across issues + related tables. */
+  /** Multi-column search (OR across searchable columns); AND'd with structured field filters. */
   globalSearch?: string;
   createdFrom?: string;
   createdTo?: string;
@@ -112,11 +122,14 @@ export type IssueQueryFilters = {
   ssdIssue?: TextFilterValue;
   otherIssue?: TextFilterValue;
   deviceChanged?: boolean;
+  pmmReplaced?: boolean;
   ssd?: ReplacementSsd;
   motherboard?: ReplacementMotherboard;
   sataCable?: ReplacementSataCable;
   imeiChanged?: string;
   simChanged?: string;
+  jordanReported?: boolean;
+  jordanReviewedBy?: TextFilterValue;
   createdBy?: string;
   editedBy?: string;
   dotmatrixStatus?: TextFilterValue;

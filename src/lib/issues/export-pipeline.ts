@@ -49,11 +49,16 @@ export const ISSUE_EXPORT_HEADERS: Record<string, string> = {
   imeiChanged: "IMEI Changed",
   simChanged: "SIM Changed",
   deviceChanged: "Device Changed",
+  pmmReplaced: "PMM Replaced",
   createdByName: "Created By",
   editedByName: "Edited By",
   editedAt: "Edited At",
   createdAt: "Created At",
   description: "Description",
+  jordanReported: "Reported to Jordan",
+  jordanReviewedBy: "Jordan Reviewed By",
+  jordanReportedAt: "Jordan Report Date",
+  jordanReportNote: "Jordan Report Note",
 };
 
 const INTERNAL_COLUMN_IDS = new Set(["_rowNum"]);
@@ -110,7 +115,7 @@ export function formatExportCell(row: Issue, colId: string): string | number {
     case "sshStatus":
       return boolYesNo(row.sshStatus);
     case "pmmSoftware":
-      return numberOrEmpty(row.pmmSoftware);
+      return textOrEmpty(row.pmmSoftware);
     case "issueType":
       return textOrEmpty(row.issueType);
     case "motherboardIssue":
@@ -156,6 +161,16 @@ export function formatExportCell(row: Issue, colId: string): string | number {
     }
     case "deviceChanged":
       return boolYesNo(row.deviceChanged);
+    case "pmmReplaced":
+      return boolYesNo(row.pmmReplaced);
+    case "jordanReported":
+      return boolYesNo(row.jordanReported);
+    case "jordanReviewedBy":
+      return textOrEmpty(row.jordanReviewedBy);
+    case "jordanReportedAt":
+      return formatExportDateTime(row.jordanReportedAt);
+    case "jordanReportNote":
+      return textOrEmpty(row.jordanReportNote);
     case "createdByName":
       return textOrEmpty(row.createdByName);
     case "editedByName":

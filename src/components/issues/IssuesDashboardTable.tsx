@@ -8,6 +8,7 @@ import { TableActionButton, TableRowActions } from "@/components/data-table/Tabl
 import type { SortState } from "@/components/data-table/types";
 import { ISSUES_TABLE_GROUPS } from "@/config/issues-table-config";
 import { getIssueRowKey } from "@/lib/issue-row-utils";
+import { formatJordanTooltip } from "@/lib/issues/jordan-tooltip";
 
 type IssuesDashboardTableProps = {
   items: Issue[];
@@ -66,6 +67,8 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
     [onView, onEdit, onDelete, onCopy, canDelete],
   );
 
+  const getRowTitle = useCallback((row: Issue) => formatJordanTooltip(row), []);
+
   return (
     <DataTable
       rows={items}
@@ -79,6 +82,7 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
       rowKey={getIssueRowKey}
       onSortChange={onSortChange}
       renderActions={renderActions}
+      getRowTitle={getRowTitle}
       enableSelection
       rowSelection={rowSelection}
       onRowSelectionChange={onRowSelectionChange}

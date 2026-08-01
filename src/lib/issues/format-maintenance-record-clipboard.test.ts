@@ -29,7 +29,7 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     screenStatus: null,
     dotMatrixStatus: null,
     sshStatus: true,
-    pmmSoftware: 4.5,
+    pmmSoftware: "4.5",
     deviceStatusDescription: null,
     motherboardType: "MB-A",
     pmmType: null,
@@ -48,7 +48,12 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     imeiChanged: "867530012345678",
     simChanged: null,
     deviceChanged: true,
+    pmmReplaced: false,
     replacementsDescription: null,
+    jordanReported: false,
+    jordanReviewedBy: null,
+    jordanReportedAt: null,
+    jordanReportNote: null,
     ...overrides,
   };
 }
@@ -63,6 +68,7 @@ describe("formatMaintenanceRecordForClipboard", () => {
       "Hardware",
       "Storage",
       "Replacements",
+      "Jordan Team",
       "Issue Information",
     ];
     let lastIndex = -1;

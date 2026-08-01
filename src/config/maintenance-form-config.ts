@@ -13,7 +13,8 @@ export type MaintenanceFormSectionId =
   | "hardware"
   | "storage"
   | "replacements"
-  | "issue";
+  | "issue"
+  | "jordan";
 
 export type MaintenanceFormFieldType =
   | "text"
@@ -23,7 +24,8 @@ export type MaintenanceFormFieldType =
   | "replacement-change"
   | "enum"
   | "int"
-  | "float";
+  | "float"
+  | "summary-ssd";
 
 export type MaintenanceFormFieldConfig = {
   key: keyof MaintenanceRecordFormValues;
@@ -46,6 +48,8 @@ export type MaintenanceFormFieldConfig = {
   hidden?: boolean;
   /** Render without a field label (section description provides context). */
   hideLabel?: boolean;
+  /** Hide this field unless the referenced boolean form key is true. */
+  visibleWhen?: keyof MaintenanceRecordFormValues;
 };
 
 export const MAINTENANCE_FORM_SECTIONS: {
@@ -69,6 +73,11 @@ export const MAINTENANCE_FORM_SECTIONS: {
     id: "replacements",
     title: "Replacements",
     gridClassName: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+  },
+  {
+    id: "jordan",
+    title: "Jordan Team",
+    gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2",
   },
 ];
 
@@ -152,7 +161,7 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     suggestionField: "dotmatrix_status",
     allowCustom: true,
   },
-  { key: "pmmSoftware", label: "PMM software", type: "float", section: "deviceStatus" },
+  { key: "pmmSoftware", label: "PMM software version", type: "text", section: "deviceStatus", placeholder: "e.g. 2.05" },
   { key: "sshStatus", label: "SSH status", type: "boolean", section: "deviceStatus" },
   {
     key: "deviceStatusDescription",
@@ -201,8 +210,8 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
   { key: "lifetime", label: "Lifetime", type: "int", section: "storage" },
   {
     key: "summarySsd",
-    label: "Summary SSD",
-    type: "textarea",
+    label: "SSD Summary",
+    type: "summary-ssd",
     section: "storage",
     className: "md:col-span-2",
   },
@@ -250,6 +259,7 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     placeholder: "New SIM",
   },
   { key: "deviceChanged", label: "Device changed", type: "boolean", section: "replacements" },
+  { key: "pmmReplaced", label: "PMM replaced", type: "boolean", section: "replacements" },
   {
     key: "replacementsDescription",
     label: "Replacements description",
@@ -305,6 +315,29 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     type: "textarea",
     section: "issue",
     className: "md:col-span-2",
+  },
+  {
+    key: "jordanReported",
+    label: "Reported to Jordan",
+    type: "boolean",
+    section: "jordan",
+  },
+  {
+    key: "jordanReviewedBy",
+    label: "Reviewed by",
+    type: "text",
+    section: "jordan",
+    placeholder: "e.g. T.J",
+    visibleWhen: "jordanReported",
+  },
+  {
+    key: "jordanReportNote",
+    label: "Jordan report note",
+    type: "textarea",
+    section: "jordan",
+    className: "md:col-span-2",
+    placeholder: "Optional note for the Jordan team…",
+    visibleWhen: "jordanReported",
   },
 ];
 

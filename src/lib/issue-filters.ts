@@ -33,11 +33,14 @@ export type IssuesFilterState = {
   ssdIssue: string[];
   otherIssue: string[];
   deviceChanged: "" | "true" | "false";
+  pmmReplaced: "" | "true" | "false";
   ssd: "" | ReplacementSsd;
   motherboard: "" | ReplacementMotherboard;
   sataCable: "" | ReplacementSataCable;
   imeiChanged: string;
   simChanged: string;
+  jordanReported: "" | "true" | "false";
+  jordanReviewedBy: string[];
   createdBy: string;
   editedBy: string;
   flespiStatus: string[];
@@ -85,7 +88,7 @@ function parseOptionalNumber(raw: string): number | undefined {
 }
 
 /** Tri-state and boolean keys stored as "" | "true" | "false" in URL state. */
-const BOOL_FILTER_KEYS = ["deviceChanged", "sshStatus", "diskHealth"] as const;
+const BOOL_FILTER_KEYS = ["deviceChanged", "pmmReplaced", "jordanReported", "sshStatus", "diskHealth"] as const;
 
 function parseTriStateBool(raw: string): "" | "true" | "false" {
   if (raw === "true" || raw === "false") return raw;
@@ -155,11 +158,14 @@ export function defaultFilterState(): IssuesFilterState {
     ssdIssue: emptyMulti(),
     otherIssue: emptyMulti(),
     deviceChanged: "",
+    pmmReplaced: "",
     ssd: "",
     motherboard: "",
     sataCable: "",
     imeiChanged: "",
     simChanged: "",
+    jordanReported: "",
+    jordanReviewedBy: emptyMulti(),
     createdBy: "",
     editedBy: "",
     flespiStatus: emptyMulti(),
@@ -205,6 +211,7 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   filters.flespiStatus = toQueryMulti(state.flespiStatus);
   filters.screenStatus = toQueryMulti(state.screenStatus);
   filters.dotmatrixStatus = toQueryMulti(state.dotmatrixStatus);
+  filters.jordanReviewedBy = toQueryMulti(state.jordanReviewedBy);
 
   if (state.ssd) filters.ssd = state.ssd;
   if (state.motherboard) filters.motherboard = state.motherboard;
@@ -216,6 +223,10 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
 
   const deviceChanged = parseBool(state.deviceChanged);
   if (deviceChanged !== undefined) filters.deviceChanged = deviceChanged;
+  const pmmReplaced = parseBool(state.pmmReplaced);
+  if (pmmReplaced !== undefined) filters.pmmReplaced = pmmReplaced;
+  const jordanReported = parseBool(state.jordanReported);
+  if (jordanReported !== undefined) filters.jordanReported = jordanReported;
   const ssh = parseBool(state.sshStatus);
   if (ssh !== undefined) filters.sshStatus = ssh;
   const disk = parseBool(state.diskHealth);

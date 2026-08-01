@@ -7,6 +7,9 @@ import {
   CellWrap,
   formatCount,
   formatDisplayDate,
+  ImeiWithJordanIndicator,
+  JordanReportedBadge,
+  ReplacementPill,
   RepeatCountBadge,
   RowIndexCell,
   sanitizeText,
@@ -15,9 +18,17 @@ import {
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
 
 const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</CellWrap>;
-const status = (v: string | null | undefined) => {
+const flespi = (v: string | null | undefined) => {
   const t = sanitizeText(v);
-  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} />;
+  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="flespi" />;
+};
+const screen = (v: string | null | undefined) => {
+  const t = sanitizeText(v);
+  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="screen" />;
+};
+const dotmatrix = (v: string | null | undefined) => {
+  const t = sanitizeText(v);
+  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="dotmatrix" />;
 };
 const issueType = (v: string) => {
   const t = sanitizeText(v);
@@ -29,6 +40,13 @@ const bool = (v: boolean | null | undefined) =>
   ) : (
     <BoolPill value={coerceDbBoolean(v)} />
   );
+const diskHealth = (v: boolean | null | undefined) =>
+  v === null || v === undefined ? (
+    <CellWrap>—</CellWrap>
+  ) : (
+    <BoolPill value={coerceDbBoolean(v)} dangerWhenFalse />
+  );
+const replacement = (v: string | null | undefined) => <ReplacementPill value={v} />;
 
 const replacementDbValue = (v: boolean | string | number | null | undefined) => (
   <CellWrap>{formatReplacementDbValueForDisplay(v)}</CellWrap>
@@ -62,9 +80,13 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         hideable: false,
         sortValue: (r) => r.deviceImei ?? "",
         render: (r) => (
-          <span className="font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200">
-            {sanitizeText(r.deviceImei)}
-          </span>
+          <ImeiWithJordanIndicator
+            imei={r.deviceImei}
+            jordanReported={r.jordanReported}
+            jordanReviewedBy={r.jordanReviewedBy}
+            jordanReportedAt={r.jordanReportedAt}
+            jordanReportNote={r.jordanReportNote}
+          />
         ),
       },
       {
@@ -103,21 +125,21 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         label: "flespi_status",
         className: "w-[100px]",
         sortValue: (r) => r.flespiStatus ?? "",
-        render: (r) => status(r.flespiStatus),
+        render: (r) => flespi(r.flespiStatus),
       },
       {
         id: "screenStatus",
         label: "screen_status",
         className: "w-[100px]",
         sortValue: (r) => r.screenStatus ?? "",
-        render: (r) => status(r.screenStatus),
+        render: (r) => screen(r.screenStatus),
       },
       {
         id: "dotMatrixStatus",
         label: "dotmatrix_status",
         className: "w-[110px]",
         sortValue: (r) => r.dotMatrixStatus ?? "",
-        render: (r) => status(r.dotMatrixStatus),
+        render: (r) => dotmatrix(r.dotMatrixStatus),
       },
       {
         id: "sshStatus",
@@ -131,7 +153,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         label: "pmm_software",
         className: "w-[90px]",
         sortable: false,
-        render: (r) => <CellWrap>{formatCount(r.pmmSoftware)}</CellWrap>,
+        render: (r) => text(r.pmmSoftware),
       },
     ],
   },
@@ -212,7 +234,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         label: "Disk Health",
         className: "w-[100px]",
         sortValue: (r) => r.diskHealth ?? null,
-        render: (r) => bool(r.diskHealth),
+        render: (r) => diskHealth(r.diskHealth),
       },
       {
         id: "powerOnHours",
@@ -255,20 +277,27 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     id: "replacements",
     label: "Replacements",
     columns: [
-      { id: "ssd", label: "SSD", className: "w-[88px]", sortable: false, render: (r) => text(r.ssd) },
+      { id: "ssd", label: "SSD", className: "w-[88px]", sortable: false, render: (r) => replacement(r.ssd) },
       {
         id: "motherboard",
         label: "MB Repl.",
         className: "w-[88px]",
         sortable: false,
-        render: (r) => text(r.motherboard),
+        render: (r) => replacement(r.motherboard),
+      },
+      {
+        id: "pmmReplaced",
+        label: "PMM Repl.",
+        className: "w-[88px]",
+        sortable: false,
+        render: (r) => bool(r.pmmReplaced),
       },
       {
         id: "sataCable",
         label: "SATA",
         className: "w-[80px]",
         sortable: false,
-        render: (r) => text(r.sataCable),
+        render: (r) => replacement(r.sataCable),
       },
       {
         id: "imeiChanged",
@@ -297,6 +326,20 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     id: "meta",
     label: "Meta",
     columns: [
+      {
+        id: "jordanReported",
+        label: "Jordan",
+        className: "w-[110px]",
+        sortable: false,
+        render: (r) => (
+          <JordanReportedBadge
+            reported={r.jordanReported}
+            reviewedBy={r.jordanReviewedBy}
+            reportedAt={r.jordanReportedAt}
+            reportNote={r.jordanReportNote}
+          />
+        ),
+      },
       {
         id: "createdByName",
         label: "Created by",

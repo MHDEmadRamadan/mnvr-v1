@@ -38,6 +38,8 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     imeiChanged: null,
     simChanged: null,
     deviceChanged: false,
+    pmmReplaced: false,
+    jordanReported: false,
     sshStatus: true,
     flespiStatus: "Open",
     ...overrides,

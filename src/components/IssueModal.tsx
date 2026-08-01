@@ -68,7 +68,7 @@ export function IssueModal({
   }, [onClose, open]);
 
   useEffect(() => {
-    if (!open || isEdit) {
+    if (!open) {
       setFieldHints({});
       return;
     }
@@ -90,7 +90,6 @@ export function IssueModal({
     return () => window.clearTimeout(timer);
   }, [
     open,
-    isEdit,
     values.vehicleNumber,
     values.imei,
     suggestions.vehicle_number,
@@ -185,7 +184,7 @@ export function IssueModal({
               getComboboxOptions={getComboboxOptions}
               suggestionsLoading={suggestionsLoading}
               suggestionsError={suggestionsError}
-              fieldHints={isEdit ? undefined : fieldHints}
+              fieldHints={fieldHints}
               focusErrorKey={focusErrorKey}
               onFocusErrorHandled={handleFocusErrorHandled}
             />

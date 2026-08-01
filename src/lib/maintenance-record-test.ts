@@ -147,7 +147,7 @@ function buildFullTestForm() {
     screenStatus: "OK",
     dotmatrixStatus: "OK",
     sshStatus: true,
-    pmmSoftware: 1.5,
+    pmmSoftware: "1.5",
     deviceStatusDescription: "Status OK",
     motherboardType: "V2",
     pmmType: "PMM-200",

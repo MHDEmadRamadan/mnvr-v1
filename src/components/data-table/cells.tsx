@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { formatJordanTooltip } from "@/lib/issues/jordan-tooltip";
 import { repeatCountTone } from "@/lib/issues/repeat-count";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,37 +55,114 @@ const TONE: Record<Tone, string> = {
   neutral: "bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/15 dark:bg-zinc-500/15 dark:text-zinc-300 dark:ring-zinc-500/25",
 };
 
+const PILL = "inline-flex max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium";
+
 function statusTone(value: string): Tone {
-  const v = value.toLowerCase();
-  if (/ok|online|active|up|good|healthy|connected|yes/.test(v)) return "ok";
-  if (/warn|degraded|partial|idle|pending/.test(v)) return "warn";
-  if (/fail|error|down|offline|critical|bad|no|disconnected/.test(v)) return "bad";
+  const v = value.toLowerCase().trim();
+  if (/^(ok|online|active|up|good|healthy|connected|yes|working|no issue)$/.test(v)) return "ok";
+  if (/^(warn|warning|degraded|partial|idle|pending|-)$/.test(v)) return "warn";
+  if (/^(fail|failed|error|down|offline|critical|bad|disconnected)$/.test(v)) return "bad";
   return "neutral";
 }
 
 function issueTypeTone(value: string): Tone {
-  const v = value.toLowerCase();
-  if (/resolved|closed|fixed/.test(v)) return "ok";
-  if (/critical|urgent|fail/.test(v)) return "bad";
-  if (/warn|pending|open/.test(v)) return "warn";
+  const v = value.toLowerCase().trim();
+  if (v === "no issue") return "ok";
+  if (/\b(critical|urgent)\b/.test(v)) return "bad";
   return "neutral";
 }
 
-export function StatusPill({ value, variant = "status" }: { value: string; variant?: "status" | "issue" }) {
-  const tone = variant === "issue" ? issueTypeTone(value) : statusTone(value);
-  return (
-    <span className={`inline-flex max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[tone]}`}>
-      {value}
-    </span>
-  );
+function flespiStatusTone(value: string): Tone {
+  return value.toLowerCase().trim() === "no issue" ? "ok" : "bad";
 }
 
-export function BoolPill({ value }: { value: boolean }) {
-  return value ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
-      <span aria-hidden>✓</span> Yes
-    </span>
-  ) : (
+function screenStatusTone(value: string): Tone {
+  const v = value.trim();
+  if (v === "-" || v === "—") return "warn";
+  if (v.toLowerCase() === "working") return "ok";
+  return "bad";
+}
+
+function dotmatrixStatusTone(value: string): Tone {
+  return value.toLowerCase().trim() === "working" ? "ok" : "bad";
+}
+
+function replacementTone(value: string): Tone | null {
+  const v = value.trim().toUpperCase();
+  if (v === "NEW") return "ok";
+  if (v === "USED") return "warn";
+  if (v === "NO" || v === "") return null;
+  return "neutral";
+}
+
+export type StatusPillVariant = "status" | "issue" | "flespi" | "screen" | "dotmatrix";
+
+export function StatusPill({
+  value,
+  variant = "status",
+}: {
+  value: string;
+  variant?: StatusPillVariant;
+}) {
+  const tone =
+    variant === "issue"
+      ? issueTypeTone(value)
+      : variant === "flespi"
+        ? flespiStatusTone(value)
+        : variant === "screen"
+          ? screenStatusTone(value)
+          : variant === "dotmatrix"
+            ? dotmatrixStatusTone(value)
+            : statusTone(value);
+
+  if (variant === "screen" && (value.trim() === "-" || value.trim() === "—")) {
+    return (
+      <span className={`${PILL} ${TONE.warn} gap-1.5`} title="Screen status requires attention">
+        <span
+          className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-amber-500 dark:bg-amber-400"
+          aria-hidden
+        />
+        {value.trim()}
+      </span>
+    );
+  }
+
+  return <span className={`${PILL} ${TONE[tone]}`}>{value}</span>;
+}
+
+export function ReplacementPill({ value }: { value: string | null | undefined }) {
+  const t = sanitizeText(value);
+  if (t === "—") return <EmptyCell />;
+  const tone = replacementTone(t);
+  if (tone === null) {
+    return <span className="block truncate text-zinc-800 dark:text-zinc-200">{t}</span>;
+  }
+  return <span className={`${PILL} ${TONE[tone]}`}>{t}</span>;
+}
+
+export function BoolPill({
+  value,
+  dangerWhenFalse = false,
+}: {
+  value: boolean;
+  /** When true, false renders as red (e.g. disk health unhealthy). */
+  dangerWhenFalse?: boolean;
+}) {
+  if (value) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
+        <span aria-hidden>✓</span> Yes
+      </span>
+    );
+  }
+  if (dangerWhenFalse) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-500/20 dark:text-red-300">
+        <span aria-hidden>✗</span> No
+      </span>
+    );
+  }
+  return (
     <span className="inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2.5 py-0.5 text-xs font-medium text-zinc-600 ring-1 ring-zinc-500/15 dark:text-zinc-400">
       <span aria-hidden>✗</span> No
     </span>
@@ -116,6 +194,64 @@ export function RepeatCountBadge({ count }: { count: number | null | undefined }
       title={`Repeat count ${value}`}
     >
       {value}
+    </span>
+  );
+}
+
+export function JordanReportedBadge({
+  reported,
+  reviewedBy,
+  reportedAt,
+  reportNote,
+}: {
+  reported: boolean | null | undefined;
+  reviewedBy?: string | null;
+  reportedAt?: string | null;
+  reportNote?: string | null;
+}) {
+  if (!reported) {
+    return <EmptyCell />;
+  }
+  const title = formatJordanTooltip({
+    jordanReported: true,
+    jordanReviewedBy: reviewedBy,
+    jordanReportedAt: reportedAt,
+    jordanReportNote: reportNote,
+  });
+  return (
+    <span
+      className="inline-flex max-w-full truncate rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/20 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30"
+      aria-label={title?.replace(/\n/g, ", ")}
+    >
+      Jordan Reported
+    </span>
+  );
+}
+
+/** IMEI cell with compact Jordan indicator; row hover shows the shared Jordan tooltip. */
+export function ImeiWithJordanIndicator({
+  imei,
+  jordanReported,
+}: {
+  imei: string | null | undefined;
+  jordanReported?: boolean | null;
+  jordanReviewedBy?: string | null;
+  jordanReportedAt?: string | null;
+  jordanReportNote?: string | null;
+}) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5">
+      <span className="truncate font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200">
+        {sanitizeText(imei)}
+      </span>
+      {jordanReported ? (
+        <span
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[10px] leading-none ring-1 ring-sky-500/30"
+          aria-label="Jordan reported"
+        >
+          🇯🇴
+        </span>
+      ) : null}
     </span>
   );
 }

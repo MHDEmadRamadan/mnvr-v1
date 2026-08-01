@@ -103,7 +103,7 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
       title: "Device Status",
       fields: [
         { label: "Software Version", value: formatClipboardText(record.softwareVersion) },
-        { label: "PMM Software", value: formatClipboardNumber(record.pmmSoftware) },
+        { label: "PMM Software", value: formatClipboardText(record.pmmSoftware) },
         { label: "Flespi Status", value: formatClipboardText(record.flespiStatus) },
         { label: "Screen Status", value: formatClipboardText(record.screenStatus) },
         { label: "Dot Matrix Status", value: formatClipboardText(record.dotMatrixStatus) },
@@ -139,12 +139,22 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
         { label: "Motherboard", value: formatClipboardText(record.motherboard) },
         { label: "SATA Cable", value: formatClipboardText(record.sataCable) },
         { label: "Device Changed", value: formatClipboardBool(record.deviceChanged) },
+        { label: "PMM Replaced", value: formatClipboardBool(record.pmmReplaced) },
         { label: "IMEI Changed", value: formatClipboardReplacementChange(record.imeiChanged) },
         { label: "SIM Changed", value: formatClipboardReplacementChange(record.simChanged) },
         {
           label: "Replacement Description",
           value: formatClipboardText(record.replacementsDescription),
         },
+      ],
+    },
+    {
+      title: "Jordan Team",
+      fields: [
+        { label: "Reported to Jordan", value: formatClipboardBool(record.jordanReported) },
+        { label: "Reviewed By", value: formatClipboardText(record.jordanReviewedBy) },
+        { label: "Report Date", value: formatClipboardDate(record.jordanReportedAt) },
+        { label: "Jordan Report Note", value: formatClipboardText(record.jordanReportNote) },
       ],
     },
     {

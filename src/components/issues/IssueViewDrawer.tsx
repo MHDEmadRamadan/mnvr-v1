@@ -9,11 +9,14 @@ import {
   EmptyCell,
   formatCount,
   formatDisplayDate,
+  ReplacementPill,
   RepeatCountBadge,
   sanitizeText,
   StatusPill,
+  type StatusPillVariant,
 } from "@/components/data-table/cells";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
+import { formatJordanTooltip } from "@/lib/issues/jordan-tooltip";
 import {
   formatReplacementDbValueForDisplay,
   hasReplacementChange,
@@ -63,20 +66,194 @@ function DisplayText({ value }: { value: string | null | undefined }) {
   return <span className="break-words">{t}</span>;
 }
 
-function StatusField({ label, value }: { label: string; value: string | null | undefined }) {
+function StatusField({
+  label,
+  value,
+  variant = "status",
+}: {
+  label: string;
+  value: string | null | undefined;
+  variant?: StatusPillVariant;
+}) {
   const t = sanitizeText(value);
   return (
     <Field label={label}>
-      {t === "—" ? <EmptyCell /> : <StatusPill value={t} />}
+      {t === "—" ? <EmptyCell /> : <StatusPill value={t} variant={variant} />}
     </Field>
   );
 }
 
-function BoolField({ label, value }: { label: string; value: boolean | null | undefined }) {
+function BoolField({
+  label,
+  value,
+  dangerWhenFalse = false,
+}: {
+  label: string;
+  value: boolean | null | undefined;
+  dangerWhenFalse?: boolean;
+}) {
   return (
     <Field label={label}>
-      {value === null || value === undefined ? <EmptyCell /> : <BoolPill value={value} />}
+      {value === null || value === undefined ? (
+        <EmptyCell />
+      ) : (
+        <BoolPill value={value} dangerWhenFalse={dangerWhenFalse} />
+      )}
     </Field>
+  );
+}
+
+function JordanReportedHeaderBadge({ issue }: { issue: Issue }) {
+  if (!issue.jordanReported) return null;
+
+  const tip = formatJordanTooltip({
+    jordanReported: true,
+    jordanReviewedBy: issue.jordanReviewedBy,
+    jordanReportedAt: issue.jordanReportedAt,
+    jordanReportNote: issue.jordanReportNote,
+  });
+
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/35"
+      title={tip}
+      aria-label={tip?.replace(/\n/g, ", ")}
+    >
+      <span aria-hidden>🇯🇴</span>
+      JO Reported
+    </span>
+  );
+}
+
+function JordanTeamCard({ issue }: { issue: Issue }) {
+  const reported = Boolean(issue.jordanReported);
+  const by = sanitizeText(issue.jordanReviewedBy);
+  const note = issue.jordanReportNote?.trim();
+  return (
+    <section
+      className={
+        reported
+          ? "rounded-xl border border-sky-500/30 bg-sky-500/[0.07] shadow-sm dark:border-sky-400/25 dark:bg-sky-400/10"
+          : "rounded-xl border border-zinc-200/80 bg-zinc-50/40 dark:border-zinc-800 dark:bg-zinc-900/30"
+      }
+      aria-label="Reported to Jordan Team"
+    >
+      <h3 className="flex items-center gap-2 border-b border-sky-500/20 px-4 py-3 text-xs font-bold uppercase tracking-widest text-sky-800 dark:border-sky-400/20 dark:text-sky-300">
+        <span className="text-base leading-none" aria-hidden>
+          🇯🇴
+        </span>
+        <span className="flex flex-col gap-0.5 normal-case tracking-normal">
+          <span className="text-[11px] font-bold uppercase tracking-widest">Reported to Jordan Team</span>
+          <span className="text-[10px] font-medium normal-case tracking-normal text-sky-700/80 dark:text-sky-400/80">
+            JO report status — whether this issue was sent to the Jordan team
+          </span>
+        </span>
+      </h3>
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2">
+        <Field label="Report status">
+          {reported ? (
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-800 dark:text-sky-300">
+              <span aria-hidden>✓</span>
+              Sent to Jordan Team
+            </span>
+          ) : (
+            <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+              Not sent to Jordan Team
+            </span>
+          )}
+        </Field>
+        <Field label="Reported By">
+          {by === "—" ? <EmptyCell /> : <span className="break-words">{by}</span>}
+        </Field>
+        <Field label="Report Date">
+          {issue.jordanReportedAt ? (
+            <span className="text-sm text-zinc-700 dark:text-zinc-300">
+              {formatDisplayDate(issue.jordanReportedAt)}
+            </span>
+          ) : (
+            <EmptyCell />
+          )}
+        </Field>
+        <Field label="Report Note" span={2}>
+          {note ? (
+            <span className="whitespace-pre-wrap break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
+              {note}
+            </span>
+          ) : (
+            <EmptyCell />
+          )}
+        </Field>
+      </dl>
+    </section>
+  );
+}
+
+function isInactiveIssueValue(value: string | null | undefined): boolean {
+  const t = sanitizeText(value);
+  if (t === "—") return true;
+  return t.toLowerCase() === "no issue";
+}
+
+function IssueCategoryItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null | undefined;
+}) {
+  const inactive = isInactiveIssueValue(value);
+  const display = sanitizeText(value);
+  return (
+    <div
+      className={
+        inactive
+          ? "rounded-lg border border-zinc-200/60 bg-zinc-50/50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-zinc-900/20"
+          : "rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5 dark:border-amber-400/20 dark:bg-amber-400/10"
+      }
+    >
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+        {label}
+      </p>
+      <div className="mt-1.5">
+        {display === "—" ? (
+          <EmptyCell />
+        ) : inactive ? (
+          <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">{display}</span>
+        ) : (
+          <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{display}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function IssueInformationSection({ issue }: { issue: Issue }) {
+  return (
+    <section className="rounded-xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950/40">
+      <h3 className="border-b border-zinc-200/80 px-4 py-3 text-xs font-bold uppercase tracking-widest text-zinc-700 dark:border-zinc-800 dark:text-zinc-200">
+        Issue Information
+      </h3>
+      <div className="space-y-3 p-4">
+        <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/80 px-3 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            Issue Type
+          </p>
+          <div className="mt-1.5">
+            {issue.issueType ? (
+              <StatusPill value={sanitizeText(issue.issueType)} variant="issue" />
+            ) : (
+              <EmptyCell />
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <IssueCategoryItem label="Motherboard Issue" value={issue.motherboardIssue} />
+          <IssueCategoryItem label="PMM Issue" value={issue.pmmIssue} />
+          <IssueCategoryItem label="SSD Issue" value={issue.ssdIssue} />
+          <IssueCategoryItem label="Other Issue" value={issue.otherIssue} />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -109,21 +286,13 @@ function MetaItem({ label, value }: { label: string; value: React.ReactNode }) {
 
 function IssueHeroHeader({ issue }: { issue: Issue }) {
   const description = sanitizeText(issue.description);
-  const hasIssueSubfields =
-    sanitizeText(issue.motherboardIssue) !== "—" ||
-    sanitizeText(issue.pmmIssue) !== "—" ||
-    sanitizeText(issue.ssdIssue) !== "—" ||
-    sanitizeText(issue.otherIssue) !== "—";
 
   return (
     <header className="space-y-4 rounded-xl border border-zinc-200/90 bg-gradient-to-b from-zinc-50 to-white p-4 shadow-sm dark:border-zinc-800 dark:from-zinc-900/80 dark:to-zinc-950">
       <div className="flex flex-wrap items-center gap-2">
-        {issue.issueType ? (
-          <StatusPill value={sanitizeText(issue.issueType)} variant="issue" />
-        ) : (
-          <Badge variant="outline">No issue type</Badge>
-        )}
-        {issue.flespiStatus ? <StatusPill value={sanitizeText(issue.flespiStatus)} /> : null}
+        {issue.flespiStatus ? (
+          <StatusPill value={sanitizeText(issue.flespiStatus)} variant="flespi" />
+        ) : null}
         {issue.diskHealth !== null && issue.diskHealth !== undefined ? (
           <Badge variant={issue.diskHealth ? "success" : "danger"}>
             {issue.diskHealth ? "Disk healthy" : "Disk unhealthy"}
@@ -184,31 +353,6 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
           value={issue.editedAt ? formatDisplayDate(issue.editedAt) : <EmptyCell />}
         />
       </div>
-
-      {hasIssueSubfields ? (
-        <dl className="grid grid-cols-1 gap-2 border-t border-zinc-200/80 pt-3 sm:grid-cols-2 dark:border-zinc-800">
-          {sanitizeText(issue.motherboardIssue) !== "—" ? (
-            <Field label="Motherboard issue">
-              <DisplayText value={issue.motherboardIssue} />
-            </Field>
-          ) : null}
-          {sanitizeText(issue.pmmIssue) !== "—" ? (
-            <Field label="PMM issue">
-              <DisplayText value={issue.pmmIssue} />
-            </Field>
-          ) : null}
-          {sanitizeText(issue.ssdIssue) !== "—" ? (
-            <Field label="SSD issue">
-              <DisplayText value={issue.ssdIssue} />
-            </Field>
-          ) : null}
-          {sanitizeText(issue.otherIssue) !== "—" ? (
-            <Field label="Other issue">
-              <DisplayText value={issue.otherIssue} />
-            </Field>
-          ) : null}
-        </dl>
-      ) : null}
     </header>
   );
 }
@@ -225,6 +369,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       wide
       title="Issue details"
       description={subtitle}
+      titleAccessory={<JordanReportedHeaderBadge issue={issue} />}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
@@ -251,6 +396,8 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       <div className="space-y-4 pb-2">
         <IssueHeroHeader issue={issue} />
 
+        <IssueInformationSection issue={issue} />
+
         <Section title="Device Information">
           <Field label="Tickets">
             <DeviceTicketsDisplay value={issue.deviceTickets} />
@@ -261,12 +408,12 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
         </Section>
 
         <Section title="Device Status">
-          <StatusField label="Flespi status" value={issue.flespiStatus} />
-          <StatusField label="Screen status" value={issue.screenStatus} />
-          <StatusField label="Dot matrix status" value={issue.dotMatrixStatus} />
+          <StatusField label="Flespi status" value={issue.flespiStatus} variant="flespi" />
+          <StatusField label="Screen status" value={issue.screenStatus} variant="screen" />
+          <StatusField label="Dot matrix status" value={issue.dotMatrixStatus} variant="dotmatrix" />
           <BoolField label="SSH status" value={issue.sshStatus} />
-          <Field label="PMM software">
-            <span className="font-mono tabular-nums">{formatCount(issue.pmmSoftware)}</span>
+          <Field label="PMM software version">
+            <DisplayText value={issue.pmmSoftware} />
           </Field>
         </Section>
 
@@ -283,7 +430,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
           <Field label="SSD type">
             <DisplayText value={issue.ssdType} />
           </Field>
-          <BoolField label="Disk health" value={issue.diskHealth} />
+          <BoolField label="Disk health" value={issue.diskHealth} dangerWhenFalse />
           <Field label="Power on hours">
             <span className="font-mono tabular-nums">{formatCount(issue.powerOnHours)}</span>
           </Field>
@@ -302,19 +449,22 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
         </Section>
 
         <Section title="Replacement Information">
+          <BoolField label="Device changed" value={issue.deviceChanged} />
           <Field label="SSD replacement">
-            <DisplayText value={issue.ssd} />
+            <ReplacementPill value={issue.ssd} />
           </Field>
           <Field label="Motherboard replacement">
-            <DisplayText value={issue.motherboard} />
+            <ReplacementPill value={issue.motherboard} />
           </Field>
+          <BoolField label="PMM replaced" value={issue.pmmReplaced} />
           <Field label="SATA cable">
-            <DisplayText value={issue.sataCable} />
+            <ReplacementPill value={issue.sataCable} />
           </Field>
-          <BoolField label="Device changed" value={issue.deviceChanged} />
           <ReplacementChangeField label="IMEI changed" value={issue.imeiChanged} />
           <ReplacementChangeField label="SIM changed" value={issue.simChanged} />
         </Section>
+
+        <JordanTeamCard issue={issue} />
       </div>
     </Sheet>
   );

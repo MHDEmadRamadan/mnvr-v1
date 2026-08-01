@@ -32,6 +32,8 @@ const SAMPLE: Issue = {
   imeiChanged: null,
   simChanged: null,
   deviceChanged: false,
+  pmmReplaced: false,
+  jordanReported: false,
 };
 
 const COLUMNS: DataTableColumn<Issue>[] = [

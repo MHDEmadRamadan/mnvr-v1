@@ -23,6 +23,10 @@ export function defaultReportFilters(): ReportFilters {
     imeiChanged: "",
     simChanged: "",
     deviceChanged: "",
+    pmmReplaced: "",
+    pmmSoftware: "",
+    jordanReported: "",
+    jordanReviewedBy: "",
     createdFrom: "",
     createdTo: "",
   };
@@ -77,6 +81,10 @@ export function reportFilterSummary(filters: ReportFilters): string[] {
   if (textActive(filters.imeiChanged)) parts.push(`IMEI changed: ${filters.imeiChanged.trim()}`);
   if (textActive(filters.simChanged)) parts.push(`SIM changed: ${filters.simChanged.trim()}`);
   if (boolFilterActive(filters.deviceChanged)) parts.push(`Device changed: ${filters.deviceChanged}`);
+  if (boolFilterActive(filters.pmmReplaced)) parts.push(`PMM replaced: ${filters.pmmReplaced}`);
+  if (textActive(filters.pmmSoftware)) parts.push(`PMM software: ${filters.pmmSoftware.trim()}`);
+  if (boolFilterActive(filters.jordanReported)) parts.push(`Reported to Jordan: ${filters.jordanReported}`);
+  if (textActive(filters.jordanReviewedBy)) parts.push(`Jordan reviewed by: ${filters.jordanReviewedBy.trim()}`);
   if (filters.createdFrom) parts.push(`From: ${filters.createdFrom}`);
   if (filters.createdTo) parts.push(`To: ${filters.createdTo}`);
   return parts;

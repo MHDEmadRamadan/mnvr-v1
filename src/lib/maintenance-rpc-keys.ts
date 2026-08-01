@@ -30,6 +30,7 @@ export const MAINTENANCE_RPC_FORM_KEYS = [
   "imei_changed",
   "sim_changed",
   "device_changed",
+  "pmm_replaced",
   "replacements_description",
   "issue_type",
   "motherboard_issue",
@@ -37,6 +38,9 @@ export const MAINTENANCE_RPC_FORM_KEYS = [
   "ssd_issue",
   "other_issue",
   "issue_description",
+  "jordan_reported",
+  "jordan_reviewed_by",
+  "jordan_report_note",
 ] as const;
 
 export const MAINTENANCE_RPC_UPDATE_ID_KEYS = [
@@ -88,6 +92,7 @@ export const CAMEL_TO_RPC_KEY: Record<string, string> = {
   imeiChanged: "imei_changed",
   simChanged: "sim_changed",
   deviceChanged: "device_changed",
+  pmmReplaced: "pmm_replaced",
   replacementsDescription: "replacements_description",
   issueType: "issue_type",
   motherboardIssue: "motherboard_issue",
@@ -95,6 +100,9 @@ export const CAMEL_TO_RPC_KEY: Record<string, string> = {
   ssdIssue: "ssd_issue",
   otherIssue: "other_issue",
   issueDescription: "issue_description",
+  jordanReported: "jordan_reported",
+  jordanReviewedBy: "jordan_reviewed_by",
+  jordanReportNote: "jordan_report_note",
   issueId: "issue_id",
   vehicleId: "vehicle_id",
   deviceId: "device_id",

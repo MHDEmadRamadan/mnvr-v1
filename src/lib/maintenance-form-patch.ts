@@ -15,6 +15,11 @@ export function applyMaintenanceFormPatch(
     if (next.simChanged === null) next.simChanged = "";
   }
 
+  if (patch.jordanReported === false) {
+    next.jordanReviewedBy = "";
+    next.jordanReportNote = "";
+  }
+
   return next;
 }
 

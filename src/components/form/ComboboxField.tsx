@@ -59,14 +59,17 @@ export function ComboboxField({
   const [highlight, setHighlight] = useState(0);
   const [listRect, setListRect] = useState<{ top: number; left: number; width: number } | null>(null);
 
-  const query = draft ?? value;
-  const showSuggestions = query.trim().length >= minCharsForSuggestions;
+  /** Input shows committed value until the user types; filtering uses draft only so Edit focus shows full suggestions. */
+  const displayQuery = draft ?? value;
+  const isBrowsing = open && draft === null;
+  const filterQuery = draft ?? "";
+  const showSuggestions = isBrowsing || filterQuery.trim().length >= minCharsForSuggestions;
   const filtered = showSuggestions
-    ? filterComboboxOptions(options, query, maxSuggestions)
+    ? filterComboboxOptions(options, isBrowsing ? "" : filterQuery, maxSuggestions)
     : [];
-  const exactMatch = options.some((o) => o.toLowerCase() === query.trim().toLowerCase());
-  const canCreate = allowCustom && query.trim() !== "" && !exactMatch;
-  const listItems = canCreate ? [...filtered, `__create__:${query.trim()}`] : filtered;
+  const exactMatch = options.some((o) => o.toLowerCase() === displayQuery.trim().toLowerCase());
+  const canCreate = allowCustom && displayQuery.trim() !== "" && !exactMatch;
+  const listItems = canCreate ? [...filtered, `__create__:${displayQuery.trim()}`] : filtered;
   const canPortal = typeof document !== "undefined";
 
   const commit = useCallback(
@@ -97,7 +100,7 @@ export function ComboboxField({
       window.removeEventListener("scroll", onReposition, true);
       window.removeEventListener("resize", onReposition);
     };
-  }, [open, updateListPosition, query, listItems.length]);
+  }, [open, updateListPosition, displayQuery, listItems.length]);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -186,7 +189,7 @@ export function ComboboxField({
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          value={query}
+          value={displayQuery}
           placeholder={placeholder === undefined ? "Search or type…" : placeholder}
           autoComplete={autoComplete}
           className={inputClass(error)}
@@ -214,7 +217,7 @@ export function ComboboxField({
             } else if (e.key === "Enter") {
               e.preventDefault();
               if (open && listItems.length > 0) selectIndex(highlight);
-              else if (query.trim()) commit(query.trim());
+              else if (displayQuery.trim()) commit(displayQuery.trim());
             } else if (e.key === "Escape") {
               setOpen(false);
               setListRect(null);
@@ -222,7 +225,7 @@ export function ComboboxField({
             }
           }}
           onBlur={() => {
-            if (query.trim()) onCommit?.(query.trim());
+            if (displayQuery.trim()) onCommit?.(displayQuery.trim());
           }}
         />
       </div>

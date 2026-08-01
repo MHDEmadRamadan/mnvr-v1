@@ -24,8 +24,8 @@ function isDateRangeClause(clause: ActiveIssueFilterClause): boolean {
 /**
  * Build active filter clauses implied by IssueQueryFilters.
  * Within a multi-value text clause, values are OR'd (IN / any-match).
- * Across non-date clauses, combination is OR (match any active filter).
- * Date range is AND'd separately as the only exception.
+ * Across different fields (including global search), combination is AND.
+ * Date range is always AND'd as a restrictive bound.
  */
 export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssueFilterClause[] {
   const clauses: ActiveIssueFilterClause[] = [];
@@ -85,6 +85,13 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
   if (filters.deviceChanged === true || filters.deviceChanged === false) {
     clauses.push({ kind: "exact", key: "deviceChanged", value: filters.deviceChanged });
   }
+  if (filters.pmmReplaced === true || filters.pmmReplaced === false) {
+    clauses.push({ kind: "exact", key: "pmmReplaced", value: filters.pmmReplaced });
+  }
+  if (filters.jordanReported === true || filters.jordanReported === false) {
+    clauses.push({ kind: "exact", key: "jordanReported", value: filters.jordanReported });
+  }
+  pushText("jordanReviewedBy", filters.jordanReviewedBy);
 
   if (filters.powerOnHoursMin != null || filters.powerOnHoursMax != null) {
     clauses.push({
@@ -131,12 +138,12 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
   return clauses;
 }
 
-/** Non-date clauses that participate in the cross-field OR group. */
+/** Non-date field / search clauses (AND'd with each other and with the date range). */
 export function buildOrFilterGroupClauses(filters: IssueQueryFilters): ActiveIssueFilterClause[] {
   return buildActiveFilterClauses(filters).filter((clause) => !isDateRangeClause(clause));
 }
 
-/** Date range clause (AND restriction, never part of the OR group). */
+/** Date range clause (AND restriction). */
 export function buildDateFilterClause(filters: IssueQueryFilters): ActiveIssueFilterClause | null {
   return buildActiveFilterClauses(filters).find(isDateRangeClause) ?? null;
 }
@@ -161,20 +168,20 @@ function clauseSortKey(c: ActiveIssueFilterClause): string {
   return c.key;
 }
 
-function formatOrGroup(clauses: ActiveIssueFilterClause[]): string {
+function formatAndGroup(clauses: ActiveIssueFilterClause[]): string {
   if (clauses.length === 0) return "";
   const ordered = [...clauses].sort((a, b) => clauseSortKey(a).localeCompare(clauseSortKey(b)));
   if (ordered.length === 1) return formatClause(ordered[0]!);
-  return `(${ordered.map(formatClause).join(" OR ")})`;
+  return ordered.map(formatClause).join(" AND ");
 }
 
-/** Human-readable expression: (OR group) AND (date range). */
+/** Human-readable expression: field1 AND field2 AND globalSearch AND (date range). */
 export function describeActiveFilterExpression(filters: IssueQueryFilters): string {
-  const orClauses = buildOrFilterGroupClauses(filters);
+  const fieldClauses = buildOrFilterGroupClauses(filters);
   const dateClause = buildDateFilterClause(filters);
   const parts: string[] = [];
 
-  if (orClauses.length > 0) parts.push(formatOrGroup(orClauses));
+  if (fieldClauses.length > 0) parts.push(formatAndGroup(fieldClauses));
   if (dateClause) parts.push(formatClause(dateClause));
 
   if (parts.length === 0) return "(no active filters)";

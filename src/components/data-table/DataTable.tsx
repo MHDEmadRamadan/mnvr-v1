@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -67,6 +67,8 @@ export type DataTableProps<T> = {
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: (state: RowSelectionState) => void;
   embedded?: boolean;
+  /** Shared native/row tooltip text for the entire row (e.g. Jordan report details). */
+  getRowTitle?: (row: T) => string | undefined;
 };
 
 export function DataTable<T>({
@@ -88,9 +90,12 @@ export function DataTable<T>({
   rowSelection = {},
   onRowSelectionChange,
   embedded = false,
+  getRowTitle,
 }: DataTableProps<T>) {
   // visibilityKey forces remount/recompute when column visibility Set identity is stable.
   void visibilityKey;
+
+  const [rowTip, setRowTip] = useState<{ text: string; x: number; y: number } | null>(null);
 
   const visibleGroups = useMemo(
     () =>
@@ -282,8 +287,23 @@ export function DataTable<T>({
             ) : (
               table.getRowModel().rows.map((row, idx) => {
                 const variant = getRowVariant(idx % 2 === 0, row.getIsSelected());
+                const tipText = getRowTitle?.(row.original);
                 return (
-                  <tr key={row.id} className={rowClass()}>
+                  <tr
+                    key={row.id}
+                    className={rowClass()}
+                    onMouseEnter={
+                      tipText
+                        ? (e) => setRowTip({ text: tipText, x: e.clientX, y: e.clientY })
+                        : undefined
+                    }
+                    onMouseMove={
+                      tipText
+                        ? (e) => setRowTip({ text: tipText, x: e.clientX, y: e.clientY })
+                        : undefined
+                    }
+                    onMouseLeave={tipText ? () => setRowTip(null) : undefined}
+                  >
                     {row.getVisibleCells().map((cell) => {
                       const isSelect = cell.column.id === "_select";
                       const config = cell.column.columnDef.meta?.config as DataTableColumn<T> | undefined;
@@ -312,6 +332,15 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+      {rowTip ? (
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed z-[100] max-w-xs whitespace-pre-line rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-50 shadow-lg dark:bg-zinc-100 dark:text-zinc-900"
+          style={{ left: rowTip.x + 12, top: rowTip.y + 14 }}
+        >
+          {rowTip.text}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -145,6 +145,27 @@ export function ReportsFiltersPanel({ value, onChange, onApply, onReset }: Props
             />
           </FilterField>
           <BoolFilter label="Device changed" value={value.deviceChanged} onChange={set("deviceChanged")} />
+          <BoolFilter label="PMM replaced" value={value.pmmReplaced} onChange={set("pmmReplaced")} />
+        </FilterSection>
+
+        <FilterSection title="Jordan Team">
+          <BoolFilter label="Reported to Jordan" value={value.jordanReported} onChange={set("jordanReported")} />
+          <FilterField label="Reviewed by">
+            <input
+              className={dashboardInput}
+              value={value.jordanReviewedBy}
+              onChange={(e) => set("jordanReviewedBy")(e.target.value)}
+              placeholder="e.g. T.J"
+            />
+          </FilterField>
+          <FilterField label="PMM software version">
+            <input
+              className={dashboardInput}
+              value={value.pmmSoftware}
+              onChange={(e) => set("pmmSoftware")(e.target.value)}
+              placeholder="e.g. 2.05"
+            />
+          </FilterField>
         </FilterSection>
 
         <FilterSection title="Date range">

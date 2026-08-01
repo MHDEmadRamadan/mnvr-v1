@@ -45,6 +45,7 @@ const REPLACEMENTS_FIELDS = `
   imei_changed,
   sim_changed,
   device_changed,
+  pmm_replaced,
   description,
   created_at
 `;

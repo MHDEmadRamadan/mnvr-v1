@@ -10,6 +10,7 @@ import { IntField, FloatField } from "@/components/form/NumericFields";
 import { BoolField } from "@/components/form/BoolField";
 import { EnumField } from "@/components/form/EnumField";
 import { ReplacementChangeToggleField } from "@/components/form/ReplacementChangeToggleField";
+import { SummarySsdField } from "@/components/form/SummarySsdField";
 
 type FormFieldRendererProps = {
   field: MaintenanceFormFieldConfig;
@@ -65,6 +66,19 @@ export function FormFieldRenderer({
           required={field.required}
           className={field.className}
           hideLabel={field.hideLabel}
+          fieldKey={fieldKey}
+        />
+      );
+
+    case "summary-ssd":
+      return (
+        <SummarySsdField
+          label={field.label}
+          value={values.summarySsd}
+          onChange={set("summarySsd")}
+          error={error}
+          required={field.required}
+          className={field.className}
           fieldKey={fieldKey}
         />
       );

@@ -35,6 +35,9 @@ export const ISSUE_FILTER_RPC_KEYS = new Set([
   "sshStatus",
   "diskHealth",
   "deviceChanged",
+  "pmmReplaced",
+  "jordanReported",
+  "jordanReviewedBy",
   "powerOnHoursMin",
   "powerOnHoursMax",
   "powerCyclesMin",
@@ -161,6 +164,9 @@ export function issueQueryFiltersToRpcPayload(
   setBool("sshStatus", filters.sshStatus);
   setBool("diskHealth", filters.diskHealth);
   setBool("deviceChanged", filters.deviceChanged);
+  setBool("pmmReplaced", filters.pmmReplaced);
+  setBool("jordanReported", filters.jordanReported);
+  setTextOrMulti(out, "jordanReviewedBy", filters.jordanReviewedBy);
 
   setNum("powerOnHoursMin", filters.powerOnHoursMin);
   setNum("powerOnHoursMax", filters.powerOnHoursMax);
@@ -211,6 +217,12 @@ export function reportFiltersToIssueQueryFilters(filters: ReportFilters): IssueQ
   if (filters.sshStatus === "false") out.sshStatus = false;
   if (filters.deviceChanged === "true") out.deviceChanged = true;
   if (filters.deviceChanged === "false") out.deviceChanged = false;
+  if (filters.pmmReplaced === "true") out.pmmReplaced = true;
+  if (filters.pmmReplaced === "false") out.pmmReplaced = false;
+  if (filters.jordanReported === "true") out.jordanReported = true;
+  if (filters.jordanReported === "false") out.jordanReported = false;
+  out.pmmSoftware = take(filters.pmmSoftware);
+  out.jordanReviewedBy = take(filters.jordanReviewedBy);
 
   return out;
 }

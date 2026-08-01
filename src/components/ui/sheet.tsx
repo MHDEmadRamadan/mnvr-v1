@@ -8,13 +8,24 @@ type SheetProps = {
   onClose: () => void;
   title: string;
   description?: string;
+  /** Optional compact control rendered beside the title (e.g. status badge). */
+  titleAccessory?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   /** Wider panel for detail views (e.g. issue drawer). */
   wide?: boolean;
 };
 
-export function Sheet({ open, onClose, title, description, children, footer, wide }: SheetProps) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  description,
+  titleAccessory,
+  children,
+  footer,
+  wide,
+}: SheetProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -48,10 +59,13 @@ export function Sheet({ open, onClose, title, description, children, footer, wid
         ].join(" ")}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-zinc-200 px-6 py-5 dark:border-zinc-800">
-          <div>
-            <h2 id="sheet-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              {title}
-            </h2>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="sheet-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                {title}
+              </h2>
+              {titleAccessory}
+            </div>
             {description ? (
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
             ) : null}

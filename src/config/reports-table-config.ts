@@ -28,7 +28,12 @@ export const REPORT_EXPORT_COLUMNS: { id: string; label: string }[] = [
   { id: "imeiChanged", label: "IMEI Changed" },
   { id: "simChanged", label: "SIM Changed" },
   { id: "deviceChanged", label: "Device Changed" },
-  { id: "pmmSoftware", label: "pmm_software" },
+  { id: "pmmReplaced", label: "PMM Replaced" },
+  { id: "pmmSoftware", label: "PMM Software Version" },
+  { id: "jordanReported", label: "Reported to Jordan" },
+  { id: "jordanReviewedBy", label: "Jordan Reviewed By" },
+  { id: "jordanReportedAt", label: "Jordan Report Date" },
+  { id: "jordanReportNote", label: "Jordan Report Note" },
   { id: "description", label: "Description" },
   { id: "createdAt", label: "Created" },
 ];

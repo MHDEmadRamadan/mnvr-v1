@@ -31,7 +31,12 @@ function rowToRecord(row: Issue): Record<string, string | number> {
     "IMEI Changed": formatReplacementDbValueForDisplay(row.imeiChanged),
     "SIM Changed": formatReplacementDbValueForDisplay(row.simChanged),
     "Device Changed": boolYesNo(row.deviceChanged),
-    pmm_software: row.pmmSoftware ?? "",
+    "PMM Replaced": boolYesNo(row.pmmReplaced),
+    "PMM Software Version": sanitizeText(row.pmmSoftware),
+    "Reported to Jordan": boolYesNo(row.jordanReported),
+    "Jordan Reviewed By": sanitizeText(row.jordanReviewedBy),
+    "Jordan Report Date": row.jordanReportedAt ? formatDisplayDate(row.jordanReportedAt) : "",
+    "Jordan Report Note": sanitizeText(row.jordanReportNote),
     Description: sanitizeText(row.description),
     Created: formatDisplayDate(row.createdAt),
   };

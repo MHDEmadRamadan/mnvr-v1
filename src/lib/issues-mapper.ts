@@ -39,6 +39,10 @@ export type IssueRow = {
   edited_at?: string | null;
   deleted_at?: string | null;
   deleted_by?: string | null;
+  jordan_reported?: boolean | null;
+  jordan_reviewed_by?: string | null;
+  jordan_reported_at?: string | null;
+  jordan_report_note?: string | null;
   created_by_profile?: ProfileJoin | ProfileJoin[] | null;
   resolved_by_profile?: ProfileJoin | ProfileJoin[] | null;
   deleted_by_profile?: ProfileJoin | ProfileJoin[] | null;
@@ -62,7 +66,7 @@ type DeviceStatusRow = {
   screen_status: string | null;
   dotmatrix_status: string | null;
   ssh_status: boolean | null;
-  pmm_software: number | null;
+  pmm_software: string | null;
   description: string | null;
   created_at: string;
 };
@@ -100,6 +104,7 @@ type ReplacementsRow = {
   imei_changed: boolean | string | number | null;
   sim_changed: boolean | string | number | null;
   device_changed: boolean | string | null;
+  pmm_replaced?: boolean | string | null;
   description: string | null;
   created_at: string;
 };
@@ -241,7 +246,7 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     screenStatus: nullableStr(status?.screen_status ?? null),
     dotMatrixStatus: nullableStr(status?.dotmatrix_status ?? null),
     sshStatus: status ? coerceDbBoolean(status.ssh_status) : null,
-    pmmSoftware: status?.pmm_software ?? null,
+    pmmSoftware: nullableStr(status?.pmm_software ?? null),
     deviceStatusDescription: nullableStr(status?.description ?? null),
     hardwareId: joinRowId(hardware?.id),
     motherboardType: nullableStr(hardware?.motherboard_type ?? null),
@@ -263,7 +268,12 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     imeiChanged: replacements?.imei_changed ?? null,
     simChanged: replacements?.sim_changed ?? null,
     deviceChanged: coerceDbBoolean(replacements?.device_changed),
+    pmmReplaced: coerceDbBoolean(replacements?.pmm_replaced),
     replacementsDescription: nullableStr(replacements?.description ?? null),
+    jordanReported: coerceDbBoolean(row.jordan_reported),
+    jordanReviewedBy: nullableStr(row.jordan_reviewed_by ?? null),
+    jordanReportedAt: row.jordan_reported_at ?? null,
+    jordanReportNote: nullableStr(row.jordan_report_note ?? null),
   };
 }
 
@@ -279,7 +289,7 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     screenStatus: issue.screenStatus ?? "",
     dotmatrixStatus: issue.dotMatrixStatus ?? "",
     sshStatus: issue.sshStatus ?? false,
-    pmmSoftware: issue.pmmSoftware ?? null,
+    pmmSoftware: issue.pmmSoftware ?? "",
     deviceStatusDescription: issue.deviceStatusDescription ?? "",
     motherboardType: issue.motherboardType ?? "",
     pmmType: issue.pmmType ?? "",
@@ -298,6 +308,7 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     imeiChanged: dbReplacementValueToUi(issue.imeiChanged, "imei_changed"),
     simChanged: dbReplacementValueToUi(issue.simChanged, "sim_changed"),
     deviceChanged: coerceDbBoolean(issue.deviceChanged),
+    pmmReplaced: coerceDbBoolean(issue.pmmReplaced),
     replacementsDescription: issue.replacementsDescription ?? "",
     issueType: issue.issueType ?? "",
     motherboardIssue: issue.motherboardIssue ?? "",
@@ -305,6 +316,9 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     ssdIssue: issue.ssdIssue ?? "",
     otherIssue: issue.otherIssue ?? "",
     issueDescription: issue.description ?? "",
+    jordanReported: coerceDbBoolean(issue.jordanReported),
+    jordanReviewedBy: issue.jordanReviewedBy ?? "",
+    jordanReportNote: issue.jordanReportNote ?? "",
   };
 }
 
@@ -327,11 +341,6 @@ export function issueToMaintenanceUpdate(
 
 type RpcPayload = Record<string, string | boolean | number | null>;
 
-function numOrNull(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  return String(value);
-}
-
 export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput): RpcPayload {
   return {
     vehicle_number: input.vehicleNumber,
@@ -344,7 +353,7 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     screen_status: input.screenStatus,
     dotmatrix_status: input.dotmatrixStatus,
     ssh_status: input.sshStatus,
-    pmm_software: numOrNull(input.pmmSoftware),
+    pmm_software: input.pmmSoftware.trim(),
     device_status_description: input.deviceStatusDescription,
     motherboard_type: input.motherboardType,
     pmm_type: input.pmmType,
@@ -363,6 +372,7 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     imei_changed: formReplacementValueToDb(input.imeiChanged, "imei_changed"),
     sim_changed: formReplacementValueToDb(input.simChanged, "sim_changed"),
     device_changed: coerceDbBoolean(input.deviceChanged),
+    pmm_replaced: coerceDbBoolean(input.pmmReplaced),
     replacements_description: input.replacementsDescription,
     issue_type: input.issueType,
     motherboard_issue: input.motherboardIssue,
@@ -370,6 +380,9 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     ssd_issue: input.ssdIssue,
     other_issue: input.otherIssue,
     issue_description: input.issueDescription,
+    jordan_reported: coerceDbBoolean(input.jordanReported),
+    jordan_reviewed_by: input.jordanReported ? input.jordanReviewedBy.trim() : "",
+    jordan_report_note: input.jordanReported ? input.jordanReportNote.trim() : "",
   };
 }
 

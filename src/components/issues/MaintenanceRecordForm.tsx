@@ -154,7 +154,12 @@ export function MaintenanceRecordForm({
                   <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{section.description}</p>
                 ) : null}
                 <div className={section.gridClassName}>
-                  {fields.map((field) => (
+                  {fields
+                    .filter((field) => {
+                      if (!field.visibleWhen) return true;
+                      return Boolean(values[field.visibleWhen]);
+                    })
+                    .map((field) => (
                     <FormFieldRenderer
                       key={field.key}
                       field={field}

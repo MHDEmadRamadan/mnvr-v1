@@ -241,23 +241,23 @@ describe("filter combination semantics", () => {
     assert.deepEqual(clauses[0], { kind: "text", key: "ssdIssue", values: ["A", "B"] });
   });
 
-  it("ORs Vehicle Number and IMEI across fields", () => {
+  it("ANDs Vehicle Number and IMEI across fields", () => {
     const expr = describeActiveFilterExpression({
       vehicleNumber: "55555555",
       deviceImei: "8687100000002",
     });
-    assert.equal(expr, "(deviceImei=8687100000002 OR vehicleNumber=55555555)");
+    assert.equal(expr, "deviceImei=8687100000002 AND vehicleNumber=55555555");
   });
 
-  it("ORs Vehicle Number and PMM Issue across fields", () => {
+  it("ANDs Vehicle Number and PMM Issue across fields", () => {
     const expr = describeActiveFilterExpression({
       vehicleNumber: "55555555",
       pmmIssue: "CAM V",
     });
-    assert.equal(expr, "(pmmIssue=CAM V OR vehicleNumber=55555555)");
+    assert.equal(expr, "pmmIssue=CAM V AND vehicleNumber=55555555");
   });
 
-  it("ORs Vehicle, IMEI, and Global Search across fields", () => {
+  it("ANDs Vehicle, IMEI, and Global Search across fields", () => {
     const expr = describeActiveFilterExpression({
       vehicleNumber: "55555555",
       deviceImei: "8687100000002",
@@ -265,11 +265,11 @@ describe("filter combination semantics", () => {
     });
     assert.equal(
       expr,
-      "(deviceImei=8687100000002 OR globalSearch=CAM OR vehicleNumber=55555555)",
+      "deviceImei=8687100000002 AND globalSearch=CAM AND vehicleNumber=55555555",
     );
   });
 
-  it("ANDs Date Range with the cross-field OR group", () => {
+  it("ANDs Date Range with field filters", () => {
     const expr = describeActiveFilterExpression({
       vehicleNumber: "55555555",
       deviceImei: "8687100000002",
@@ -278,7 +278,7 @@ describe("filter combination semantics", () => {
     });
     assert.equal(
       expr,
-      "(deviceImei=8687100000002 OR vehicleNumber=55555555) AND (createdAt>=2026-07-01T00:00:00.000Z AND createdAt<=2026-07-31T23:59:59.999Z)",
+      "deviceImei=8687100000002 AND vehicleNumber=55555555 AND (createdAt>=2026-07-01T00:00:00.000Z AND createdAt<=2026-07-31T23:59:59.999Z)",
     );
     assert.ok(buildDateFilterClause({ createdFrom: "2026-07-01T00:00:00.000Z" }));
     assert.equal(
@@ -294,7 +294,7 @@ describe("filter combination semantics", () => {
     assert.equal(expr, "(pmmIssue=CAM V OR pmmIssue=CAM GND OR pmmIssue=FW Update)");
   });
 
-  it("ORs different fields including Motherboard Issue", () => {
+  it("ANDs different fields including Motherboard Issue", () => {
     const expr = describeActiveFilterExpression({
       vehicleNumber: "55555555",
       deviceImei: "8687100000002",
@@ -305,8 +305,8 @@ describe("filter combination semantics", () => {
     assert.match(expr, /deviceImei=8687100000002/);
     assert.match(expr, /pmmIssue=CAM V/);
     assert.match(expr, /motherboardIssue=RAM/);
-    assert.match(expr, / OR /);
-    assert.doesNotMatch(expr, / AND vehicleNumber/);
+    assert.match(expr, / AND /);
+    assert.doesNotMatch(expr, / OR vehicleNumber|vehicleNumber=.* OR /);
   });
 
   it("restores filter state from URL after refresh simulation", () => {

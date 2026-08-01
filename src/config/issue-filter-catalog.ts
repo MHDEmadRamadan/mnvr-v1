@@ -53,12 +53,15 @@ export type IssueFilterFieldId =
   | "motherboard"
   | "sataCable"
   | "deviceChanged"
+  | "pmmReplaced"
   | "imeiChanged"
   | "simChanged"
   | "motherboardIssue"
   | "pmmIssue"
   | "ssdIssue"
   | "otherIssue"
+  | "jordanReported"
+  | "jordanReviewedBy"
   | "createdBy"
   | "editedBy";
 
@@ -74,7 +77,7 @@ export type IssueFilterFieldDef = {
   stateKeys: readonly string[];
 };
 
-/** State keys that hold string[] (multi-select OR within field; different fields combine with OR). */
+/** State keys that hold string[] (multi-select OR within field; different fields combine with AND). */
 export const MULTI_VALUE_FILTER_KEYS = [
   "vehicleNumber",
   "deviceImei",
@@ -89,6 +92,7 @@ export const MULTI_VALUE_FILTER_KEYS = [
   "pmmIssue",
   "ssdIssue",
   "otherIssue",
+  "jordanReviewedBy",
   "flespiStatus",
   "screenStatus",
   "dotmatrixStatus",
@@ -345,6 +349,14 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     stateKeys: ["deviceChanged"],
   },
   {
+    id: "pmmReplaced",
+    label: "PMM Replaced",
+    category: "replacements",
+    control: "boolean",
+    advanced: true,
+    stateKeys: ["pmmReplaced"],
+  },
+  {
     id: "imeiChanged",
     label: "IMEI Changed",
     category: "replacements",
@@ -397,6 +409,22 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     advanced: true,
     suggestionField: "other_issue",
     stateKeys: ["otherIssue"],
+  },
+  {
+    id: "jordanReported",
+    label: "Reported to Jordan",
+    category: "issueInfo",
+    control: "boolean",
+    advanced: true,
+    stateKeys: ["jordanReported"],
+  },
+  {
+    id: "jordanReviewedBy",
+    label: "Jordan Reviewed By",
+    category: "issueInfo",
+    control: "multiAutocomplete",
+    advanced: true,
+    stateKeys: ["jordanReviewedBy"],
   },
   {
     id: "createdBy",

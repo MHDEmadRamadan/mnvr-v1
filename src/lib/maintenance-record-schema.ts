@@ -9,11 +9,10 @@ import {
   REPLACEMENT_SSD_OPTIONS,
 } from "@/types/replacements";
 
-const optionalDouble = z.preprocess((value) => {
-  if (value === "" || value === null || value === undefined) return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}, z.number().nullable());
+const optionalText = z.preprocess((value) => {
+  if (value === null || value === undefined) return "";
+  return String(value);
+}, z.string());
 
 const nonNegativeInt = z.preprocess((value) => {
   if (value === "" || value === null || value === undefined) return 0;
@@ -41,7 +40,7 @@ export const maintenanceRecordFormSchema = z.object({
   screenStatus: z.string(),
   dotmatrixStatus: z.string(),
   sshStatus: strictBoolean,
-  pmmSoftware: optionalDouble,
+  pmmSoftware: optionalText,
   deviceStatusDescription: z.string(),
   motherboardType: z.string(),
   pmmType: z.string(),
@@ -60,6 +59,7 @@ export const maintenanceRecordFormSchema = z.object({
   imeiChanged: z.string().nullable(),
   simChanged: z.string().nullable(),
   deviceChanged: strictBoolean,
+  pmmReplaced: strictBoolean,
   replacementsDescription: z.string(),
   issueType: z.string().trim().min(1, "Issue type is required"),
   motherboardIssue: z.string(),
@@ -67,6 +67,9 @@ export const maintenanceRecordFormSchema = z.object({
   ssdIssue: z.string(),
   otherIssue: z.string(),
   issueDescription: z.string(),
+  jordanReported: strictBoolean,
+  jordanReviewedBy: z.string(),
+  jordanReportNote: z.string(),
 });
 
 export type MaintenanceRecordFormParsed = z.infer<typeof maintenanceRecordFormSchema>;

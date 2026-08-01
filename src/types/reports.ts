@@ -30,6 +30,10 @@ export type ReportFilters = {
   imeiChanged: string;
   simChanged: string;
   deviceChanged: "" | "true" | "false";
+  pmmReplaced: "" | "true" | "false";
+  pmmSoftware: string;
+  jordanReported: "" | "true" | "false";
+  jordanReviewedBy: string;
   createdFrom: string;
   createdTo: string;
 };

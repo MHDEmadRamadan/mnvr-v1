@@ -32,7 +32,13 @@ const OPTIONAL_UUID_KEYS = new Set([
 
 const REQUIRED_UPDATE_UUID_KEYS = ["issue_id", "vehicle_id", "device_id"] as const;
 
-const BOOLEAN_RPC_KEYS = new Set(["device_changed", "ssh_status", "disk_health"]);
+const BOOLEAN_RPC_KEYS = new Set([
+  "device_changed",
+  "pmm_replaced",
+  "ssh_status",
+  "disk_health",
+  "jordan_reported",
+]);
 
 /** replacements.imei_changed / sim_changed — value fields ("false" or IMEI/SIM string) */
 const REPLACEMENT_VALUE_RPC_KEYS = new Set(["imei_changed", "sim_changed"]);
