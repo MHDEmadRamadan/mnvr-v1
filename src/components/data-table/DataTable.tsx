@@ -24,6 +24,10 @@ import {
   stickyActionsCellClass,
   stickySelectCellClass,
 } from "@/components/data-table/table-layout";
+import {
+  buildOrderedVisibleGroups,
+  resolveVisibleOrderedIds,
+} from "@/lib/issues/column-order";
 import { Checkbox } from "@/components/ui/checkbox";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
@@ -53,12 +57,16 @@ export type DataTableProps<T> = {
   loading: boolean;
   columnGroups: DataTableColumnGroup<T>[];
   visibleColumnIds: Set<string>;
+  /** Full column id order (includes hidden). Defaults to config/group order. */
+  columnOrder?: string[];
   visibilityKey: string;
   sort: SortState;
   page: number;
   pageSize: number;
   rowKey: (row: T) => string;
   onSortChange: (next: SortState) => void;
+  /** Optional header drag-and-drop reorder (select/actions stay fixed). */
+  onColumnOrderChange?: (fromId: string, toId: string) => void;
   emptyTitle?: string;
   emptyDescription?: string;
   renderActions?: (row: T) => React.ReactNode;
@@ -76,12 +84,14 @@ export function DataTable<T>({
   loading,
   columnGroups,
   visibleColumnIds,
+  columnOrder,
   visibilityKey,
   sort,
   page,
   pageSize,
   rowKey,
   onSortChange,
+  onColumnOrderChange,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting filters or add a new record.",
   renderActions,
@@ -92,17 +102,25 @@ export function DataTable<T>({
   embedded = false,
   getRowTitle,
 }: DataTableProps<T>) {
-  // visibilityKey forces remount/recompute when column visibility Set identity is stable.
+  // visibilityKey forces remount/recompute when Set identity is stable but order/membership changed.
   void visibilityKey;
 
   const [rowTip, setRowTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [draggingColId, setDraggingColId] = useState<string | null>(null);
+
+  const defaultOrder = useMemo(
+    () => columnGroups.flatMap((g) => g.columns.map((c) => c.id)),
+    [columnGroups],
+  );
+
+  const orderedVisibleIds = useMemo(
+    () => resolveVisibleOrderedIds(columnOrder ?? defaultOrder, visibleColumnIds),
+    [columnOrder, defaultOrder, visibleColumnIds],
+  );
 
   const visibleGroups = useMemo(
-    () =>
-      columnGroups
-        .map((g) => ({ ...g, columns: g.columns.filter((c) => visibleColumnIds.has(c.id)) }))
-        .filter((g) => g.columns.length > 0),
-    [columnGroups, visibleColumnIds],
+    () => buildOrderedVisibleGroups(columnGroups, orderedVisibleIds),
+    [columnGroups, orderedVisibleIds],
   );
 
   const visibleColumns = useMemo(() => visibleGroups.flatMap((g) => g.columns), [visibleGroups]);
@@ -217,31 +235,76 @@ export function DataTable<T>({
                   const config = header.column.columnDef.meta?.config as DataTableColumn<T> | undefined;
                   const active = sort.key === colId;
                   const sortable = header.column.getCanSort();
+                  const canReorder = !!onColumnOrderChange;
 
                   return (
                     <th
                       key={colId}
                       scope="col"
-                      className={`sticky top-8 z-30 border-b border-zinc-200/80 bg-zinc-50 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 ${config?.className ?? "min-w-[5rem]"}`}
-                    >
-                      {sortable ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleSort(colId, sortable)}
-                          className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                        >
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                          <span
-                            className={
-                              active ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-400 dark:text-zinc-600"
+                      draggable={canReorder}
+                      onDragStart={
+                        canReorder
+                          ? (e) => {
+                              setDraggingColId(colId);
+                              e.dataTransfer.setData("text/plain", colId);
+                              e.dataTransfer.effectAllowed = "move";
                             }
+                          : undefined
+                      }
+                      onDragEnd={canReorder ? () => setDraggingColId(null) : undefined}
+                      onDragOver={
+                        canReorder
+                          ? (e) => {
+                              e.preventDefault();
+                              e.dataTransfer.dropEffect = "move";
+                            }
+                          : undefined
+                      }
+                      onDrop={
+                        canReorder
+                          ? (e) => {
+                              e.preventDefault();
+                              const fromId = e.dataTransfer.getData("text/plain") || draggingColId;
+                              if (fromId) onColumnOrderChange(fromId, colId);
+                              setDraggingColId(null);
+                            }
+                          : undefined
+                      }
+                      className={`sticky top-8 z-30 border-b border-zinc-200/80 bg-zinc-50 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 ${config?.className ?? "min-w-[5rem]"} ${
+                        canReorder ? "cursor-grab active:cursor-grabbing" : ""
+                      } ${draggingColId === colId ? "opacity-50" : ""}`}
+                    >
+                      <div className="inline-flex items-center gap-1.5">
+                        {canReorder ? (
+                          <span
+                            className="select-none text-zinc-400 dark:text-zinc-600"
+                            aria-hidden
+                            title="Drag to reorder"
                           >
-                            {active ? (sort.direction === "asc" ? "▲" : "▼") : "↕"}
+                            ☰
                           </span>
-                        </button>
-                      ) : (
-                        flexRender(header.column.columnDef.header, header.getContext())
-                      )}
+                        ) : null}
+                        {sortable ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(colId, sortable)}
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            <span
+                              className={
+                                active
+                                  ? "text-zinc-900 dark:text-zinc-100"
+                                  : "text-zinc-400 dark:text-zinc-600"
+                              }
+                            >
+                              {active ? (sort.direction === "asc" ? "▲" : "▼") : "↕"}
+                            </span>
+                          </button>
+                        ) : (
+                          flexRender(header.column.columnDef.header, header.getContext())
+                        )}
+                      </div>
                     </th>
                   );
                 })}

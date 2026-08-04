@@ -15,42 +15,52 @@ export type ColumnOption = {
 type ColumnSelectorProps = {
   columns: ColumnOption[];
   visibleKeys: Set<string>;
+  /** Full column order including hidden columns. */
+  columnOrder: string[];
   onToggleColumn: (key: string) => void;
+  onReorderColumns: (fromId: string, toId: string) => void;
   onShowAll: () => void;
   onHideAll: () => void;
-  onResetDefaults: () => void;
+  onResetVisibility: () => void;
+  onResetColumnOrder: () => void;
   isColumnLocked?: (key: string) => boolean;
 };
 
 export function ColumnSelector({
   columns,
   visibleKeys,
+  columnOrder,
   onToggleColumn,
+  onReorderColumns,
   onShowAll,
   onHideAll,
-  onResetDefaults,
+  onResetVisibility,
+  onResetColumnOrder,
   isColumnLocked,
 }: ColumnSelectorProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const byKey = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
 
   const visibleCount = columns.reduce((n, c) => (visibleKeys.has(c.key) ? n + 1 : n), 0);
 
-  const columnsByGroup = useMemo(() => {
+  const orderedColumns = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = q
-      ? columns.filter(
-          (c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q),
-        )
-      : columns;
-    const map = new Map<string, ColumnOption[]>();
-    for (const col of filtered) {
-      const list = map.get(col.group) ?? [];
-      list.push(col);
-      map.set(col.group, list);
+    const ordered = columnOrder
+      .map((id) => byKey.get(id))
+      .filter((c): c is ColumnOption => !!c);
+    // Append any option missing from order (defensive).
+    const seen = new Set(ordered.map((c) => c.key));
+    for (const c of columns) {
+      if (!seen.has(c.key)) ordered.push(c);
     }
-    return [...map.entries()];
-  }, [columns, search]);
+    if (!q) return ordered;
+    return ordered.filter(
+      (c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q),
+    );
+  }, [columnOrder, byKey, columns, search]);
 
   return (
     <div className="relative">
@@ -95,49 +105,79 @@ export function ColumnSelector({
                 <Button variant="outline" size="xs" onClick={onHideAll}>
                   Hide all
                 </Button>
-                <Button variant="outline" size="xs" onClick={onResetDefaults}>
-                  Reset defaults
+                <Button variant="outline" size="xs" onClick={onResetVisibility}>
+                  Reset visibility
+                </Button>
+                <Button variant="outline" size="xs" onClick={onResetColumnOrder}>
+                  Reset column order
                 </Button>
               </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-              {columnsByGroup.length === 0 ? (
+              {orderedColumns.length === 0 ? (
                 <p className="px-2 py-4 text-center text-sm text-zinc-500">No columns match</p>
               ) : (
-                columnsByGroup.map(([group, cols]) => (
-                  <div key={group} className="mb-2 last:mb-0">
-                    <div className="sticky top-0 z-10 bg-white px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:bg-zinc-950">
-                      {group}
-                    </div>
-                    {cols.map((c) => {
-                      const locked = isColumnLocked?.(c.key) ?? c.locked ?? false;
-                      const checked = visibleKeys.has(c.key);
-                      return (
-                        <button
-                          key={c.key}
-                          type="button"
-                          disabled={locked}
-                          onClick={() => {
-                            if (!locked) onToggleColumn(c.key);
+                <ul className="space-y-0.5" role="list">
+                  {orderedColumns.map((c) => {
+                    const locked = isColumnLocked?.(c.key) ?? c.locked ?? false;
+                    const checked = visibleKeys.has(c.key);
+                    const isDragging = draggingId === c.key;
+                    return (
+                      <li key={c.key}>
+                        <div
+                          draggable
+                          onDragStart={(e) => {
+                            setDraggingId(c.key);
+                            e.dataTransfer.setData("text/plain", c.key);
+                            e.dataTransfer.effectAllowed = "move";
+                          }}
+                          onDragEnd={() => setDraggingId(null)}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const fromId = e.dataTransfer.getData("text/plain") || draggingId;
+                            if (fromId) onReorderColumns(fromId, c.key);
+                            setDraggingId(null);
                           }}
                           className={[
                             "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm",
-                            locked
-                              ? "cursor-default opacity-60"
-                              : "cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900",
+                            isDragging ? "opacity-50" : "",
+                            "hover:bg-zinc-50 dark:hover:bg-zinc-900",
                           ].join(" ")}
                         >
-                          <Checkbox checked={checked} disabled={locked} readOnly tabIndex={-1} aria-hidden />
-                          <span className="truncate text-zinc-800 dark:text-zinc-100">
-                            {c.label}
-                            {locked ? " · required" : ""}
+                          <span
+                            className="cursor-grab select-none text-zinc-400 active:cursor-grabbing dark:text-zinc-600"
+                            title="Drag to reorder"
+                            aria-hidden
+                          >
+                            ☰
                           </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => {
+                              if (!locked) onToggleColumn(c.key);
+                            }}
+                            className={[
+                              "flex min-w-0 flex-1 items-center gap-2 text-left",
+                              locked ? "cursor-default opacity-60" : "cursor-pointer",
+                            ].join(" ")}
+                          >
+                            <Checkbox checked={checked} disabled={locked} readOnly tabIndex={-1} aria-hidden />
+                            <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-100">
+                              {c.label}
+                              {locked ? " · required" : ""}
+                            </span>
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           </div>

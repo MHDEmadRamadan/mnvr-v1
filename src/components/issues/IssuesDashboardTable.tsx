@@ -14,6 +14,7 @@ type IssuesDashboardTableProps = {
   items: Issue[];
   loading: boolean;
   visibleKeys: Set<string>;
+  columnOrder: string[];
   visibilityKey: string;
   sort: SortState;
   page: number;
@@ -21,6 +22,7 @@ type IssuesDashboardTableProps = {
   rowSelection: RowSelectionState;
   onRowSelectionChange: (state: RowSelectionState) => void;
   onSortChange: (next: SortState) => void;
+  onColumnOrderChange: (fromId: string, toId: string) => void;
   onView: (issue: Issue) => void;
   onEdit: (issue: Issue) => void;
   onDelete: (issue: Issue) => void;
@@ -32,6 +34,7 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
   items,
   loading,
   visibleKeys,
+  columnOrder,
   visibilityKey,
   sort,
   page,
@@ -39,6 +42,7 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
   rowSelection,
   onRowSelectionChange,
   onSortChange,
+  onColumnOrderChange,
   onView,
   onEdit,
   onDelete,
@@ -75,12 +79,14 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
       loading={loading}
       columnGroups={ISSUES_TABLE_GROUPS}
       visibleColumnIds={visibleKeys}
+      columnOrder={columnOrder}
       visibilityKey={visibilityKey}
       sort={sort}
       page={page}
       pageSize={pageSize}
       rowKey={getIssueRowKey}
       onSortChange={onSortChange}
+      onColumnOrderChange={onColumnOrderChange}
       renderActions={renderActions}
       getRowTitle={getRowTitle}
       enableSelection

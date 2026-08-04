@@ -12,6 +12,7 @@ import {
   formatExportDateTime,
   issueExportFilename,
 } from "@/lib/issues/export-pipeline";
+import { resolveVisibleOrderedColumns } from "@/lib/issues/column-order";
 
 function sampleIssue(overrides: Partial<Issue> = {}): Issue {
   return {
@@ -74,6 +75,31 @@ describe("issues export pipeline", () => {
       "Description",
     ]);
     assert.ok(!table.columnIds.includes("_rowNum"));
+  });
+
+  it("CSV and XLSX follow the resolved visible column order", () => {
+    const order = ["vehicleNumber", "issueType", "deviceImei", "description", "createdAt", "repeatCount", "deviceTickets", "_rowNum"];
+    const visible = new Set(["vehicleNumber", "issueType", "deviceImei", "description"]);
+    const ordered = resolveVisibleOrderedColumns(columns, order, visible);
+    assert.deepEqual(
+      ordered.map((c) => c.id),
+      ["vehicleNumber", "issueType", "deviceImei", "description"],
+    );
+
+    const table = buildIssueExportTable([sampleIssue()], ordered);
+    assert.deepEqual(table.columnIds, ["vehicleNumber", "issueType", "deviceImei", "description"]);
+    assert.deepEqual(table.headers, ["Vehicle", "Issue Type", "IMEI", "Description"]);
+
+    const csv = buildIssueCsvString(table);
+    assert.ok(csv.startsWith("Vehicle,Issue Type,IMEI,Description\r\n"));
+
+    const buffer = buildIssueXlsxArrayBuffer(table);
+    const wb = XLSX.read(buffer, { type: "array" });
+    const sheet = wb.Sheets.Issues;
+    assert.equal(sheet.A1?.v, "Vehicle");
+    assert.equal(sheet.B1?.v, "Issue Type");
+    assert.equal(sheet.C1?.v, "IMEI");
+    assert.equal(sheet.D1?.v, "Description");
   });
 
   it("represents empty values as blank strings", () => {

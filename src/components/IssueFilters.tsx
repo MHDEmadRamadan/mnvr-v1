@@ -39,10 +39,13 @@ type IssueFiltersProps = {
   recycleBinOnly?: boolean;
   columns?: ColumnOption[];
   visibleKeys?: Set<string>;
+  columnOrder?: string[];
   onToggleColumn?: (key: string) => void;
+  onReorderColumns?: (fromId: string, toId: string) => void;
   onShowAllColumns?: () => void;
   onHideAllColumns?: () => void;
   onResetColumns?: () => void;
+  onResetColumnOrder?: () => void;
   isColumnLocked?: (key: string) => boolean;
 };
 
@@ -59,10 +62,13 @@ export function IssueFilters({
   recycleBinOnly = false,
   columns,
   visibleKeys,
+  columnOrder,
   onToggleColumn,
+  onReorderColumns,
   onShowAllColumns,
   onHideAllColumns,
   onResetColumns,
+  onResetColumnOrder,
   isColumnLocked,
 }: IssueFiltersProps) {
   const applyChange = (patch: Partial<IssuesFilterState>) => {
@@ -256,10 +262,13 @@ export function IssueFilters({
             <ColumnSelector
               columns={columns}
               visibleKeys={visibleKeys ?? new Set()}
+              columnOrder={columnOrder ?? columns.map((c) => c.key)}
               onToggleColumn={onToggleColumn ?? (() => {})}
+              onReorderColumns={onReorderColumns ?? (() => {})}
               onShowAll={onShowAllColumns ?? (() => {})}
               onHideAll={onHideAllColumns ?? (() => {})}
-              onResetDefaults={onResetColumns ?? (() => {})}
+              onResetVisibility={onResetColumns ?? (() => {})}
+              onResetColumnOrder={onResetColumnOrder ?? (() => {})}
               isColumnLocked={isColumnLocked}
             />
           ) : null}

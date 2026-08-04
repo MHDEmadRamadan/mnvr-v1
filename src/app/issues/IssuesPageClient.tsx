@@ -16,6 +16,7 @@ import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
 import { ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-table-config";
 import { exportIssues, copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import type { IssueExportFormat, IssueExportScope } from "@/lib/issues/export-pipeline";
+import { resolveVisibleOrderedColumns } from "@/lib/issues/column-order";
 import { fetchIssuesForExport, fetchIssuesForSelectedExport } from "@/lib/issues-api";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
 import { dashboardBtnPrimary, dashboardPanel } from "@/components/issues/dashboard-ui";
@@ -62,8 +63,18 @@ export default function IssuesPageClient() {
   }, []);
 
   const columnKeys = useMemo(() => ISSUES_TABLE_COLUMNS.map((c) => c.id), []);
-  const { visibleKeys, visibilityKey, toggleColumn, resetColumns, showAllColumns, hideAllColumns, isLocked } =
-    useIssueColumns(columnKeys);
+  const {
+    visibleKeys,
+    columnOrder,
+    visibilityKey,
+    toggleColumn,
+    reorderColumns,
+    resetColumns,
+    resetColumnOrder,
+    showAllColumns,
+    hideAllColumns,
+    isLocked,
+  } = useIssueColumns(columnKeys);
 
   const queryFilters = useMemo(() => toIssueQueryFilters(debouncedFilters), [debouncedFilters]);
 
@@ -99,8 +110,8 @@ export default function IssuesPageClient() {
   );
 
   const visibleExportColumns = useMemo(
-    () => ISSUES_TABLE_COLUMNS.filter((c) => visibleKeys.has(c.id)),
-    [visibleKeys],
+    () => resolveVisibleOrderedColumns(ISSUES_TABLE_COLUMNS, columnOrder, visibleKeys),
+    [columnOrder, visibleKeys],
   );
 
   const handleFilterChange = useCallback((next: Parameters<typeof onFilterChange>[0]) => {
@@ -307,10 +318,13 @@ export default function IssuesPageClient() {
           resetState={initialFilterState}
           columns={ISSUES_COLUMN_OPTIONS}
           visibleKeys={visibleKeys}
+          columnOrder={columnOrder}
           onToggleColumn={toggleColumn}
+          onReorderColumns={reorderColumns}
           onShowAllColumns={showAllColumns}
           onHideAllColumns={hideAllColumns}
           onResetColumns={resetColumns}
+          onResetColumnOrder={resetColumnOrder}
           isColumnLocked={isLocked}
         />
 
@@ -319,6 +333,7 @@ export default function IssuesPageClient() {
             items={items}
             loading={loading}
             visibleKeys={visibleKeys}
+            columnOrder={columnOrder}
             visibilityKey={visibilityKey}
             sort={sort}
             page={safePage}
@@ -326,6 +341,7 @@ export default function IssuesPageClient() {
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
             onSortChange={handleSortChange}
+            onColumnOrderChange={reorderColumns}
             onView={setViewIssue}
             onEdit={openEdit}
             onDelete={setDeleteTarget}
