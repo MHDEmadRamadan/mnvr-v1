@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MaintenanceFormFieldConfig } from "@/config/maintenance-form-config";
 import { mergeSuggestionsWithCurrentValue } from "@/lib/combobox-filter";
 import { getAllFieldSuggestions } from "@/lib/form-suggestions/suggestions-client";
@@ -14,18 +14,22 @@ export function useFieldSuggestions(enabled = true) {
   const [suggestions, setSuggestions] = useState<SuggestionsMap>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loadGen = useRef(0);
 
   const load = useCallback(async () => {
+    const gen = ++loadGen.current;
     setLoading(true);
     setError(null);
     try {
       // Empty filters → all non-deleted issues (form autocomplete).
       const data = await getAllFieldSuggestions(getAccessToken, { filters: {} });
+      if (gen !== loadGen.current) return;
       setSuggestions(data);
     } catch (e) {
+      if (gen !== loadGen.current) return;
       setError(e instanceof Error ? e.message : "Failed to load suggestions");
     } finally {
-      setLoading(false);
+      if (gen === loadGen.current) setLoading(false);
     }
   }, [getAccessToken]);
 

@@ -8,6 +8,7 @@ import { TableActionButton, TableRowActions } from "@/components/data-table/Tabl
 import type { SortState } from "@/components/data-table/types";
 import { RECYCLE_BIN_TABLE_GROUPS } from "@/config/recycle-bin-table-config";
 import { getIssueRowKey } from "@/lib/issue-row-utils";
+import { isRecycleBinRestoreEligible } from "@/lib/issues/recycle-bin-retention";
 
 type RecycleBinTableProps = {
   items: Issue[];
@@ -37,7 +38,16 @@ export const RecycleBinTable = memo(function RecycleBinTable({
   const renderActions = useCallback(
     (row: Issue) => (
       <TableRowActions>
-        <TableActionButton variant="secondary" onClick={() => onRestore(row)}>
+        <TableActionButton
+          variant="secondary"
+          disabled={!isRecycleBinRestoreEligible(row.deletedAt, new Date())}
+          title={
+            isRecycleBinRestoreEligible(row.deletedAt, new Date())
+              ? "Restore to Issues"
+              : "Retention period ended — waiting for automatic permanent delete"
+          }
+          onClick={() => onRestore(row)}
+        >
           Restore
         </TableActionButton>
         <TableActionButton variant="destructive" onClick={() => onPermanentDelete(row)}>
@@ -67,7 +77,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
       skeletonRows={pageSize}
       embedded
       emptyTitle="Recycle bin is empty"
-      emptyDescription="Deleted issues appear here until restored or permanently removed."
+      emptyDescription="Deleted issues appear here for 30 days, then are permanently removed."
     />
   );
 });

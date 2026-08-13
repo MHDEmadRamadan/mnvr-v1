@@ -155,6 +155,7 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
         { label: "Reviewed By", value: formatClipboardText(record.jordanReviewedBy) },
         { label: "Report Date", value: formatClipboardDate(record.jordanReportedAt) },
         { label: "Jordan Report Note", value: formatClipboardText(record.jordanReportNote) },
+        { label: "Jordan Report URL", value: formatClipboardText(record.jordanReportUrl) },
       ],
     },
     {

@@ -21,6 +21,7 @@ import {
   formReplacementValueToDb,
 } from "@/lib/replacements-value-mapper";
 import { normalizeJiraTicketId } from "@/lib/jira-ticket";
+import { normalizeJordanReportUrl } from "@/lib/jordan-report-url";
 
 export type IssueRow = {
   id: string;
@@ -43,6 +44,7 @@ export type IssueRow = {
   jordan_reviewed_by?: string | null;
   jordan_reported_at?: string | null;
   jordan_report_note?: string | null;
+  jordan_report_url?: string | null;
   created_by_profile?: ProfileJoin | ProfileJoin[] | null;
   resolved_by_profile?: ProfileJoin | ProfileJoin[] | null;
   deleted_by_profile?: ProfileJoin | ProfileJoin[] | null;
@@ -274,6 +276,7 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     jordanReviewedBy: nullableStr(row.jordan_reviewed_by ?? null),
     jordanReportedAt: row.jordan_reported_at ?? null,
     jordanReportNote: nullableStr(row.jordan_report_note ?? null),
+    jordanReportUrl: nullableStr(row.jordan_report_url ?? null),
   };
 }
 
@@ -319,6 +322,7 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     jordanReported: coerceDbBoolean(issue.jordanReported),
     jordanReviewedBy: issue.jordanReviewedBy ?? "",
     jordanReportNote: issue.jordanReportNote ?? "",
+    jordanReportUrl: issue.jordanReportUrl ?? "",
   };
 }
 
@@ -383,6 +387,7 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     jordan_reported: coerceDbBoolean(input.jordanReported),
     jordan_reviewed_by: input.jordanReported ? input.jordanReviewedBy.trim() : "",
     jordan_report_note: input.jordanReported ? input.jordanReportNote.trim() : "",
+    jordan_report_url: input.jordanReported ? normalizeJordanReportUrl(input.jordanReportUrl) : "",
   };
 }
 

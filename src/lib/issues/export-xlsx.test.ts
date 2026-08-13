@@ -156,6 +156,16 @@ describe("issues excel presentation (ExcelJS)", () => {
     }
   });
 
+  it("exports Jordan report URL as a hyperlink with the actual URL text", () => {
+    const url = "https://teams.microsoft.com/l/message/19:abc@thread.tacv2/1";
+    const { display, hyperlink } = excelDisplayValue(url, "jordanReportUrl");
+    assert.equal(display, url);
+    assert.equal(hyperlink, url);
+    const empty = excelDisplayValue("", "jordanReportUrl");
+    assert.equal(empty.display, "—");
+    assert.equal(empty.hyperlink, null);
+  });
+
   it("builds merged column group spans from column ids", () => {
     const spans = buildColumnGroupSpans([
       "vehicleNumber",

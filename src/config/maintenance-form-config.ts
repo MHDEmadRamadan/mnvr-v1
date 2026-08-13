@@ -50,6 +50,8 @@ export type MaintenanceFormFieldConfig = {
   hideLabel?: boolean;
   /** Hide this field unless the referenced boolean form key is true. */
   visibleWhen?: keyof MaintenanceRecordFormValues;
+  /** Static helper text shown under the field (entity hints take precedence). */
+  helperText?: string;
 };
 
 export const MAINTENANCE_FORM_SECTIONS: {
@@ -337,6 +339,16 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     section: "jordan",
     className: "md:col-span-2",
     placeholder: "Optional note for the Jordan team…",
+    visibleWhen: "jordanReported",
+  },
+  {
+    key: "jordanReportUrl",
+    label: "Jordan Report Link",
+    type: "text",
+    section: "jordan",
+    className: "md:col-span-2",
+    placeholder: "https://teams.microsoft.com/l/message/…",
+    helperText: "Link to the report/message sent to the Jordan Team via Microsoft Teams.",
     visibleWhen: "jordanReported",
   },
 ];

@@ -18,6 +18,7 @@ export function applyMaintenanceFormPatch(
   if (patch.jordanReported === false) {
     next.jordanReviewedBy = "";
     next.jordanReportNote = "";
+    next.jordanReportUrl = "";
   }
 
   return next;

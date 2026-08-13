@@ -11,7 +11,8 @@ const UNAUTHORIZED_PATH = "/unauthorized";
 function isAdminOnlyPath(pathname: string): boolean {
   return (
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/reports") ||
+    pathname.startsWith("/reports") || // legacy bookmark; still admin-only before redirect
+    pathname.startsWith("/analytics") ||
     pathname.startsWith("/issues/recycle-bin")
   );
 }

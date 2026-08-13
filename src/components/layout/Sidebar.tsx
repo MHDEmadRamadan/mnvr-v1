@@ -10,7 +10,7 @@ type NavItem = { href: string; label: string; adminOnly?: boolean };
 const BASE_NAV: NavItem[] = [
   { href: "/issues", label: "Issues" },
   { href: "/issues/recycle-bin", label: "Recycle Bin", adminOnly: true },
-  { href: "/reports", label: "Reports", adminOnly: true },
+  { href: "/analytics/command-center", label: "Analytics", adminOnly: true },
   { href: "/profile", label: "Profile" },
   { href: "/admin/users", label: "Users", adminOnly: true },
 ];
@@ -18,6 +18,9 @@ const BASE_NAV: NavItem[] = [
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href === "/issues") return pathname === "/issues";
+  if (href.startsWith("/analytics")) {
+    return pathname === "/analytics" || pathname.startsWith("/analytics/");
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -89,8 +92,8 @@ export function Sidebar() {
                   ? "🧩"
                   : item.label === "Recycle Bin"
                     ? "🗑️"
-                    : item.label === "Reports"
-                    ? "📊"
+                    : item.label === "Analytics"
+                      ? "📈"
                     : item.label === "Users"
                       ? "👥"
                       : item.label === "Profile"

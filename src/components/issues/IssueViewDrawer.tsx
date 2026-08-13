@@ -16,6 +16,8 @@ import {
   type StatusPillVariant,
 } from "@/components/data-table/cells";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
+import { JordanReportLink } from "@/components/issues/JordanReportLink";
+import { parseSafeJordanReportUrl } from "@/lib/jordan-report-url";
 import { formatJordanTooltip } from "@/lib/issues/jordan-tooltip";
 import {
   formatReplacementDbValueForDisplay,
@@ -162,7 +164,7 @@ function JordanTeamCard({ issue }: { issue: Issue }) {
             </span>
           )}
         </Field>
-        <Field label="Reported By">
+        <Field label="Reviewed by">
           {by === "—" ? <EmptyCell /> : <span className="break-words">{by}</span>}
         </Field>
         <Field label="Report Date">
@@ -183,6 +185,11 @@ function JordanTeamCard({ issue }: { issue: Issue }) {
             <EmptyCell />
           )}
         </Field>
+        {reported && parseSafeJordanReportUrl(issue.jordanReportUrl) ? (
+          <Field label="Jordan Report">
+            <JordanReportLink value={issue.jordanReportUrl} label="Open Report" />
+          </Field>
+        ) : null}
       </dl>
     </section>
   );

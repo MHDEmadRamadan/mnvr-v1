@@ -395,7 +395,7 @@ export default function IssuesPageClient() {
           title="Move issue to Recycle Bin?"
           description={
             deleteTarget
-              ? `Move “${deleteLabel}” to the Recycle Bin? You can restore it later from Recycle Bin.`
+              ? `Move “${deleteLabel}” to the Recycle Bin? You can restore it for 30 days.`
               : ""
           }
           confirmLabel="Move to Recycle Bin"
@@ -409,7 +409,7 @@ export default function IssuesPageClient() {
         <DeleteConfirmModal
           open={bulkDeleteOpen}
           title={`Move ${selectedIds.length} issues to Recycle Bin?`}
-          description="Selected issues will be soft-deleted and can be restored from Recycle Bin."
+          description="Selected issues will be moved to Recycle Bin and can be restored for 30 days."
           confirmLabel="Move to Recycle Bin"
           busyLabel="Moving…"
           onClose={() => setBulkDeleteOpen(false)}

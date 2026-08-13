@@ -27,7 +27,7 @@ export function formatJordanTooltip(fields: JordanTooltipFields): string | undef
   const note = fields.jordanReportNote?.trim() || "—";
   return [
     "🇯🇴 Jordan Reported",
-    `Reported By: ${by}`,
+    `Reviewed by: ${by}`,
     `Report Date: ${when}`,
     `Jordan Report Note: ${note}`,
   ].join("\n");

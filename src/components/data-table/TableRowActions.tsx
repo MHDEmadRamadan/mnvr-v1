@@ -1,7 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
 const base =
-  "inline-flex h-7 shrink-0 items-center justify-center rounded-md px-2 text-[11px] font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent dark:focus-visible:ring-blue-400/50";
+  "inline-flex h-7 shrink-0 items-center justify-center rounded-md px-2 text-[11px] font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent dark:focus-visible:ring-blue-400/50 disabled:pointer-events-none disabled:opacity-50";
 
 const variants = {
   secondary: [

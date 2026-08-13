@@ -151,7 +151,7 @@ export default function RecycleBinPageClient() {
             Recycle Bin
           </h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Soft-deleted issues — restore or permanently remove
+            Soft-deleted issues are kept for 30 days, then permanently deleted
           </p>
         </div>
         <Link

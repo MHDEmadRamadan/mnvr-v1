@@ -7,6 +7,11 @@ import {
   sanitizeText,
   StatusPill,
 } from "@/components/data-table/cells";
+import {
+  describeRecycleBinDaysRemaining,
+  recycleBinDaysRemaining,
+  recycleBinExpiresAt,
+} from "@/lib/issues/recycle-bin-retention";
 
 const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</CellWrap>;
 const issueType = (v: string) => {
@@ -85,6 +90,29 @@ export const RECYCLE_BIN_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         className: "min-w-[8rem]",
         sortable: false,
         render: (r) => text(r.deletedByName),
+      },
+      {
+        id: "expiresAt",
+        label: "Expires",
+        className: "min-w-[9rem]",
+        sortValue: (r) => (r.deletedAt ? recycleBinExpiresAt(r.deletedAt).toISOString() : ""),
+        render: (r) => (
+          <CellWrap>
+            {r.deletedAt ? formatDisplayDate(recycleBinExpiresAt(r.deletedAt).toISOString()) : "—"}
+          </CellWrap>
+        ),
+      },
+      {
+        id: "daysRemaining",
+        label: "Retention",
+        className: "min-w-[9rem]",
+        sortValue: (r) => (r.deletedAt ? recycleBinDaysRemaining(r.deletedAt, new Date()) : -999),
+        render: (r) => {
+          if (!r.deletedAt) return <CellWrap>—</CellWrap>;
+          const days = recycleBinDaysRemaining(r.deletedAt, new Date());
+          const label = describeRecycleBinDaysRemaining(days);
+          return <StatusPill value={label} />;
+        },
       },
     ],
   },

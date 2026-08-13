@@ -195,3 +195,103 @@ describe("replacement field combinations — device / IMEI / SIM independent", (
     }
   });
 });
+
+describe("Jordan report URL form behavior", () => {
+  const TEAMS_URL =
+    "https://teams.microsoft.com/l/message/19:abc@thread.tacv2/1234567890";
+
+  it("shows Jordan Report Link only when reported to Jordan", () => {
+    const field = MAINTENANCE_FORM_FIELDS.find((f) => f.key === "jordanReportUrl");
+    assert.ok(field);
+    assert.equal(field?.label, "Jordan Report Link");
+    assert.equal(field?.visibleWhen, "jordanReported");
+    assert.equal(
+      field?.helperText,
+      "Link to the report/message sent to the Jordan Team via Microsoft Teams.",
+    );
+  });
+
+  it("accepts a Jordan-reported issue without a URL", () => {
+    const result = validateMaintenanceRecordForm(validForm({ jordanReported: true }));
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    assert.equal(result.data.jordanReportUrl, "");
+  });
+
+  it("saves a valid Teams URL and maps it to the RPC payload", () => {
+    const result = validateMaintenanceRecordForm(
+      validForm({ jordanReported: true, jordanReportUrl: `  ${TEAMS_URL}  ` }),
+    );
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    assert.equal(result.data.jordanReportUrl, TEAMS_URL);
+    const payload = maintenanceFormToRpcPayload({
+      ...validForm({ jordanReported: true }),
+      jordanReportUrl: result.data.jordanReportUrl,
+    });
+    assert.equal(payload.jordan_report_url, TEAMS_URL);
+  });
+
+  it("rejects an invalid or unsafe URL", () => {
+    const invalid = validateMaintenanceRecordForm(
+      validForm({ jordanReported: true, jordanReportUrl: "not-a-url" }),
+    );
+    assert.equal(invalid.success, false);
+    if (invalid.success) return;
+    assert.ok(invalid.errors.jordanReportUrl);
+
+    const unsafe = validateMaintenanceRecordForm(
+      validForm({ jordanReported: true, jordanReportUrl: "javascript:alert(1)" }),
+    );
+    assert.equal(unsafe.success, false);
+    if (unsafe.success) return;
+    assert.ok(unsafe.errors.jordanReportUrl);
+  });
+
+  it("clears an empty URL to the RPC empty string (stored as NULL)", () => {
+    const result = validateMaintenanceRecordForm(
+      validForm({ jordanReported: true, jordanReportUrl: "   " }),
+    );
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    assert.equal(result.data.jordanReportUrl, "");
+    const payload = maintenanceFormToRpcPayload({
+      ...validForm({ jordanReported: true }),
+      jordanReportUrl: "",
+    });
+    assert.equal(payload.jordan_report_url, "");
+  });
+
+  it("clears Jordan extras including URL when reported is turned off", () => {
+    const prev = validForm({
+      jordanReported: true,
+      jordanReviewedBy: "Emad",
+      jordanReportNote: "Waiting",
+      jordanReportUrl: TEAMS_URL,
+    });
+    const next = applyMaintenanceFormPatch(prev, { jordanReported: false });
+    assert.equal(next.jordanReported, false);
+    assert.equal(next.jordanReviewedBy, "");
+    assert.equal(next.jordanReportNote, "");
+    assert.equal(next.jordanReportUrl, "");
+  });
+
+  it("does not overwrite existing Jordan fields when only the URL changes", () => {
+    const prev = validForm({
+      jordanReported: true,
+      jordanReviewedBy: "Emad",
+      jordanReportNote: "Waiting",
+      jordanReportUrl: "",
+    });
+    const next = applyMaintenanceFormPatch(prev, { jordanReportUrl: TEAMS_URL });
+    assert.equal(next.jordanReported, true);
+    assert.equal(next.jordanReviewedBy, "Emad");
+    assert.equal(next.jordanReportNote, "Waiting");
+    assert.equal(next.jordanReportUrl, TEAMS_URL);
+    const payload = maintenanceFormToRpcPayload(next);
+    assert.equal(payload.jordan_reported, true);
+    assert.equal(payload.jordan_reviewed_by, "Emad");
+    assert.equal(payload.jordan_report_note, "Waiting");
+    assert.equal(payload.jordan_report_url, TEAMS_URL);
+  });
+});

@@ -89,6 +89,8 @@ export type Issue = {
   jordanReportedAt?: string | null;
   /** Optional multiline note attached to the Jordan report. */
   jordanReportNote?: string | null;
+  /** Optional URL of the Teams/report message sent to the Jordan Team. */
+  jordanReportUrl?: string | null;
 };
 
 /** Full maintenance record create payload (all related tables). */
@@ -131,6 +133,13 @@ export type IssueQueryFilters = {
   jordanReported?: boolean;
   jordanReviewedBy?: TextFilterValue;
   createdBy?: string;
+  /**
+   * Exact `issues.created_by` UUID. Not sent to `page_filtered_issues`
+   * (that RPC matches createdBy as profile name/email ILIKE). Applied as an
+   * in-memory AND after the RPC so Employee analytics can distinguish
+   * "Ahmed" from "Ahmed Ali".
+   */
+  createdById?: string;
   editedBy?: string;
   dotmatrixStatus?: TextFilterValue;
   sshStatus?: boolean;

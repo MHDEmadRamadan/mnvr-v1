@@ -41,6 +41,7 @@ export const MAINTENANCE_RPC_FORM_KEYS = [
   "jordan_reported",
   "jordan_reviewed_by",
   "jordan_report_note",
+  "jordan_report_url",
 ] as const;
 
 export const MAINTENANCE_RPC_UPDATE_ID_KEYS = [
@@ -103,6 +104,7 @@ export const CAMEL_TO_RPC_KEY: Record<string, string> = {
   jordanReported: "jordan_reported",
   jordanReviewedBy: "jordan_reviewed_by",
   jordanReportNote: "jordan_report_note",
+  jordanReportUrl: "jordan_report_url",
   issueId: "issue_id",
   vehicleId: "vehicle_id",
   deviceId: "device_id",

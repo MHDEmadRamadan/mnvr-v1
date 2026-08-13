@@ -12,6 +12,8 @@ type IssuePaginationProps = {
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   embedded?: boolean;
+  /** Hide the rows-per-page control when page size is fixed by the parent. */
+  hidePageSize?: boolean;
 };
 
 function IssuePaginationComponent({
@@ -21,6 +23,7 @@ function IssuePaginationComponent({
   onPageChange,
   onPageSizeChange,
   embedded = false,
+  hidePageSize = false,
 }: IssuePaginationProps) {
   const totalPages = computeTotalPages(total, pageSize);
   const safePage = clampPage(page, totalPages);
@@ -55,21 +58,23 @@ function IssuePaginationComponent({
       </p>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-          <span className="whitespace-nowrap">Rows per page</span>
-          <select
-            className={`${dashboardSelect} w-auto min-w-[4.5rem]`}
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            aria-label="Rows per page"
-          >
-            {ISSUES_PAGE_SIZE_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        {hidePageSize ? null : (
+          <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="whitespace-nowrap">Rows per page</span>
+            <select
+              className={`${dashboardSelect} w-auto min-w-[4.5rem]`}
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              aria-label="Rows per page"
+            >
+              {ISSUES_PAGE_SIZE_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <div className="flex items-center gap-1.5" role="group" aria-label="Page navigation">
           <button type="button" className={dashboardBtnSecondary} onClick={() => onPageChange(1)} disabled={safePage <= 1}>

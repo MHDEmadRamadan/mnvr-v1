@@ -59,6 +59,7 @@ export const ISSUE_EXPORT_HEADERS: Record<string, string> = {
   jordanReviewedBy: "Jordan Reviewed By",
   jordanReportedAt: "Jordan Report Date",
   jordanReportNote: "Jordan Report Note",
+  jordanReportUrl: "Jordan Report URL",
 };
 
 const INTERNAL_COLUMN_IDS = new Set(["_rowNum"]);
@@ -171,6 +172,8 @@ export function formatExportCell(row: Issue, colId: string): string | number {
       return formatExportDateTime(row.jordanReportedAt);
     case "jordanReportNote":
       return textOrEmpty(row.jordanReportNote);
+    case "jordanReportUrl":
+      return textOrEmpty(row.jordanReportUrl);
     case "createdByName":
       return textOrEmpty(row.createdByName);
     case "editedByName":
@@ -186,12 +189,12 @@ export function formatExportCell(row: Issue, colId: string): string | number {
   }
 }
 
-export function resolveExportColumns(columns: DataTableColumn<Issue>[]): DataTableColumn<Issue>[] {
+export function resolveExportColumns<T extends { id: string }>(columns: T[]): T[] {
   return columns.filter((c) => !INTERNAL_COLUMN_IDS.has(c.id));
 }
 
-export function exportHeaderForColumn(col: DataTableColumn<Issue>): string {
-  return ISSUE_EXPORT_HEADERS[col.id] ?? col.label;
+export function exportHeaderForColumn(col: { id: string; label?: string }): string {
+  return ISSUE_EXPORT_HEADERS[col.id] ?? col.label ?? col.id;
 }
 
 export type IssueExportTable = {
@@ -202,7 +205,7 @@ export type IssueExportTable = {
 
 export function buildIssueExportTable(
   rows: Issue[],
-  columns: DataTableColumn<Issue>[],
+  columns: { id: string; label?: string }[],
 ): IssueExportTable {
   const exportCols = resolveExportColumns(columns);
   const headers = exportCols.map(exportHeaderForColumn);

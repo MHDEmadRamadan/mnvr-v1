@@ -43,8 +43,8 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     summarySsd: null,
     storageDescription: null,
     ssd: "NEW",
-    motherboard: "NO CHANGE",
-    sataCable: "NO CHANGE",
+    motherboard: "No",
+    sataCable: "No",
     imeiChanged: "867530012345678",
     simChanged: null,
     deviceChanged: true,
@@ -54,6 +54,7 @@ function sampleIssue(overrides: Partial<Issue> = {}): Issue {
     jordanReviewedBy: null,
     jordanReportedAt: null,
     jordanReportNote: null,
+    jordanReportUrl: null,
     ...overrides,
   };
 }
@@ -103,6 +104,14 @@ describe("formatMaintenanceRecordForClipboard", () => {
     const b = formatMaintenanceRecordForClipboard(sampleIssue());
     assert.equal(a, b);
     assert.equal(/\n{3,}/.test(a), false);
+  });
+
+  it("includes Jordan Report URL when present", () => {
+    const url = "https://teams.microsoft.com/l/message/19:abc@thread.tacv2/1";
+    const text = formatMaintenanceRecordForClipboard(
+      sampleIssue({ jordanReported: true, jordanReportUrl: url }),
+    );
+    assert.match(text, /Jordan Report URL\s+: https:\/\/teams\.microsoft\.com/);
   });
 
   it("starts with Maintenance Record banner", () => {

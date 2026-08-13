@@ -1,5 +1,4 @@
 import type { IssueQueryFilters, IssueSort, TextFilterValue } from "@/types/issue";
-import type { ReportFilters } from "@/types/reports";
 
 /** JSON payload accepted by `page_filtered_issues` / `count_filtered_issues`. */
 export type IssueFilterRpcPayload = Record<string, string | boolean | number | string[]>;
@@ -179,50 +178,6 @@ export function issueQueryFiltersToRpcPayload(
 
   if (extras?.criticalOnly) out.criticalOnly = true;
   if (extras?.recycleBinOnly) out.recycleBinOnly = true;
-
-  return out;
-}
-
-/** Convert ReportFilters into IssueQueryFilters for the shared engine. */
-export function reportFiltersToIssueQueryFilters(filters: ReportFilters): IssueQueryFilters {
-  const out: IssueQueryFilters = {};
-  const take = (value: string) => (value.trim() ? value.trim() : undefined);
-
-  out.vehicleNumber = take(filters.vehicleNumber);
-  out.deviceImei = take(filters.deviceImei);
-  out.issueType = take(filters.issueType);
-  out.motherboardIssue = take(filters.motherboardIssue);
-  out.pmmIssue = take(filters.pmmIssue);
-  out.ssdIssue = take(filters.ssdIssue);
-  out.otherIssue = take(filters.otherIssue);
-  out.motherboardType = take(filters.motherboardType);
-  out.pmmType = take(filters.pmmType);
-  out.ssdType = take(filters.ssdType);
-  out.softwareVersion = take(filters.softwareVersion);
-  out.flespiStatus = take(filters.flespiStatus);
-  out.screenStatus = take(filters.screenStatus);
-  out.dotmatrixStatus = take(filters.dotmatrixStatus);
-  out.imeiChanged = take(filters.imeiChanged);
-  out.simChanged = take(filters.simChanged);
-  out.createdFrom = take(filters.createdFrom);
-  if (filters.createdTo.trim()) {
-    out.createdTo = filters.createdTo.includes("T")
-      ? filters.createdTo
-      : `${filters.createdTo}T23:59:59.999Z`;
-  }
-  if (filters.ssd) out.ssd = filters.ssd;
-  if (filters.motherboard) out.motherboard = filters.motherboard;
-  if (filters.sataCable) out.sataCable = filters.sataCable;
-  if (filters.sshStatus === "true") out.sshStatus = true;
-  if (filters.sshStatus === "false") out.sshStatus = false;
-  if (filters.deviceChanged === "true") out.deviceChanged = true;
-  if (filters.deviceChanged === "false") out.deviceChanged = false;
-  if (filters.pmmReplaced === "true") out.pmmReplaced = true;
-  if (filters.pmmReplaced === "false") out.pmmReplaced = false;
-  if (filters.jordanReported === "true") out.jordanReported = true;
-  if (filters.jordanReported === "false") out.jordanReported = false;
-  out.pmmSoftware = take(filters.pmmSoftware);
-  out.jordanReviewedBy = take(filters.jordanReviewedBy);
 
   return out;
 }

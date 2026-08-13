@@ -9,3 +9,46 @@
 .dark {
   color-scheme: dark;
 }
+
+/* Analytics Investigation / Result Workspace print report */
+@media print {
+  .analytics-no-print {
+    display: none !important;
+  }
+
+  .analytics-print-only {
+    display: block !important;
+  }
+
+  .analytics-print-only h1 {
+    font-size: 18pt;
+    margin: 0 0 8pt;
+  }
+
+  .analytics-print-only h2 {
+    font-size: 14pt;
+    margin: 0 0 6pt;
+  }
+
+  .analytics-print-only h3 {
+    font-size: 11pt;
+    margin: 10pt 0 4pt;
+  }
+
+  .analytics-print-only .print-meta,
+  .analytics-print-only .print-trust {
+    font-size: 9pt;
+    color: #444;
+  }
+
+  .analytics-print-only ul {
+    margin: 0 0 8pt;
+    padding-left: 16pt;
+  }
+
+  /* Prefer landscape for wide issue tables */
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}

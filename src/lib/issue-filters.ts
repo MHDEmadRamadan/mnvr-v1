@@ -68,16 +68,19 @@ export type ActiveFilterChip = {
 };
 
 function monthRange(reference = new Date()) {
-  const from = new Date(reference.getFullYear(), reference.getMonth(), 1);
-  const to = new Date(reference.getFullYear(), reference.getMonth() + 1, 0, 23, 59, 59, 999);
+  // UTC calendar month — same convention as Analytics MoM / trend buckets and custom range.
+  const y = reference.getUTCFullYear();
+  const m = reference.getUTCMonth();
+  const from = new Date(Date.UTC(y, m, 1, 0, 0, 0, 0));
+  const to = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999));
   return { from, to };
 }
 
 function isoToDateInput(iso: string) {
   const d = new Date(iso);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 }
 

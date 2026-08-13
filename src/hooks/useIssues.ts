@@ -81,9 +81,10 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     [queryParams.filters, queryParams.page, queryParams.pageSize, queryParams.sort, queryParams.scope],
   );
 
-  // Tracks whether to skip the next realtime-triggered refresh (because a
-  // local mutation already refreshed the list).
-  const skipNextRealtimeRef = useRef(false);
+  // Ignore stale in-flight list/KPI responses (filter changes, mutate, realtime).
+  const fetchGen = useRef(0);
+  // Skip realtime refetches shortly after a local mutation already refreshed.
+  const skipRealtimeUntilRef = useRef(0);
 
   const applyResult = useCallback(
     (pageResult: Awaited<ReturnType<typeof fetchIssues>>, kpiData: IssueKpis) => {
@@ -108,9 +109,9 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     setKpis(EMPTY_KPIS);
   }, []);
 
-  // Single fetch implementation used by both the effect and mutation callbacks.
   const doFetch = useCallback(
     async (showLoading: boolean) => {
+      const gen = ++fetchGen.current;
       if (showLoading) setLoading(true);
       setError(null);
       try {
@@ -119,11 +120,13 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
           fetchIssues(queryParams),
           includeKpis ? fetchIssueKpis(queryParams.filters) : EMPTY_KPIS,
         ]);
+        if (gen !== fetchGen.current) return;
         applyResult(pageResult, kpiData);
       } catch (e) {
+        if (gen !== fetchGen.current) return;
         applyError(e);
       } finally {
-        setLoading(false);
+        if (gen === fetchGen.current) setLoading(false);
       }
     },
     [queryParams, scope, applyResult, applyError],
@@ -134,32 +137,11 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     doFetchRef.current = doFetch;
   }, [doFetch]);
 
-  // Initial load + re-fetch on param changes (with cancellation).
   useEffect(() => {
-    let cancelled = false;
-    /* eslint-disable react-hooks/set-state-in-effect -- loading flag when query params change */
-    setLoading(true);
-    setError(null);
-
-    void (async () => {
-      try {
-        const includeKpis = scope === "active";
-        const [pageResult, kpiData] = await Promise.all([
-          fetchIssues(queryParams),
-          includeKpis ? fetchIssueKpis(queryParams.filters) : EMPTY_KPIS,
-        ]);
-        if (!cancelled) applyResult(pageResult, kpiData);
-      } catch (e) {
-        if (!cancelled) applyError(e);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- paramsKey serializes all deps
+    /* eslint-disable react-hooks/set-state-in-effect -- list fetch on query param change */
+    void doFetch(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- paramsKey serializes query identity
   }, [paramsKey]);
 
   const scopeRef = useRef(scope);
@@ -183,8 +165,7 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
         }
       }
 
-      if (skipNextRealtimeRef.current) {
-        skipNextRealtimeRef.current = false;
+      if (Date.now() < skipRealtimeUntilRef.current) {
         return;
       }
       void doFetchRef.current(false);
@@ -199,7 +180,7 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     ): Promise<T> => {
       const result = await fn();
       if (removedIds) onRemovedIdsRef.current?.(removedIds);
-      skipNextRealtimeRef.current = true;
+      skipRealtimeUntilRef.current = Date.now() + 1500;
       await doFetchRef.current(false);
       return result;
     },

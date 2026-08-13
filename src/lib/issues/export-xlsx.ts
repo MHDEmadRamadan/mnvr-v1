@@ -7,6 +7,7 @@
 import ExcelJS from "exceljs";
 import type { IssueExportTable } from "@/lib/issues/export-pipeline";
 import { buildJiraTicketUrl } from "@/lib/jira-ticket";
+import { parseSafeJordanReportUrl } from "@/lib/jordan-report-url";
 
 export type IssueExcelMeta = {
   generatedAt?: Date;
@@ -86,6 +87,7 @@ const COLUMN_GROUP_DEF: Record<string, { label: string; bg: string; fg: string }
   jordanReviewedBy: { label: "Jordan", bg: "0369A1", fg: "FFFFFF" },
   jordanReportedAt: { label: "Jordan", bg: "0369A1", fg: "FFFFFF" },
   jordanReportNote: { label: "Jordan", bg: "0369A1", fg: "FFFFFF" },
+  jordanReportUrl: { label: "Jordan", bg: "0369A1", fg: "FFFFFF" },
   createdByName: { label: "Maintenance", bg: "5A6370", fg: "FFFFFF" },
   editedByName: { label: "Maintenance", bg: "5A6370", fg: "FFFFFF" },
   editedAt: { label: "Maintenance", bg: "5A6370", fg: "FFFFFF" },
@@ -205,6 +207,11 @@ export function excelDisplayValue(
       typeof raw === "string" ? raw.trim() : raw == null ? "" : String(raw).trim();
     display = ticketText || "—";
     if (ticketText) hyperlink = buildJiraTicketUrl(ticketText);
+  }
+  if (colId === "jordanReportUrl") {
+    const urlText = typeof raw === "string" ? raw.trim() : raw == null ? "" : String(raw).trim();
+    display = urlText || "—";
+    hyperlink = parseSafeJordanReportUrl(urlText);
   }
   return { display, hyperlink };
 }

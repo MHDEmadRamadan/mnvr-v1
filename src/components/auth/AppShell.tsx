@@ -18,9 +18,13 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <div className="analytics-no-print">
+        <Sidebar />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
+        <div className="analytics-no-print">
+          <Header />
+        </div>
         <main className="min-w-0 flex-1 p-6">{children}</main>
       </div>
     </div>

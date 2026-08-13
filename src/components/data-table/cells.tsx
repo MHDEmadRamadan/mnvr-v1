@@ -221,6 +221,7 @@ export function JordanReportedBadge({
   return (
     <span
       className="inline-flex max-w-full truncate rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/20 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30"
+      title={title}
       aria-label={title?.replace(/\n/g, ", ")}
     >
       Jordan Reported
@@ -228,10 +229,13 @@ export function JordanReportedBadge({
   );
 }
 
-/** IMEI cell with compact Jordan indicator; row hover shows the shared Jordan tooltip. */
+/** IMEI cell with compact Jordan indicator; tooltip uses shared Jordan fields when reported. */
 export function ImeiWithJordanIndicator({
   imei,
   jordanReported,
+  jordanReviewedBy,
+  jordanReportedAt,
+  jordanReportNote,
 }: {
   imei: string | null | undefined;
   jordanReported?: boolean | null;
@@ -239,15 +243,21 @@ export function ImeiWithJordanIndicator({
   jordanReportedAt?: string | null;
   jordanReportNote?: string | null;
 }) {
+  const tip = formatJordanTooltip({
+    jordanReported,
+    jordanReviewedBy,
+    jordanReportedAt,
+    jordanReportNote,
+  });
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5">
+    <span className="inline-flex max-w-full items-center gap-1.5" title={tip}>
       <span className="truncate font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200">
         {sanitizeText(imei)}
       </span>
       {jordanReported ? (
         <span
           className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[10px] leading-none ring-1 ring-sky-500/30"
-          aria-label="Jordan reported"
+          aria-label={tip?.replace(/\n/g, ", ") ?? "Jordan reported"}
         >
           🇯🇴
         </span>

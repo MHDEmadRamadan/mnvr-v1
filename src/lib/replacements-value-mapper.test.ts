@@ -159,6 +159,8 @@ describe("issueToMaintenanceForm — edit load", () => {
       imeiChanged: true,
       simChanged: "SIM-99",
       deviceChanged: false,
+      pmmReplaced: false,
+      jordanReported: false,
     };
 
     const form = issueToMaintenanceForm(issue);
@@ -205,5 +207,64 @@ describe("issueToMaintenanceForm — edit load", () => {
     const form = issueToMaintenanceForm(issue);
     assert.equal(form.imeiChanged, null);
     assert.equal(form.simChanged, null);
+  });
+
+  it("maps jordan_report_url and does not drop other Jordan fields on edit", () => {
+    const url = "https://teams.microsoft.com/l/message/19:abc@thread.tacv2/1";
+    const issue: Issue = {
+      id: "00000000-0000-4000-8000-000000000001",
+      deviceId: "00000000-0000-4000-8000-000000000002",
+      issueType: "test",
+      motherboardIssue: "",
+      pmmIssue: "",
+      ssdIssue: "",
+      otherIssue: "",
+      description: "",
+      createdAt: new Date().toISOString(),
+      repeatCount: 1,
+      imeiChanged: null,
+      simChanged: null,
+      deviceChanged: false,
+      pmmReplaced: false,
+      jordanReported: true,
+      jordanReviewedBy: "Emad",
+      jordanReportedAt: "2026-08-13T12:00:00.000Z",
+      jordanReportNote: "Waiting",
+      jordanReportUrl: url,
+    };
+    const form = issueToMaintenanceForm(issue);
+    assert.equal(form.jordanReported, true);
+    assert.equal(form.jordanReviewedBy, "Emad");
+    assert.equal(form.jordanReportNote, "Waiting");
+    assert.equal(form.jordanReportUrl, url);
+
+    const payload = maintenanceFormToRpcPayload({ ...form, jordanReportUrl: "" });
+    assert.equal(payload.jordan_reported, true);
+    assert.equal(payload.jordan_reviewed_by, "Emad");
+    assert.equal(payload.jordan_report_note, "Waiting");
+    assert.equal(payload.jordan_report_url, "");
+  });
+
+  it("maps a missing Jordan URL as null without breaking historical rows", () => {
+    const issue = mapIssueFromRow({
+      id: "00000000-0000-4000-8000-000000000001",
+      device_id: "00000000-0000-4000-8000-000000000002",
+      issue_type: "test",
+      motherboard_issue: "",
+      pmm_issue: "",
+      ssd_issue: "",
+      other_issue: "",
+      description: "",
+      created_at: new Date().toISOString(),
+      jordan_reported: true,
+      jordan_reviewed_by: "Emad",
+      jordan_reported_at: "2026-08-13T12:00:00.000Z",
+      jordan_report_note: "Waiting",
+    });
+    assert.equal(issue.jordanReported, true);
+    assert.equal(issue.jordanReviewedBy, "Emad");
+    assert.equal(issue.jordanReportNote, "Waiting");
+    assert.equal(issue.jordanReportUrl, null);
+    assert.equal(issueToMaintenanceForm(issue).jordanReportUrl, "");
   });
 });

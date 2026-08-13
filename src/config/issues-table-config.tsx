@@ -5,6 +5,7 @@ import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-map
 import {
   BoolPill,
   CellWrap,
+  EmptyCell,
   formatCount,
   formatDisplayDate,
   ImeiWithJordanIndicator,
@@ -16,6 +17,7 @@ import {
   StatusPill,
 } from "@/components/data-table/cells";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
+import { JordanReportLink } from "@/components/issues/JordanReportLink";
 
 const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</CellWrap>;
 const flespi = (v: string | null | undefined) => {
@@ -341,6 +343,15 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         ),
       },
       {
+        id: "jordanReportUrl",
+        label: "Jordan Report",
+        className: "w-[120px]",
+        sortable: false,
+        render: (r) => (
+          <JordanReportLink value={r.jordanReportUrl} label="Open" empty={<EmptyCell />} />
+        ),
+      },
+      {
         id: "createdByName",
         label: "Created by",
         className: "min-w-[120px]",
@@ -388,6 +399,11 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
 ];
 
 export const ISSUES_TABLE_COLUMNS = ISSUES_TABLE_GROUPS.flatMap((g) => g.columns);
+
+/** Default column id order for Issues Manager and Analytics (single source of truth). */
+export function getDefaultIssueColumnOrder(): string[] {
+  return ISSUES_TABLE_COLUMNS.map((c) => c.id);
+}
 
 export const ISSUES_COLUMN_OPTIONS = ISSUES_TABLE_GROUPS.flatMap((g) =>
   g.columns.map((c) => ({

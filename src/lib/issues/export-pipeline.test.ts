@@ -63,6 +63,22 @@ describe("issues export pipeline", () => {
     assert.equal(formatExportDateTime("not-a-date"), "");
   });
 
+  it("exports the actual Jordan report URL, not Open", () => {
+    const url = "https://teams.microsoft.com/l/message/19:abc@thread.tacv2/1";
+    assert.equal(formatExportCell(sampleIssue({ jordanReportUrl: url }), "jordanReportUrl"), url);
+    assert.equal(formatExportCell(sampleIssue({ jordanReported: true }), "jordanReportUrl"), "");
+    assert.equal(formatExportCell(sampleIssue({ jordanReported: true }), "jordanReported"), "Yes");
+    const table = buildIssueExportTable(
+      [sampleIssue({ jordanReported: true, jordanReportUrl: url })],
+      [
+        { id: "jordanReported", label: "Jordan", render: () => null },
+        { id: "jordanReportUrl", label: "Jordan Report", render: () => null },
+      ],
+    );
+    assert.deepEqual(table.headers, ["Reported to Jordan", "Jordan Report URL"]);
+    assert.deepEqual(table.rows[0], ["Yes", url]);
+  });
+
   it("uses professional headers and omits internal columns", () => {
     const table = buildIssueExportTable([sampleIssue()], columns);
     assert.deepEqual(table.headers, [

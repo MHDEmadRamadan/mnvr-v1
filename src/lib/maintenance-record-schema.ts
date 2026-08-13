@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { MaintenanceRecordFormValues } from "@/types/maintenance-record";
 import { coerceDbBoolean } from "@/lib/coerce-db-boolean";
 import { normalizeJiraTicketId, isValidJiraTicketInput } from "@/lib/jira-ticket";
+import { isValidJordanReportUrlInput } from "@/lib/jordan-report-url";
 import { validateReplacementValueFields } from "@/lib/maintenance-form-patch";
 import {
   REPLACEMENT_MOTHERBOARD_OPTIONS,
@@ -70,6 +71,15 @@ export const maintenanceRecordFormSchema = z.object({
   jordanReported: strictBoolean,
   jordanReviewedBy: z.string(),
   jordanReportNote: z.string(),
+  jordanReportUrl: z.preprocess(
+    (value) => (value === null || value === undefined ? "" : String(value)),
+    z
+      .string()
+      .transform((s) => s.trim())
+      .refine((s) => isValidJordanReportUrlInput(s), {
+        message: "Enter a valid http(s) URL",
+      }),
+  ),
 });
 
 export type MaintenanceRecordFormParsed = z.infer<typeof maintenanceRecordFormSchema>;

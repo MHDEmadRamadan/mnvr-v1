@@ -59,6 +59,8 @@ export type MaintenanceRecordFormValues = {
   jordanReported: boolean;
   jordanReviewedBy: string;
   jordanReportNote: string;
+  /** Optional URL of the Teams/report message; empty string means no link. */
+  jordanReportUrl: string;
 };
 
 /** Relation IDs required for updating an existing maintenance record — UUID strings only. */
@@ -118,5 +120,6 @@ export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
     jordanReported: false,
     jordanReviewedBy: "",
     jordanReportNote: "",
+    jordanReportUrl: "",
   };
 }

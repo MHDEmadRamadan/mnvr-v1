@@ -27,7 +27,6 @@ import {
 import { GLOBAL_SEARCH_FIELDS } from "@/lib/issues-query";
 import {
   issueQueryFiltersToRpcPayload,
-  reportFiltersToIssueQueryFilters,
   sanitizeIssueFilterRpcPayload,
 } from "@/lib/issues/filter-rpc";
 import {
@@ -36,13 +35,11 @@ import {
   buildOrFilterGroupClauses,
   describeActiveFilterExpression,
 } from "@/lib/issues/filter-combine";
-import { defaultReportFilters } from "@/lib/reports/reports-filters";
-
 describe("issue filter catalog", () => {
   it("exposes primary filters without workflow status", () => {
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("globalSearch"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("date"));
-    assert.ok(!PRIMARY_ISSUE_FILTER_IDS.includes("status"));
+    assert.ok(!(PRIMARY_ISSUE_FILTER_IDS as readonly string[]).includes("status"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("vehicleNumber"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("deviceImei"));
     assert.ok(PRIMARY_ISSUE_FILTER_IDS.includes("issueType"));
@@ -150,7 +147,7 @@ describe("issue filter URL + query mapping", () => {
     assert.deepEqual(q.vehicleNumber, ["V-1", "V-2"]);
     assert.deepEqual(q.deviceImei, ["111", "222"]);
     assert.deepEqual(q.issueType, ["LV", "SSD Issue"]);
-    assert.equal(q.status, undefined);
+    assert.equal((q as { status?: unknown }).status, undefined);
   });
 
   it("counts active filter fields (not duplicate inline chips)", () => {
@@ -164,6 +161,16 @@ describe("issue filter URL + query mapping", () => {
     assert.equal(countActiveFilters(state), 4);
     assert.equal(getToolbarFilterChips(state).length, 1);
     assert.ok(getToolbarFilterChips(state).some((c) => c.fieldId === "date"));
+  });
+
+  it("default range picker dates use UTC calendar month bounds", () => {
+    const state = defaultFilterState();
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+    assert.equal(state.fromDate, `${y}-${m}-01`);
+    const last = new Date(Date.UTC(y, now.getUTCMonth() + 1, 0)).getUTCDate();
+    assert.equal(state.toDate, `${y}-${m}-${String(last).padStart(2, "0")}`);
   });
 
   it("describes inline multi fields as grouped summaries", () => {
@@ -207,16 +214,15 @@ describe("shared filter RPC payload", () => {
     assert.equal(payload.status, undefined);
   });
 
-  it("maps report filters into the shared issue filter shape", () => {
-    const mapped = reportFiltersToIssueQueryFilters({
-      ...defaultReportFilters(),
+  it("serializes boolean filters into the RPC payload", () => {
+    const payload = issueQueryFiltersToRpcPayload({
       issueType: "LV",
-      deviceChanged: "true",
-      sshStatus: "false",
+      deviceChanged: true,
+      sshStatus: false,
     });
-    assert.equal(mapped.issueType, "LV");
-    assert.equal(mapped.deviceChanged, true);
-    assert.equal(mapped.sshStatus, false);
+    assert.equal(payload.issueType, "LV");
+    assert.equal(payload.deviceChanged, true);
+    assert.equal(payload.sshStatus, false);
   });
 });
 
@@ -226,9 +232,9 @@ describe("global search coverage", () => {
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("vehicle.vehicle_number"));
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("hardware.pmm_type"));
     assert.ok(GLOBAL_SEARCH_FIELDS.includes("storage.ssd_type"));
-    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("description"));
-    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("device.description"));
-    assert.ok(!GLOBAL_SEARCH_FIELDS.includes("vehicle.description"));
+    assert.ok(!(GLOBAL_SEARCH_FIELDS as readonly string[]).includes("description"));
+    assert.ok(!(GLOBAL_SEARCH_FIELDS as readonly string[]).includes("device.description"));
+    assert.ok(!(GLOBAL_SEARCH_FIELDS as readonly string[]).includes("vehicle.description"));
   });
 });
 
@@ -385,9 +391,9 @@ describe("advanced filter catalog", () => {
     assert.ok(ids.includes("screenStatus"));
     assert.ok(ids.includes("dotmatrixStatus"));
     assert.ok(ids.includes("sshStatus"));
-    assert.ok(!ids.includes("status"));
+    assert.ok(!(ids as string[]).includes("status"));
     for (const key of DEPRECATED_FILTER_PARAM_KEYS) {
-      assert.ok(!ids.includes(key), `description filter ${key} should be removed`);
+      assert.ok(!(ids as string[]).includes(key), `description filter ${key} should be removed`);
     }
   });
 

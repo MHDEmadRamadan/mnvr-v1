@@ -7,10 +7,18 @@ import {
   sanitizeColumnOrder,
   sanitizeVisibleIds,
 } from "@/lib/issues/column-order";
+import {
+  ANALYTICS_COLUMN_PREFS_STORAGE_KEY,
+  ANALYTICS_COLUMNS_EVENT,
+  ISSUES_COLUMN_PREFS_STORAGE_KEY,
+  ISSUES_COLUMNS_EVENT,
+  ISSUES_LEGACY_VISIBILITY_KEY,
+} from "@/lib/issues/column-prefs-keys";
 
-const STORAGE_KEY = "mnvr-issues-column-prefs-v8";
-const LEGACY_VISIBILITY_KEY = "mnvr-issues-visible-columns-v7";
-const COLUMNS_EVENT = "mnvr-issues-columns-change";
+export {
+  ANALYTICS_COLUMN_PREFS_STORAGE_KEY,
+  ISSUES_COLUMN_PREFS_STORAGE_KEY,
+} from "@/lib/issues/column-prefs-keys";
 
 export type IssueColumnPrefs = {
   v: 8;
@@ -18,6 +26,15 @@ export type IssueColumnPrefs = {
   order: string[];
   /** Visible column ids (membership only). */
   visible: string[];
+};
+
+export type UseIssueColumnsOptions = {
+  /** localStorage key. Defaults to Issues Manager key. */
+  storageKey?: string;
+  /** Optional legacy visibility-only key (Issues v7). Pass null to skip. */
+  legacyVisibilityKey?: string | null;
+  /** Cross-tab / same-tab sync event name. */
+  eventName?: string;
 };
 
 function mergeLockedVisible(keys: string[], allIds: string[]): string[] {
@@ -32,10 +49,14 @@ function defaultPrefs(allIds: string[]): IssueColumnPrefs {
   };
 }
 
-function loadPrefs(allIds: string[]): IssueColumnPrefs {
+function loadPrefs(
+  allIds: string[],
+  storageKey: string,
+  legacyVisibilityKey: string | null,
+): IssueColumnPrefs {
   const defaults = defaultPrefs(allIds);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as unknown;
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
@@ -50,15 +71,16 @@ function loadPrefs(allIds: string[]): IssueColumnPrefs {
       }
     }
 
-    // Migrate v7 visibility-only array → keep default order, restore visibility.
-    const legacy = localStorage.getItem(LEGACY_VISIBILITY_KEY);
-    if (legacy) {
-      const parsed = JSON.parse(legacy) as unknown;
-      return {
-        v: 8,
-        order: defaults.order,
-        visible: sanitizeVisibleIds(parsed, allIds, LOCKED_COLUMN_KEYS),
-      };
+    if (legacyVisibilityKey) {
+      const legacy = localStorage.getItem(legacyVisibilityKey);
+      if (legacy) {
+        const parsed = JSON.parse(legacy) as unknown;
+        return {
+          v: 8,
+          order: defaults.order,
+          visible: sanitizeVisibleIds(parsed, allIds, LOCKED_COLUMN_KEYS),
+        };
+      }
     }
   } catch {
     // ignore corrupt / private mode
@@ -66,13 +88,13 @@ function loadPrefs(allIds: string[]): IssueColumnPrefs {
   return defaults;
 }
 
-function persistPrefs(prefs: IssueColumnPrefs) {
+function persistPrefs(prefs: IssueColumnPrefs, storageKey: string, eventName: string) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    localStorage.setItem(storageKey, JSON.stringify(prefs));
   } catch {
     // ignore quota / private mode
   }
-  window.dispatchEvent(new CustomEvent(COLUMNS_EVENT, { detail: { source: "local" } }));
+  window.dispatchEvent(new CustomEvent(eventName, { detail: { source: "local" } }));
 }
 
 function serializePrefs(prefs: IssueColumnPrefs): string {
@@ -101,29 +123,42 @@ function parseSerializedPrefs(serialized: string, allIds: string[]): IssueColumn
   return defaultPrefs(allIds);
 }
 
-function subscribe(onStoreChange: () => void) {
-  const handler = () => onStoreChange();
-  window.addEventListener(COLUMNS_EVENT, handler);
-  window.addEventListener("storage", handler);
-  return () => {
-    window.removeEventListener(COLUMNS_EVENT, handler);
-    window.removeEventListener("storage", handler);
-  };
-}
-
 /**
  * Column visibility + order with SSR-safe hydration.
  *
  * useSyncExternalStore: getServerSnapshot (defaults) during SSR/hydration,
  * then getSnapshot (localStorage) after hydration.
+ *
+ * Pass `options.storageKey` / `eventName` so Analytics can reuse this hook
+ * without sharing Issues Manager preferences.
  */
-export function useIssueColumns(allKeys: string[]) {
+export function useIssueColumns(allKeys: string[], options?: UseIssueColumnsOptions) {
+  const storageKey = options?.storageKey ?? ISSUES_COLUMN_PREFS_STORAGE_KEY;
+  const legacyVisibilityKey =
+    options?.legacyVisibilityKey === undefined
+      ? ISSUES_LEGACY_VISIBILITY_KEY
+      : options.legacyVisibilityKey;
+  const eventName = options?.eventName ?? ISSUES_COLUMNS_EVENT;
+
   const defaults = useMemo(() => defaultPrefs(allKeys), [allKeys]);
   const serverSnapshot = useMemo(() => serializePrefs(defaults), [defaults]);
 
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      const handler = () => onStoreChange();
+      window.addEventListener(eventName, handler);
+      window.addEventListener("storage", handler);
+      return () => {
+        window.removeEventListener(eventName, handler);
+        window.removeEventListener("storage", handler);
+      };
+    },
+    [eventName],
+  );
+
   const serialized = useSyncExternalStore(
     subscribe,
-    () => serializePrefs(loadPrefs(allKeys)),
+    () => serializePrefs(loadPrefs(allKeys, storageKey, legacyVisibilityKey)),
     () => serverSnapshot,
   );
 
@@ -139,9 +174,9 @@ export function useIssueColumns(allKeys: string[]) {
     (next: { order?: string[]; visible?: string[] }) => {
       const order = sanitizeColumnOrder(next.order ?? columnOrder, allKeys);
       const visible = mergeLockedVisible(next.visible ?? [...visibleKeys], allKeys);
-      persistPrefs({ v: 8, order, visible });
+      persistPrefs({ v: 8, order, visible }, storageKey, eventName);
     },
-    [allKeys, columnOrder, visibleKeys],
+    [allKeys, columnOrder, visibleKeys, storageKey, eventName],
   );
 
   const toggleColumn = useCallback(
@@ -198,4 +233,13 @@ export function useIssueColumns(allKeys: string[]) {
     hideAllColumns,
     isLocked,
   };
+}
+
+/** Analytics tables: same Issues column definitions, separate persisted prefs. */
+export function useAnalyticsIssueColumns(allKeys: string[]) {
+  return useIssueColumns(allKeys, {
+    storageKey: ANALYTICS_COLUMN_PREFS_STORAGE_KEY,
+    legacyVisibilityKey: null,
+    eventName: ANALYTICS_COLUMNS_EVENT,
+  });
 }

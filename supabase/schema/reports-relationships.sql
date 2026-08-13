@@ -1,5 +1,5 @@
--- Reports module: ensure the FK used by PostgREST embed syntax vehicle:vehicle_id exists.
--- Run in Supabase SQL editor if Reports fails with relationship / schema cache errors.
+-- Ensure the FK used by PostgREST embed syntax vehicle:vehicle_id exists.
+-- Run in Supabase SQL editor if Issues/Analytics embeds fail with relationship / schema cache errors.
 --
 -- Detects the relationship by TABLE + COLUMN (not by constraint name), so it matches the
 -- production constraint `fk_vehicle` as well as the repo's default `device_vehicle_id_fkey`.

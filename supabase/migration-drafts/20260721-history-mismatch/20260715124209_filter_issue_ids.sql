@@ -1,4 +1,4 @@
--- Unified server-side issue filtering (Issues list, export, KPIs, Reports).
+-- Unified server-side issue filtering (Issues list, export, KPIs).
 -- Avoids fragile PostgREST nested `.or()` / count-without-embeds mismatches.
 
 create or replace function public.escape_ilike_pattern(p text)

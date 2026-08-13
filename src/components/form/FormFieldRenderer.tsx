@@ -46,7 +46,7 @@ export function FormFieldRenderer({
           value={values[field.key] as string}
           onChange={set(field.key) as (v: string) => void}
           error={error}
-          hint={hintInfo?.message}
+          hint={hintInfo?.message ?? field.helperText}
           hintTone={hintInfo?.tone}
           required={field.required}
           autoComplete={field.autoComplete}
@@ -94,7 +94,7 @@ export function FormFieldRenderer({
           onChange={set(field.key) as (v: string) => void}
           allowCustom={field.allowCustom ?? true}
           error={error}
-          hint={hintInfo?.message}
+          hint={hintInfo?.message ?? field.helperText}
           hintTone={hintInfo?.tone}
           required={field.required}
           placeholder={field.placeholder}
