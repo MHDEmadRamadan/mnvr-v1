@@ -101,6 +101,11 @@ revoke execute on function public.cleanup_expired_recycle_bin_issues() from publ
 grant execute on function public.cleanup_expired_recycle_bin_issues() to service_role;
 
 -- report_metrics exists on the hosted project only (its drop migration is pending).
+-- Its original ACL is DERIVED, not observed: replaying 20260729130000_report_metrics_rpc.sql
+-- locally under the original default privileges gives
+--   {=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+-- Confirm with a read-only query on hosted before deploying Stage 1:
+--   select proacl from pg_proc where oid = 'public.report_metrics(jsonb, integer)'::regprocedure;
 do $$
 begin
   if to_regprocedure('public.report_metrics(jsonb, integer)') is not null then
