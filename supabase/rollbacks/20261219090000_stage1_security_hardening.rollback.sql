@@ -15,18 +15,20 @@ begin;
 drop trigger if exists profiles_guard_privileged_columns on public.profiles;
 drop function if exists public.tg_profiles_guard_privileged_columns();
 revoke update (full_name, updated_at) on table public.profiles from authenticated;
-grant select, insert, update, delete, truncate, references, trigger
+grant select, insert, update, delete, truncate, references, trigger, maintain
   on table public.profiles to anon, authenticated;
 
 -- S-2 / S-3 table privileges (previously full privileges for anon and authenticated)
-grant select, insert, update, delete, truncate, references, trigger
+grant select, insert, update, delete, truncate, references, trigger, maintain
   on table public.vehicles, public.device, public.device_vehicle_history,
            public.device_status, public.hardware, public.storage,
            public.replacements, public.issues
   to anon, authenticated;
 
 alter default privileges for role postgres in schema public
-  grant insert, update, delete, truncate, references, trigger on tables to anon;
+  grant insert, update, delete, truncate, references, trigger, maintain on tables to anon;
+alter default privileges for role postgres in schema public
+  grant insert, update, delete, truncate, references, trigger, maintain on tables to authenticated;
 alter default privileges for role postgres in schema public
   grant execute on functions to anon;
 

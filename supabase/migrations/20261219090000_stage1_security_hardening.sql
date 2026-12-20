@@ -28,7 +28,7 @@ begin;
 -- profiles, and policy profiles_update_own allowed updating any column of the
 -- caller's own row, including role → self-promotion to admin.
 
-revoke insert, update, delete, truncate, references, trigger
+revoke insert, update, delete, truncate, references, trigger, maintain
   on table public.profiles from anon, authenticated;
 
 -- Users may still edit their own display name (policy profiles_update_own
@@ -72,23 +72,27 @@ create trigger profiles_guard_privileged_columns
 -- -----------------------------------------------------------------------------
 -- S-2  anon: no write privileges on any public table
 -- -----------------------------------------------------------------------------
-revoke insert, update, delete, truncate, references, trigger
+revoke insert, update, delete, truncate, references, trigger, maintain
   on table public.vehicles, public.device, public.device_vehicle_history,
            public.device_status, public.hardware, public.storage,
            public.replacements, public.issues
   from anon;
 
 -- Future tables/functions created by the migration owner (postgres) in public
--- no longer grant write/execute to anon automatically. SELECT default kept.
+-- no longer grant write/MAINTAIN/execute to anon, nor write/MAINTAIN to
+-- authenticated, automatically. SELECT default kept for both; new tables get
+-- any further client privileges explicitly in their own migration.
 alter default privileges for role postgres in schema public
-  revoke insert, update, delete, truncate, references, trigger on tables from anon;
+  revoke insert, update, delete, truncate, references, trigger, maintain on tables from anon;
+alter default privileges for role postgres in schema public
+  revoke insert, update, delete, truncate, references, trigger, maintain on tables from authenticated;
 alter default privileges for role postgres in schema public
   revoke execute on functions from anon;
 
 -- -----------------------------------------------------------------------------
 -- S-3  authenticated: maintenance tables are written only through RPCs
 -- -----------------------------------------------------------------------------
-revoke insert, update, delete, truncate, references, trigger
+revoke insert, update, delete, truncate, references, trigger, maintain
   on table public.vehicles, public.device, public.device_vehicle_history,
            public.device_status, public.hardware, public.storage,
            public.replacements, public.issues
