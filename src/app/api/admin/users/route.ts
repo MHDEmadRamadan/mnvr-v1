@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdminServiceConfigured } from "@/lib/admin-api";
+import {
+  adminCreateUserProfile,
+  adminRpcErrorResponse,
+  assertActiveAdminInDatabase,
+} from "@/lib/admin-user-rpc";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
 import { validatePasswordStrength } from "@/lib/auth-validation";
 import { mapProfileRow, mapProfileToApi, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
@@ -40,7 +45,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!getBearerToken(request)) {
+  const token = getBearerToken(request);
+  if (!token) {
     return unauthorizedResponse("Invalid or missing access token.");
   }
 
@@ -74,6 +80,10 @@ export async function POST(request: Request) {
   }
 
   try {
+    // D-1: the database re-verifies the caller is an active admin before the
+    // service role is used to create the login.
+    await assertActiveAdminInDatabase(token);
+
     const supabase = getSupabaseAdminClient();
     const { data, error } = await supabase.auth.admin.createUser({
       email,
@@ -86,44 +96,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error?.message ?? "Failed to create user" }, { status: 400 });
     }
 
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: data.user.id,
-      email,
-      full_name: fullName,
+    // Name and role are set by the admin's own request, so the audit log
+    // records the real admin. Email is taken from auth.users by the database.
+    const profileRow = await adminCreateUserProfile(token, {
+      userId: data.user.id,
+      fullName,
       role,
-      updated_at: new Date().toISOString(),
     });
 
-    if (profileError) {
-      return NextResponse.json({ error: profileError.message }, { status: 500 });
-    }
-
-    const { data: profileRow, error: fetchError } = await supabase
-      .from("profiles")
-      .select(PROFILE_SELECT)
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    if (fetchError) {
-      return NextResponse.json({ error: fetchError.message }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      user: profileRow
-        ? mapProfileToApi(mapProfileRow(profileRow as ProfileRow))
-        : {
-            id: data.user.id,
-            email,
-            fullName,
-            role,
-            disabledAt: null,
-            permissionsVersion: 1,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-    });
+    return NextResponse.json({ user: mapProfileToApi(mapProfileRow(profileRow)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create user";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return adminRpcErrorResponse(error, "Failed to create user");
   }
 }

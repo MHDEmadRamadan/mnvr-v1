@@ -12,31 +12,11 @@ export async function invalidateAllUserSessions(userId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Bump permissions_version so clients detect stale cached roles. */
-export async function bumpUserPermissionsVersion(userId: string): Promise<void> {
-  const supabase = getSupabaseAdminClient();
-  const { data, error: readError } = await supabase
-    .from("profiles")
-    .select("permissions_version")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (readError) throw new Error(readError.message);
-  if (!data) throw new Error("User not found");
-
-  const current = Number(data.permissions_version ?? 1);
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      permissions_version: current + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", userId);
-
-  if (error) throw new Error(error.message);
-}
-
-/** Set a new password, bump permissions, and revoke all sessions globally. */
+/**
+ * Set a new password and revoke all sessions globally.
+ * D-1: call adminRecordPasswordReset (admin-verified, audited, bumps
+ * permissions_version) first; this function only performs the Auth-server steps.
+ */
 export async function resetUserPasswordAndInvalidateSessions(
   userId: string,
   password: string,
@@ -47,12 +27,5 @@ export async function resetUserPasswordAndInvalidateSessions(
   });
   if (passwordError) throw new Error(passwordError.message);
 
-  await bumpUserPermissionsVersion(userId);
-  await invalidateAllUserSessions(userId);
-}
-
-/** After role or disable changes — revoke every active session for the target user. */
-export async function invalidateSessionsAfterPermissionChange(userId: string): Promise<void> {
-  await bumpUserPermissionsVersion(userId);
   await invalidateAllUserSessions(userId);
 }

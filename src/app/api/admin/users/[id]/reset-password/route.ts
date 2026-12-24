@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminServiceConfigured } from "@/lib/admin-api";
+import { adminRecordPasswordReset, adminRpcErrorResponse } from "@/lib/admin-user-rpc";
 import { resetUserPasswordAndInvalidateSessions } from "@/lib/auth-admin";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
 import { validatePasswordStrength } from "@/lib/auth-validation";
@@ -10,7 +11,8 @@ import type { ResetUserPasswordInput } from "@/types/auth";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  if (!getBearerToken(request)) {
+  const token = getBearerToken(request);
+  if (!token) {
     return unauthorizedResponse("Invalid or missing access token.");
   }
 
@@ -41,21 +43,14 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    const supabase = getSupabaseAdminClient();
-    const { data: existing, error: lookupError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (lookupError) {
-      return NextResponse.json({ error: lookupError.message }, { status: 500 });
-    }
-    if (!existing) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
+    // D-1: the database re-verifies the caller is an active admin, checks the
+    // user exists and records the reset (permissions_version bump) as the admin,
+    // before the service role sets the new password and revokes sessions.
+    await adminRecordPasswordReset(token, id);
 
     await resetUserPasswordAndInvalidateSessions(id, password);
+
+    const supabase = getSupabaseAdminClient();
 
     const { data: refreshed, error: refreshError } = await supabase
       .from("profiles")
@@ -72,7 +67,6 @@ export async function POST(request: Request, context: RouteContext) {
       message: "Password reset. All active sessions for this user have been revoked.",
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to reset password";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return adminRpcErrorResponse(error, "Failed to reset password");
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminServiceConfigured } from "@/lib/admin-api";
-import { invalidateSessionsAfterPermissionChange } from "@/lib/auth-admin";
+import { adminRpcErrorResponse, adminUpdateUser } from "@/lib/admin-user-rpc";
+import { invalidateAllUserSessions } from "@/lib/auth-admin";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
 import { mapProfileRow, mapProfileToApi, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -9,7 +10,8 @@ import type { UpdateUserInput } from "@/types/auth";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
-  if (!getBearerToken(request)) {
+  const token = getBearerToken(request);
+  if (!token) {
     return unauthorizedResponse("Invalid or missing access token.");
   }
 
@@ -34,49 +36,22 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   try {
-    const supabase = getSupabaseAdminClient();
+    // D-1: the profile change runs as the signed-in admin through a database
+    // function that re-verifies they are an active admin. The
+    // profiles_bump_permissions_version trigger bumps permissions_version when
+    // role or disabled status changes, and the audit log records the admin.
+    const result = await adminUpdateUser(token, {
+      userId: id,
+      fullName: body.fullName,
+      role: body.role,
+      disabled: body.disabled,
+    });
 
-    const { data: before, error: beforeError } = await supabase
-      .from("profiles")
-      .select(PROFILE_SELECT)
-      .eq("id", id)
-      .maybeSingle();
-
-    if (beforeError) {
-      return NextResponse.json({ error: beforeError.message }, { status: 500 });
-    }
-    if (!before) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const beforeProfile = mapProfileRow(before as ProfileRow);
-    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-
-    if (body.fullName !== undefined) updates.full_name = body.fullName.trim();
-    if (body.role !== undefined) updates.role = body.role;
-
-    if (body.disabled !== undefined) {
-      updates.disabled_at = body.disabled ? new Date().toISOString() : null;
-    }
-
-    const roleChanged = body.role !== undefined && body.role !== beforeProfile.role;
-    const disabledChanged =
-      body.disabled !== undefined && Boolean(body.disabled) !== Boolean(beforeProfile.disabledAt);
+    const roleChanged = result.role_changed;
+    const disabledChanged = result.disabled_changed;
     const shouldInvalidateSessions = roleChanged || (disabledChanged && Boolean(body.disabled));
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .update(updates)
-      .eq("id", id)
-      .select(PROFILE_SELECT)
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-    if (!data) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
+    const supabase = getSupabaseAdminClient();
 
     if (body.disabled !== undefined) {
       const banDuration = body.disabled ? "876000h" : "none";
@@ -90,7 +65,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (shouldInvalidateSessions) {
       try {
-        await invalidateSessionsAfterPermissionChange(id);
+        await invalidateAllUserSessions(id);
       } catch (invalidateError) {
         const message =
           invalidateError instanceof Error ? invalidateError.message : "Failed to revoke sessions";
@@ -108,8 +83,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json({ error: refreshError.message }, { status: 500 });
     }
 
-    const finalRow = refreshed ?? data;
-    const finalProfile = mapProfileRow(finalRow as ProfileRow);
+    const finalRow = (refreshed as ProfileRow | null) ?? result.profile;
+    const finalProfile = mapProfileRow(finalRow);
 
     return NextResponse.json({
       user: mapProfileToApi(finalProfile),
@@ -119,7 +94,6 @@ export async function PATCH(request: Request, context: RouteContext) {
         : undefined,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update user";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return adminRpcErrorResponse(error, "Failed to update user");
   }
 }

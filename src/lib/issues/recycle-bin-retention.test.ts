@@ -140,7 +140,7 @@ describe("recycle bin retention permissions and query scope", () => {
 
   it("schedules database cleanup on deleted_at and does not expose it to authenticated roles", () => {
     const sql = readFileSync(
-      join(repoRoot, "supabase", "migrations", "20260813175020_recycle_bin_30_day_retention.sql"),
+      join(repoRoot, "supabase", "migrations", "20260813180710_recycle_bin_30_day_retention.sql"),
       "utf8",
     );
     assert.match(sql, /deleted_at is not null/);
