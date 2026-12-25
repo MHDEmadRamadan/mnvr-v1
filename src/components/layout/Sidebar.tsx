@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { isVisitsV2Enabled } from "@/lib/visits/visit-model";
 
 type NavItem = { href: string; label: string; adminOnly?: boolean };
 
 const BASE_NAV: NavItem[] = [
   { href: "/issues", label: "Issues" },
+  ...(isVisitsV2Enabled() ? [{ href: "/visits", label: "Visits (new)" }] : []),
   { href: "/issues/recycle-bin", label: "Recycle Bin", adminOnly: true },
   { href: "/analytics/command-center", label: "Analytics", adminOnly: true },
   { href: "/profile", label: "Profile" },
