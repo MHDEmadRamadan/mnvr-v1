@@ -158,6 +158,8 @@ insert into r select 'd2v1', public.create_visit($j${
   "actions": [{"action": "thermal_pad_added"}, {"action": "heat_sink_added"}],
   "jordan": {"report_note": "Synthetic: logs sent"}
 }$j$::jsonb, true);
+select public.add_jordan_report_update(pg_temp.vid('d2v1'), 'Synthetic: Jordan Team asked for the thermal logs');
+select public.add_jordan_report_update(pg_temp.vid('d2v1'), 'Synthetic: logs uploaded; Jordan Team reviewing');
 reset role;
 select pg_temp.age_visit(pg_temp.vid('d2v1'), interval '3 days');
 
