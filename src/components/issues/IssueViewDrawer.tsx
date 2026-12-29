@@ -1,6 +1,6 @@
 "use client";
 
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection, SharedReadings } from "@/types/issue";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import {
   EmptyCell,
   formatCount,
   formatDisplayDate,
+  NotRecorded,
   ReplacementPill,
   RepeatCountBadge,
   sanitizeText,
@@ -80,7 +81,7 @@ function StatusField({
   const t = sanitizeText(value);
   return (
     <Field label={label}>
-      {t === "—" ? <EmptyCell /> : <StatusPill value={t} variant={variant} />}
+      {t === "—" ? <NotRecorded /> : <StatusPill value={t} variant={variant} />}
     </Field>
   );
 }
@@ -97,12 +98,21 @@ function BoolField({
   return (
     <Field label={label}>
       {value === null || value === undefined ? (
-        <EmptyCell />
+        <NotRecorded />
       ) : (
         <BoolPill value={value} dangerWhenFalse={dangerWhenFalse} />
       )}
     </Field>
   );
+}
+
+function TextReading({ value }: { value: string | null | undefined }) {
+  return sanitizeText(value) === "—" ? <NotRecorded /> : <DisplayText value={value} />;
+}
+
+function CountReading({ value }: { value: number | null | undefined }) {
+  if (value === null || value === undefined) return <NotRecorded />;
+  return <span className="font-mono tabular-nums">{formatCount(value)}</span>;
 }
 
 function JordanReportedHeaderBadge({ issue }: { issue: Issue }) {
@@ -264,7 +274,22 @@ function IssueInformationSection({ issue }: { issue: Issue }) {
   );
 }
 
+function ReplacementField({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <Field label={label}>
+      {value === null || value === undefined ? <NotRecorded /> : <ReplacementPill value={value} />}
+    </Field>
+  );
+}
+
 function ReplacementChangeField({ label, value }: { label: string; value: unknown }) {
+  if (value === null || value === undefined) {
+    return (
+      <Field label={label}>
+        <NotRecorded />
+      </Field>
+    );
+  }
   if (!hasReplacementChange(value)) {
     return (
       <Field label={label}>
@@ -309,7 +334,7 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Vehicle</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Vehicle at this visit</p>
           <p className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             {sanitizeText(issue.vehicleNumber) === "—" ? (
               <EmptyCell />
@@ -364,9 +389,111 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
   );
 }
 
+/** The same fields serve a record's own readings and stored readings of an unknown visit. */
+function StatusFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <StatusField label="Flespi status" value={readings.flespiStatus} variant="flespi" />
+      <StatusField label="Screen status" value={readings.screenStatus} variant="screen" />
+      <StatusField label="Dot matrix status" value={readings.dotMatrixStatus} variant="dotmatrix" />
+      <BoolField label="SSH status" value={readings.sshStatus} />
+      <Field label="PMM software version">
+        <TextReading value={readings.pmmSoftware} />
+      </Field>
+    </>
+  );
+}
+
+function HardwareFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <Field label="Motherboard type">
+        <TextReading value={readings.motherboardType} />
+      </Field>
+      <Field label="PMM type">
+        <TextReading value={readings.pmmType} />
+      </Field>
+    </>
+  );
+}
+
+function StorageFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <Field label="SSD type">
+        <TextReading value={readings.ssdType} />
+      </Field>
+      <BoolField label="Disk health" value={readings.diskHealth} dangerWhenFalse />
+      <Field label="Power on hours">
+        <CountReading value={readings.powerOnHours} />
+      </Field>
+      <Field label="Power cycles">
+        <CountReading value={readings.powerCycles} />
+      </Field>
+      <Field label="Power off count">
+        <CountReading value={readings.powerOffCount} />
+      </Field>
+      <Field label="Lifetime">
+        <CountReading value={readings.lifetime} />
+      </Field>
+      <Field label="SSD summary" span={2}>
+        <TextReading value={readings.summarySsd} />
+      </Field>
+    </>
+  );
+}
+
+function ReplacementFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <BoolField label="Device changed" value={readings.deviceChanged} />
+      <ReplacementField label="SSD replacement" value={readings.ssd} />
+      <ReplacementField label="Motherboard replacement" value={readings.motherboard} />
+      <BoolField label="PMM replaced" value={readings.pmmReplaced} />
+      <ReplacementField label="SATA cable" value={readings.sataCable} />
+      <ReplacementChangeField label="IMEI changed" value={readings.imeiChanged} />
+      <ReplacementChangeField label="SIM changed" value={readings.simChanged} />
+    </>
+  );
+}
+
+function SharedReadingsBox({ issue }: { issue: Issue }) {
+  const unknown = issue.unknownSections ?? [];
+  const readings = issue.sharedReadings;
+  if (unknown.length === 0 || !readings) return null;
+  return (
+    <section
+      aria-label="Stored readings, visit unknown"
+      className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4"
+    >
+      <h3 className="text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300">
+        Stored readings, visit unknown
+      </h3>
+      <p className="mt-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+        This device has several older visits but only one stored set of these readings. We cannot tell which
+        visit they belong to.
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {unknown.includes("deviceStatus") ? (
+          <>
+            <Field label="Software version">
+              <TextReading value={readings.softwareVersion} />
+            </Field>
+            <StatusFields readings={readings} />
+          </>
+        ) : null}
+        {unknown.includes("hardware") ? <HardwareFields readings={readings} /> : null}
+        {unknown.includes("storage") ? <StorageFields readings={readings} /> : null}
+        {unknown.includes("replacements") ? <ReplacementFields readings={readings} /> : null}
+      </dl>
+    </section>
+  );
+}
+
 export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueViewDrawerProps) {
   if (!issue) return null;
 
+  const known = (section: ReadingSection) => !issue.unknownSections?.includes(section);
   const subtitle = [issue.vehicleNumber, issue.deviceImei].filter(Boolean).join(" · ") || undefined;
 
   return (
@@ -405,71 +532,42 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
 
         <IssueInformationSection issue={issue} />
 
+        <SharedReadingsBox issue={issue} />
+
         <Section title="Device Information">
           <Field label="Tickets">
             <DeviceTicketsDisplay value={issue.deviceTickets} />
           </Field>
-          <Field label="Software version">
-            <DisplayText value={issue.softwareVersion} />
-          </Field>
+          {known("deviceStatus") ? (
+            <Field label="Software version">
+              <TextReading value={issue.softwareVersion} />
+            </Field>
+          ) : null}
         </Section>
 
-        <Section title="Device Status">
-          <StatusField label="Flespi status" value={issue.flespiStatus} variant="flespi" />
-          <StatusField label="Screen status" value={issue.screenStatus} variant="screen" />
-          <StatusField label="Dot matrix status" value={issue.dotMatrixStatus} variant="dotmatrix" />
-          <BoolField label="SSH status" value={issue.sshStatus} />
-          <Field label="PMM software version">
-            <DisplayText value={issue.pmmSoftware} />
-          </Field>
-        </Section>
+        {known("deviceStatus") ? (
+          <Section title="Device Status">
+            <StatusFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Hardware Information">
-          <Field label="Motherboard type">
-            <DisplayText value={issue.motherboardType} />
-          </Field>
-          <Field label="PMM type">
-            <DisplayText value={issue.pmmType} />
-          </Field>
-        </Section>
+        {known("hardware") ? (
+          <Section title="Hardware Information">
+            <HardwareFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Storage Information">
-          <Field label="SSD type">
-            <DisplayText value={issue.ssdType} />
-          </Field>
-          <BoolField label="Disk health" value={issue.diskHealth} dangerWhenFalse />
-          <Field label="Power on hours">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerOnHours)}</span>
-          </Field>
-          <Field label="Power cycles">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerCycles)}</span>
-          </Field>
-          <Field label="Power off count">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerOffCount)}</span>
-          </Field>
-          <Field label="Lifetime">
-            <span className="font-mono tabular-nums">{formatCount(issue.lifetime)}</span>
-          </Field>
-          <Field label="SSD summary" span={2}>
-            <DisplayText value={issue.summarySsd} />
-          </Field>
-        </Section>
+        {known("storage") ? (
+          <Section title="Storage Information">
+            <StorageFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Replacement Information">
-          <BoolField label="Device changed" value={issue.deviceChanged} />
-          <Field label="SSD replacement">
-            <ReplacementPill value={issue.ssd} />
-          </Field>
-          <Field label="Motherboard replacement">
-            <ReplacementPill value={issue.motherboard} />
-          </Field>
-          <BoolField label="PMM replaced" value={issue.pmmReplaced} />
-          <Field label="SATA cable">
-            <ReplacementPill value={issue.sataCable} />
-          </Field>
-          <ReplacementChangeField label="IMEI changed" value={issue.imeiChanged} />
-          <ReplacementChangeField label="SIM changed" value={issue.simChanged} />
-        </Section>
+        {known("replacements") ? (
+          <Section title="Replacement Information">
+            <ReplacementFields readings={issue} />
+          </Section>
+        ) : null}
 
         <JordanTeamCard issue={issue} />
       </div>

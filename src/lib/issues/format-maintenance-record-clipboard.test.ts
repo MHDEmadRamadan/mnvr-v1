@@ -80,13 +80,18 @@ describe("formatMaintenanceRecordForClipboard", () => {
     }
   });
 
-  it("uses N/A for empty values and Yes/No for booleans", () => {
+  it("uses N/A for empty notes, Not recorded for missing readings and Yes/No for booleans", () => {
     const text = formatMaintenanceRecordForClipboard(sampleIssue());
     assert.match(text, /Device Description\s+: N\/A/);
     assert.match(text, /SSH Status\s+: Yes/);
     assert.match(text, /Disk Health\s+: No/);
     assert.match(text, /Device Changed\s+: Yes/);
-    assert.match(text, /SIM Changed\s+: N\/A/);
+    assert.match(text, /SIM Changed\s+: (N\/A|Not recorded)/);
+    const empty = formatMaintenanceRecordForClipboard(sampleIssue({ sshStatus: null, simChanged: "false" }));
+    assert.match(empty, /SSH Status\s+: Not recorded/);
+    assert.match(empty, /SIM Changed\s+: N\/A/);
+    const unknown = formatMaintenanceRecordForClipboard(sampleIssue({ unknownSections: ["storage"] }));
+    assert.match(unknown, /Disk Health\s+: Visit unknown/);
   });
 
   it("preserves description line breaks with aligned continuation", () => {

@@ -1,4 +1,4 @@
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection } from "@/types/issue";
 import { hasReplacementChange } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 
@@ -80,6 +80,31 @@ function formatSection(section: ClipboardSection): string {
     .map((f) => formatAlignedField(f.label, f.value, labelWidth))
     .join("\n");
   return `${title}\n${underline}\n${body}`;
+}
+
+const READING_SECTION_TITLES: Record<string, ReadingSection> = {
+  "Device Status": "deviceStatus",
+  Hardware: "hardware",
+  Storage: "storage",
+  Replacements: "replacements",
+};
+
+/** A missing reading says "Not recorded"; readings of an unknown visit say so. */
+function markMissingReadings(record: Issue, section: ClipboardSection): ClipboardSection {
+  const reading = READING_SECTION_TITLES[section.title];
+  if (!reading) return section;
+  const unknown = record.unknownSections?.includes(reading);
+  return {
+    ...section,
+    fields: section.fields.map((field) => {
+      if (unknown) return { ...field, value: "Visit unknown" };
+      const isNote = field.label.endsWith("Description");
+      const isNoChange =
+        (field.label === "IMEI Changed" && record.imeiChanged != null) ||
+        (field.label === "SIM Changed" && record.simChanged != null);
+      return field.value === "N/A" && !isNote && !isNoChange ? { ...field, value: "Not recorded" } : field;
+    }),
+  };
 }
 
 function buildClipboardSections(record: Issue): ClipboardSection[] {
@@ -191,7 +216,9 @@ export function formatMaintenanceRecordForClipboard(record: Issue): string {
     "========================================",
   ].join("\n");
 
-  const sections = buildClipboardSections(record).map(formatSection).join("\n\n");
+  const sections = buildClipboardSections(record)
+    .map((section) => markMissingReadings(record, section))
+    .map(formatSection).join("\n\n");
 
   return `${banner}\n\n${sections}\n`
     .replace(/\n{3,}/g, "\n\n")

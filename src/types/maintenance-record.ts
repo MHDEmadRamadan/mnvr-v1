@@ -25,7 +25,8 @@ export type MaintenanceRecordFormValues = {
   flespiStatus: string;
   screenStatus: string;
   dotmatrixStatus: string;
-  sshStatus: boolean;
+  /** null = not recorded */
+  sshStatus: boolean | null;
   /** PMM software version identifier (text). */
   pmmSoftware: string;
   deviceStatusDescription: string;
@@ -33,11 +34,12 @@ export type MaintenanceRecordFormValues = {
   pmmType: string;
   hardwareDescription: string;
   ssdType: string;
-  diskHealth: boolean;
-  powerOnHours: number;
-  powerCycles: number;
-  powerOff: number;
-  lifetime: number;
+  /** null = not recorded */
+  diskHealth: boolean | null;
+  powerOnHours: number | null;
+  powerCycles: number | null;
+  powerOff: number | null;
+  lifetime: number | null;
   summarySsd: string;
   storageDescription: string;
   ssd: ReplacementSsd;
@@ -74,9 +76,19 @@ export type MaintenanceRecordRelationIds = {
   replacementsId: string | null;
 };
 
-export type MaintenanceRecordCreateInput = MaintenanceRecordFormValues;
+/** Answers to the questions the database asks before it changes a vehicle. */
+export type VehicleConfirmations = {
+  confirmNewVehicle?: boolean;
+  /** Id of the vehicle the device was on when the user agreed to move it. */
+  confirmMoveFrom?: string;
+  confirmRecordOnly?: boolean;
+};
 
-export type MaintenanceRecordUpdateInput = MaintenanceRecordFormValues & MaintenanceRecordRelationIds;
+export type MaintenanceRecordCreateInput = MaintenanceRecordFormValues & VehicleConfirmations;
+
+export type MaintenanceRecordUpdateInput = MaintenanceRecordFormValues &
+  MaintenanceRecordRelationIds &
+  VehicleConfirmations;
 
 export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
   return {
@@ -89,18 +101,18 @@ export function emptyMaintenanceRecordForm(): MaintenanceRecordFormValues {
     flespiStatus: "",
     screenStatus: "",
     dotmatrixStatus: "",
-    sshStatus: false,
+    sshStatus: null,
     pmmSoftware: "",
     deviceStatusDescription: "",
     motherboardType: "",
     pmmType: "",
     hardwareDescription: "",
     ssdType: "",
-    diskHealth: false,
-    powerOnHours: 0,
-    powerCycles: 0,
-    powerOff: 0,
-    lifetime: 0,
+    diskHealth: null,
+    powerOnHours: null,
+    powerCycles: null,
+    powerOff: null,
+    lifetime: null,
     summarySsd: "",
     storageDescription: "",
     ssd: DEFAULT_REPLACEMENT_SSD,

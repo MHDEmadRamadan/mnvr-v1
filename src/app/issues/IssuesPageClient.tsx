@@ -17,6 +17,8 @@ import { ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-tab
 import { exportIssues, copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import type { IssueExportFormat, IssueExportScope } from "@/lib/issues/export-pipeline";
 import { resolveVisibleOrderedColumns } from "@/lib/issues/column-order";
+import { editRefusal } from "@/lib/issues/edit-permission";
+import { VehicleConfirmationError } from "@/lib/maintenance-record-rpc";
 import { fetchIssuesForExport, fetchIssuesForSelectedExport } from "@/lib/issues-api";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
 import { dashboardBtnPrimary, dashboardPanel } from "@/components/issues/dashboard-ui";
@@ -136,10 +138,18 @@ export default function IssuesPageClient() {
     setModalMode("create");
   }, []);
 
-  const openEdit = useCallback((issue: Issue) => {
-    setEditingIssue(issue);
-    setModalMode("edit");
-  }, []);
+  const openEdit = useCallback(
+    (issue: Issue) => {
+      const refusal = editRefusal(issue, { isAdmin, userId: profile?.id });
+      if (refusal) {
+        pushToast("error", refusal);
+        return;
+      }
+      setEditingIssue(issue);
+      setModalMode("edit");
+    },
+    [isAdmin, profile?.id, pushToast],
+  );
 
   const closeModal = useCallback(() => {
     setModalMode("closed");
@@ -240,6 +250,7 @@ export default function IssuesPageClient() {
         }
         closeModal();
       } catch (e) {
+        if (e instanceof VehicleConfirmationError) throw e;
         pushToast("error", e instanceof Error ? e.message : "Save failed");
       }
     },

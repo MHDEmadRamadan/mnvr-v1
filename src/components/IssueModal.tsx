@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Issue, IssueCreateInput, IssueUpdateInput } from "@/types/issue";
-import { emptyMaintenanceRecordForm, type MaintenanceRecordFormValues } from "@/types/maintenance-record";
+import {
+  emptyMaintenanceRecordForm,
+  type MaintenanceRecordFormValues,
+  type VehicleConfirmations,
+} from "@/types/maintenance-record";
 import { MAINTENANCE_FORM_FIELD_ORDER } from "@/config/maintenance-form-config";
 import { issueToMaintenanceForm, issueToMaintenanceUpdate } from "@/lib/issues-mapper";
 import {
@@ -12,6 +16,9 @@ import {
 import { applyMaintenanceFormPatch } from "@/lib/maintenance-form-patch";
 import { getFirstErrorKey, reconcileFieldErrors } from "@/lib/form-validation";
 import { deviceExistenceHint, vehicleExistenceHint, type EntityExistenceHint } from "@/lib/form-entity-hints";
+import { VehicleConfirmationError, type VehicleConfirmationRequest } from "@/lib/maintenance-record-rpc";
+import { VehicleConfirmPanel } from "@/components/issues/VehicleConfirmPanel";
+import { StoredReadingsNote } from "@/components/issues/StoredReadingsNote";
 import { useFieldSuggestions } from "@/hooks/useFieldSuggestions";
 import { MaintenanceRecordForm } from "@/components/issues/MaintenanceRecordForm";
 import { dashboardBtnPrimary, dashboardBtnSecondary, dashboardPanel } from "@/components/issues/dashboard-ui";
@@ -39,6 +46,8 @@ export function IssueModal({
   const [fieldHints, setFieldHints] = useState<
     Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>
   >({});
+  const [confirmRequests, setConfirmRequests] = useState<VehicleConfirmationRequest[]>([]);
+  const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const {
     getComboboxOptions,
     loading: suggestionsLoading,
@@ -56,6 +65,8 @@ export function IssueModal({
     setSubmitAttempted(false);
     setSaveSuccess(false);
     setFieldHints({});
+    setConfirmRequests([]);
+    setConfirmed({});
   }, [open, isEdit, issue]);
 
   useEffect(() => {
@@ -99,6 +110,11 @@ export function IssueModal({
   ]);
 
   const handleChange = useCallback((patch: Partial<MaintenanceRecordFormValues>) => {
+    if ("vehicleNumber" in patch || "imei" in patch) {
+      // An answer only holds for the vehicle and device it was given for.
+      setConfirmRequests([]);
+      setConfirmed({});
+    }
     setValues((prev) => {
       const next = applyMaintenanceFormPatch(prev, patch);
       if (submitAttempted) {
@@ -116,6 +132,7 @@ export function IssueModal({
 
   if (!open) return null;
 
+  const needsAnswer = confirmRequests.some((request) => !confirmed[request.kind]);
   const heading = isEdit ? "Edit Maintenance Record" : "Add Maintenance Record";
   const contextLabel = isEdit
     ? [issue.issueType, issue.deviceImei, issue.vehicleNumber].filter(Boolean).join(" · ") ||
@@ -131,6 +148,14 @@ export function IssueModal({
       return;
     }
 
+    const answers: VehicleConfirmations = {};
+    for (const request of confirmRequests) {
+      if (!confirmed[request.kind]) continue;
+      if (request.kind === "new_vehicle") answers.confirmNewVehicle = true;
+      if (request.kind === "move_device") answers.confirmMoveFrom = request.from_vehicle_id;
+      if (request.kind === "record_only") answers.confirmRecordOnly = true;
+    }
+
     setSubmitting(true);
     setErrors({});
     setFocusErrorKey(null);
@@ -139,8 +164,9 @@ export function IssueModal({
       if (isEdit && issue) {
         try {
           const payload = issueToMaintenanceUpdate(issue, validated.data);
-          await onSave(payload, issue.id);
+          await onSave({ ...payload, ...answers }, issue.id);
         } catch (e) {
+          if (e instanceof VehicleConfirmationError) throw e;
           const message =
             e instanceof Error ? e.message : "Invalid record identifiers — close and reopen this issue.";
           setErrors({ vehicleNumber: message });
@@ -148,10 +174,14 @@ export function IssueModal({
           return;
         }
       } else {
-        await onSave(validated.data);
+        await onSave({ ...validated.data, ...answers });
       }
       await refresh();
       setSaveSuccess(true);
+    } catch (e) {
+      if (!(e instanceof VehicleConfirmationError)) throw e;
+      setConfirmRequests(e.requests);
+      setConfirmed({});
     } finally {
       setSubmitting(false);
     }
@@ -177,6 +207,7 @@ export function IssueModal({
           </div>
 
           <div className="max-h-[min(70vh,720px)] overflow-y-auto p-5">
+            {issue ? <StoredReadingsNote issue={issue} /> : null}
             <MaintenanceRecordForm
               values={values}
               errors={errors}
@@ -190,6 +221,14 @@ export function IssueModal({
             />
           </div>
 
+          {confirmRequests.length > 0 ? (
+            <VehicleConfirmPanel
+              requests={confirmRequests}
+              confirmed={confirmed}
+              onConfirm={(kind, value) => setConfirmed((prev) => ({ ...prev, [kind]: value }))}
+            />
+          ) : null}
+
           <div className="flex items-center justify-between gap-3 border-t border-zinc-200/80 px-5 py-4 dark:border-zinc-800">
             {saveSuccess ? (
               <span className="text-sm text-emerald-600 dark:text-emerald-400" role="status">
@@ -202,7 +241,7 @@ export function IssueModal({
               <button type="button" onClick={onClose} className={dashboardBtnSecondary} disabled={submitting}>
                 Cancel
               </button>
-              <button type="button" onClick={() => void submit()} disabled={submitting} className={dashboardBtnPrimary}>
+              <button type="button" onClick={() => void submit()} disabled={submitting || needsAnswer} className={dashboardBtnPrimary}>
                 {submitting ? "Saving…" : isEdit ? "Save changes" : "Create record"}
               </button>
             </div>

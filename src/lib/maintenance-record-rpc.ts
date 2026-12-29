@@ -35,10 +35,14 @@ const REQUIRED_UPDATE_UUID_KEYS = ["issue_id", "vehicle_id", "device_id"] as con
 const BOOLEAN_RPC_KEYS = new Set([
   "device_changed",
   "pmm_replaced",
-  "ssh_status",
-  "disk_health",
   "jordan_reported",
+  "records_missing_readings",
+  "confirm_new_vehicle",
+  "confirm_record_only",
 ]);
+
+/** Yes / No readings that may be missing: empty stays null, never false. */
+const NULLABLE_BOOLEAN_RPC_KEYS = new Set(["ssh_status", "disk_health"]);
 
 /** replacements.imei_changed / sim_changed — value fields ("false" or IMEI/SIM string) */
 const REPLACEMENT_VALUE_RPC_KEYS = new Set(["imei_changed", "sim_changed"]);
@@ -73,6 +77,36 @@ export class RpcPayloadValidationError extends Error {
     this.name = "RpcPayloadValidationError";
     this.fieldPath = fieldPath;
   }
+}
+
+export type VehicleConfirmationRequest =
+  | { kind: "new_vehicle"; vehicle: string }
+  | { kind: "move_device"; vehicle: string; from_vehicle: string | null; from_vehicle_id: string }
+  | { kind: "record_only"; vehicle: string; from_vehicle: string | null };
+
+/** The database needs the user's agreement before it changes a vehicle. Nothing was saved. */
+export class VehicleConfirmationError extends Error {
+  readonly requests: VehicleConfirmationRequest[];
+
+  constructor(message: string, requests: VehicleConfirmationRequest[]) {
+    super(message);
+    this.name = "VehicleConfirmationError";
+    this.requests = requests;
+  }
+}
+
+/** Turn a database error into the message shown to the user (codes such as "FORBIDDEN:" are removed). */
+export function toMaintenanceRpcError(error: { message: string; details?: string | null }): Error {
+  const [, code, text] = /^([A-Z_]+):\s*([\s\S]*)$/.exec(error.message) ?? [];
+  if (code === "CONFIRM" && error.details) {
+    try {
+      const requests = JSON.parse(error.details) as VehicleConfirmationRequest[];
+      if (Array.isArray(requests) && requests.length > 0) return new VehicleConfirmationError(text, requests);
+    } catch {
+      /* fall through to the plain message */
+    }
+  }
+  return new Error(text || error.message);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -241,6 +275,8 @@ export function deepSanitizeMaintenanceRpcPayload(
     out[key] = coercePrimitive(value, path);
     if (BOOLEAN_RPC_KEYS.has(key)) {
       out[key] = coerceDbBoolean(out[key]);
+    } else if (NULLABLE_BOOLEAN_RPC_KEYS.has(key)) {
+      out[key] = out[key] === null || out[key] === "" ? null : coerceDbBoolean(out[key]);
     }
   }
 
@@ -381,7 +417,7 @@ export async function safeMaintenanceRpcCall(
       message: error.message,
       payload,
     });
-    throw new Error(error.message);
+    throw toMaintenanceRpcError(error);
   }
 
   if (data === null || data === undefined) {

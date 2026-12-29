@@ -6,6 +6,7 @@
 
 const DEVICE_STATUS_FIELDS = `
   id,
+  issue_id,
   software_version,
   flespi_status,
   screen_status,
@@ -18,6 +19,7 @@ const DEVICE_STATUS_FIELDS = `
 
 const HARDWARE_FIELDS = `
   id,
+  issue_id,
   motherboard_type,
   pmm_type,
   description,
@@ -26,6 +28,7 @@ const HARDWARE_FIELDS = `
 
 const STORAGE_FIELDS = `
   id,
+  issue_id,
   ssd_type,
   disk_health,
   power_on_hours,
@@ -39,6 +42,7 @@ const STORAGE_FIELDS = `
 
 const REPLACEMENTS_FIELDS = `
   id,
+  issue_id,
   ssd,
   motherboard,
   sata_cable,
@@ -50,12 +54,33 @@ const REPLACEMENTS_FIELDS = `
   created_at
 `;
 
-/** Static enriched select for list / export / CRUD returns (joins are left). */
+/**
+ * Static enriched select for list / export / CRUD returns (joins are left).
+ * Top-level readings and vehicle belong to the record itself. The readings under `device`
+ * are only used to find old rows without a record ("Visit unknown").
+ */
 export const ISSUES_ENRICHED_SELECT = `
   *,
   created_by_profile:created_by ( full_name, email ),
   resolved_by_profile:resolved_by ( full_name, email ),
   deleted_by_profile:deleted_by ( full_name, email ),
+  record_vehicle:vehicle_id (
+    id,
+    vehicle_number,
+    description
+  ),
+  device_status (
+    ${DEVICE_STATUS_FIELDS}
+  ),
+  hardware (
+    ${HARDWARE_FIELDS}
+  ),
+  storage (
+    ${STORAGE_FIELDS}
+  ),
+  replacements (
+    ${REPLACEMENTS_FIELDS}
+  ),
   device:device_id (
     id,
     imei,

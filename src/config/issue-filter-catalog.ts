@@ -74,6 +74,8 @@ export type IssueFilterFieldDef = {
   advanced?: boolean;
   suggestionField?: FormSuggestionFieldName;
   enumOptions?: readonly string[];
+  /** Boolean readings that can also be missing. */
+  allowNotRecorded?: boolean;
   stateKeys: readonly string[];
 };
 
@@ -238,6 +240,7 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     category: "deviceStatus",
     control: "boolean",
     advanced: true,
+    allowNotRecorded: true,
     stateKeys: ["sshStatus"],
   },
 
@@ -277,6 +280,7 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     category: "storage",
     control: "boolean",
     advanced: true,
+    allowNotRecorded: true,
     stateKeys: ["diskHealth"],
   },
   {

@@ -1,4 +1,4 @@
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection, SharedReadings } from "@/types/issue";
 import type {
   MaintenanceRecordCreateInput,
   MaintenanceRecordFormValues,
@@ -63,6 +63,7 @@ type VehicleJoin = {
 
 type DeviceStatusRow = {
   id: string;
+  issue_id?: string | null;
   software_version: string | null;
   flespi_status: string | null;
   screen_status: string | null;
@@ -75,6 +76,7 @@ type DeviceStatusRow = {
 
 type HardwareRow = {
   id: string;
+  issue_id?: string | null;
   motherboard_type: string | null;
   pmm_type: string | null;
   description: string | null;
@@ -83,6 +85,7 @@ type HardwareRow = {
 
 type StorageRow = {
   id: string;
+  issue_id?: string | null;
   ssd_type: string | null;
   disk_health: boolean | null;
   power_on_hours: number | null;
@@ -96,6 +99,7 @@ type StorageRow = {
 
 type ReplacementsRow = {
   id: string;
+  issue_id?: string | null;
   ssd: ReplacementSsd | null;
   motherboard: ReplacementMotherboard | null;
   sata_cable: ReplacementSataCable | null;
@@ -149,6 +153,13 @@ type DeviceJoin = {
 
 export type IssueRowWithRelations = IssueRow & {
   device?: DeviceJoin;
+  /** Vehicle stored on the record itself. */
+  record_vehicle?: VehicleJoin | VehicleJoin[];
+  /** Readings saved with this record. */
+  device_status?: DeviceStatusRow | DeviceStatusRow[] | null;
+  hardware?: HardwareRow | HardwareRow[] | null;
+  storage?: StorageRow | StorageRow[] | null;
+  replacements?: ReplacementsRow | ReplacementsRow[] | null;
 };
 
 type WithCreatedAt = { created_at: string };
@@ -160,6 +171,14 @@ function pickLatest<T extends WithCreatedAt>(rows: T | T[] | null | undefined): 
   return list.reduce((latest, row) =>
     new Date(row.created_at).getTime() > new Date(latest.created_at).getTime() ? row : latest,
   );
+}
+
+/** Newest device-level row that belongs to no record. */
+function pickShared<T extends WithCreatedAt & { issue_id?: string | null }>(
+  rows: T | T[] | null | undefined,
+): T | null {
+  if (!rows) return null;
+  return pickLatest((Array.isArray(rows) ? rows : [rows]).filter((row) => !row.issue_id));
 }
 
 function pickOne<T>(value: T | T[] | null | undefined): T | null {
@@ -197,13 +216,80 @@ function joinRowId(value: unknown): string | null {
   }
 }
 
+function mapStatusReadings(status: DeviceStatusRow | null) {
+  return {
+    softwareVersion: nullableStr(status?.software_version ?? null),
+    flespiStatus: nullableStr(status?.flespi_status ?? null),
+    screenStatus: nullableStr(status?.screen_status ?? null),
+    dotMatrixStatus: nullableStr(status?.dotmatrix_status ?? null),
+    sshStatus: status?.ssh_status ?? null,
+    pmmSoftware: nullableStr(status?.pmm_software ?? null),
+  };
+}
+
+function mapHardwareReadings(hardware: HardwareRow | null) {
+  return {
+    motherboardType: nullableStr(hardware?.motherboard_type ?? null),
+    pmmType: nullableStr(hardware?.pmm_type ?? null),
+  };
+}
+
+function mapStorageReadings(storage: StorageRow | null) {
+  return {
+    ssdType: nullableStr(storage?.ssd_type ?? null),
+    diskHealth: storage?.disk_health ?? null,
+    powerOnHours: storage?.power_on_hours ?? null,
+    powerCycles: storage?.power_cycles ?? null,
+    powerOffCount: storage?.power_off ?? null,
+    lifetime: storage?.lifetime ?? null,
+    summarySsd: nullableStr(storage?.summary_ssd ?? null),
+  };
+}
+
+function mapReplacementReadings(replacements: ReplacementsRow | null) {
+  return {
+    ssd: mapReplacementSsd(replacements),
+    motherboard: mapReplacementMotherboard(replacements),
+    sataCable: mapReplacementSataCable(replacements),
+    imeiChanged: replacements?.imei_changed ?? null,
+    simChanged: replacements?.sim_changed ?? null,
+    deviceChanged: replacements ? coerceDbBoolean(replacements.device_changed) : null,
+    pmmReplaced: replacements ? coerceDbBoolean(replacements.pmm_replaced) : null,
+  };
+}
+
+/** Sections without an own row while the device still has old rows that belong to no record. */
+function readUnattributed(row: IssueRowWithRelations): {
+  unknownSections: ReadingSection[];
+  sharedReadings: SharedReadings | null;
+} {
+  const unknownSections: ReadingSection[] = [];
+  let sharedReadings: SharedReadings | null = null;
+  const add = (section: ReadingSection, readings: SharedReadings) => {
+    unknownSections.push(section);
+    sharedReadings = { ...sharedReadings, ...readings };
+  };
+
+  const status = pickShared(row.device?.device_status);
+  if (!pickOne(row.device_status) && status) add("deviceStatus", mapStatusReadings(status));
+  const hardware = pickShared(row.device?.hardware);
+  if (!pickOne(row.hardware) && hardware) add("hardware", mapHardwareReadings(hardware));
+  const storage = pickShared(row.device?.storage);
+  if (!pickOne(row.storage) && storage) add("storage", mapStorageReadings(storage));
+  const replacements = pickShared(row.device?.replacements);
+  if (!pickOne(row.replacements) && replacements) add("replacements", mapReplacementReadings(replacements));
+
+  return { unknownSections, sharedReadings };
+}
+
 export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
   const device = row.device;
-  const vehicle = pickOne(device?.vehicle ?? null);
-  const status = pickLatest(device?.device_status ?? null);
-  const hardware = pickLatest(device?.hardware ?? null);
-  const storage = pickLatest(device?.storage ?? null);
-  const replacements = pickLatest(device?.replacements ?? null);
+  const vehicle = pickOne(row.record_vehicle ?? null) ?? pickOne(device?.vehicle ?? null);
+  const status = pickOne(row.device_status);
+  const hardware = pickOne(row.hardware);
+  const storage = pickOne(row.storage);
+  const replacements = pickOne(row.replacements);
+  const { unknownSections, sharedReadings } = readUnattributed(row);
   const creator = pickOne(row.created_by_profile ?? null);
   const editor = pickOne(row.resolved_by_profile ?? null);
   const deleter = pickOne(row.deleted_by_profile ?? null);
@@ -243,35 +329,19 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
       return normalized || raw;
     })(),
     deviceStatusId: joinRowId(status?.id),
-    softwareVersion: nullableStr(status?.software_version ?? null),
-    flespiStatus: nullableStr(status?.flespi_status ?? null),
-    screenStatus: nullableStr(status?.screen_status ?? null),
-    dotMatrixStatus: nullableStr(status?.dotmatrix_status ?? null),
-    sshStatus: status ? coerceDbBoolean(status.ssh_status) : null,
-    pmmSoftware: nullableStr(status?.pmm_software ?? null),
+    ...mapStatusReadings(status),
     deviceStatusDescription: nullableStr(status?.description ?? null),
     hardwareId: joinRowId(hardware?.id),
-    motherboardType: nullableStr(hardware?.motherboard_type ?? null),
-    pmmType: nullableStr(hardware?.pmm_type ?? null),
+    ...mapHardwareReadings(hardware),
     hardwareDescription: nullableStr(hardware?.description ?? null),
     storageId: joinRowId(storage?.id),
-    ssdType: nullableStr(storage?.ssd_type ?? null),
-    diskHealth: storage ? coerceDbBoolean(storage.disk_health) : null,
-    powerOnHours: storage?.power_on_hours ?? null,
-    powerCycles: storage?.power_cycles ?? null,
-    powerOffCount: storage?.power_off ?? null,
-    lifetime: storage?.lifetime ?? null,
-    summarySsd: nullableStr(storage?.summary_ssd ?? null),
+    ...mapStorageReadings(storage),
     storageDescription: nullableStr(storage?.description ?? null),
     replacementsId: joinRowId(replacements?.id),
-    ssd: mapReplacementSsd(replacements),
-    motherboard: mapReplacementMotherboard(replacements),
-    sataCable: mapReplacementSataCable(replacements),
-    imeiChanged: replacements?.imei_changed ?? null,
-    simChanged: replacements?.sim_changed ?? null,
-    deviceChanged: coerceDbBoolean(replacements?.device_changed),
-    pmmReplaced: coerceDbBoolean(replacements?.pmm_replaced),
+    ...mapReplacementReadings(replacements),
     replacementsDescription: nullableStr(replacements?.description ?? null),
+    unknownSections,
+    sharedReadings,
     jordanReported: coerceDbBoolean(row.jordan_reported),
     jordanReviewedBy: nullableStr(row.jordan_reviewed_by ?? null),
     jordanReportedAt: row.jordan_reported_at ?? null,
@@ -291,18 +361,18 @@ export function issueToMaintenanceForm(issue: Issue): MaintenanceRecordFormValue
     flespiStatus: issue.flespiStatus ?? "",
     screenStatus: issue.screenStatus ?? "",
     dotmatrixStatus: issue.dotMatrixStatus ?? "",
-    sshStatus: issue.sshStatus ?? false,
+    sshStatus: issue.sshStatus ?? null,
     pmmSoftware: issue.pmmSoftware ?? "",
     deviceStatusDescription: issue.deviceStatusDescription ?? "",
     motherboardType: issue.motherboardType ?? "",
     pmmType: issue.pmmType ?? "",
     hardwareDescription: issue.hardwareDescription ?? "",
     ssdType: issue.ssdType ?? "",
-    diskHealth: issue.diskHealth ?? false,
-    powerOnHours: issue.powerOnHours ?? 0,
-    powerCycles: issue.powerCycles ?? 0,
-    powerOff: issue.powerOffCount ?? 0,
-    lifetime: issue.lifetime ?? 0,
+    diskHealth: issue.diskHealth ?? null,
+    powerOnHours: issue.powerOnHours ?? null,
+    powerCycles: issue.powerCycles ?? null,
+    powerOff: issue.powerOffCount ?? null,
+    lifetime: issue.lifetime ?? null,
     summarySsd: issue.summarySsd ?? "",
     storageDescription: issue.storageDescription ?? "",
     ssd: issue.ssd ?? DEFAULT_REPLACEMENT_SSD,
@@ -388,6 +458,11 @@ export function maintenanceFormToRpcPayload(input: MaintenanceRecordCreateInput)
     jordan_reviewed_by: input.jordanReported ? input.jordanReviewedBy.trim() : "",
     jordan_report_note: input.jordanReported ? input.jordanReportNote.trim() : "",
     jordan_report_url: input.jordanReported ? normalizeJordanReportUrl(input.jordanReportUrl) : "",
+    // Tells the database that an empty reading means "Not recorded" (older app versions send No / 0).
+    records_missing_readings: true,
+    confirm_new_vehicle: input.confirmNewVehicle === true,
+    confirm_move_from: input.confirmMoveFrom ?? "",
+    confirm_record_only: input.confirmRecordOnly === true,
   };
 }
 

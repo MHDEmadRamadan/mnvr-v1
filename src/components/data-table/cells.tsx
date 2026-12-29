@@ -14,6 +14,25 @@ export function EmptyCell() {
   );
 }
 
+export function NotRecorded() {
+  return (
+    <span className="inline-flex items-center rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-xs font-normal text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+      Not recorded
+    </span>
+  );
+}
+
+export function VisitUnknown() {
+  return (
+    <span
+      title="Older visits shared one set of readings. Open the record to see the stored values."
+      className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-normal text-amber-800 ring-1 ring-amber-500/20 dark:text-amber-300"
+    >
+      Visit unknown
+    </span>
+  );
+}
+
 export function CellWrap({ children }: { children: ReactNode }) {
   if (children === "—" || children === null || children === undefined) {
     return <EmptyCell />;

@@ -21,6 +21,7 @@ export type MaintenanceFormFieldType =
   | "textarea"
   | "combobox"
   | "boolean"
+  | "recorded-boolean"
   | "replacement-change"
   | "enum"
   | "int"
@@ -40,6 +41,8 @@ export type MaintenanceFormFieldConfig = {
   /** Maximum suggestions shown in the dropdown (default unlimited). */
   maxSuggestions?: number;
   enumOptions?: readonly string[];
+  /** Labels for a Yes / No reading that may also be "Not recorded". */
+  booleanLabels?: { yes: string; no: string };
   allowCustom?: boolean;
   placeholder?: string;
   className?: string;
@@ -164,7 +167,13 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     allowCustom: true,
   },
   { key: "pmmSoftware", label: "PMM software version", type: "text", section: "deviceStatus", placeholder: "e.g. 2.05" },
-  { key: "sshStatus", label: "SSH status", type: "boolean", section: "deviceStatus" },
+  {
+    key: "sshStatus",
+    label: "SSH status",
+    type: "recorded-boolean",
+    section: "deviceStatus",
+    booleanLabels: { yes: "Yes", no: "No" },
+  },
   {
     key: "deviceStatusDescription",
     label: "Description",
@@ -205,7 +214,13 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     suggestionField: "ssd_type",
     allowCustom: true,
   },
-  { key: "diskHealth", label: "Disk health", type: "boolean", section: "storage" },
+  {
+    key: "diskHealth",
+    label: "Disk health",
+    type: "recorded-boolean",
+    section: "storage",
+    booleanLabels: { yes: "Healthy", no: "Unhealthy" },
+  },
   { key: "powerOnHours", label: "Power on hours", type: "int", section: "storage" },
   { key: "powerCycles", label: "Power cycles", type: "int", section: "storage" },
   { key: "powerOff", label: "Power off", type: "int", section: "storage" },

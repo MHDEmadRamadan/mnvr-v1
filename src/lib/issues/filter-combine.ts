@@ -76,10 +76,10 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
     clauses.push({ kind: "exact", key: "editedBy", value: filters.editedBy.trim() });
   }
 
-  if (filters.sshStatus === true || filters.sshStatus === false) {
+  if (filters.sshStatus !== undefined) {
     clauses.push({ kind: "exact", key: "sshStatus", value: filters.sshStatus });
   }
-  if (filters.diskHealth === true || filters.diskHealth === false) {
+  if (filters.diskHealth !== undefined) {
     clauses.push({ kind: "exact", key: "diskHealth", value: filters.diskHealth });
   }
   if (filters.deviceChanged === true || filters.deviceChanged === false) {

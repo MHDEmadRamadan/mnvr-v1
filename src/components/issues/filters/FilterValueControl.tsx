@@ -88,6 +88,7 @@ export function FilterValueControl({
           <option value="">Any</option>
           <option value="true">Yes</option>
           <option value="false">No</option>
+          {field.allowNotRecorded ? <option value="notRecorded">Not recorded</option> : null}
         </select>
       </label>
     );

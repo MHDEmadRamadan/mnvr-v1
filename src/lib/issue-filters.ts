@@ -46,8 +46,8 @@ export type IssuesFilterState = {
   flespiStatus: string[];
   screenStatus: string[];
   dotmatrixStatus: string[];
-  sshStatus: "" | "true" | "false";
-  diskHealth: "" | "true" | "false";
+  sshStatus: "" | "true" | "false" | "notRecorded";
+  diskHealth: "" | "true" | "false" | "notRecorded";
   powerOnHoursMin: string;
   powerOnHoursMax: string;
   powerCyclesMin: string;
@@ -98,6 +98,13 @@ function parseTriStateBool(raw: string): "" | "true" | "false" {
   return "";
 }
 
+/** Readings that can also be filtered by "Not recorded". */
+const READING_BOOL_KEYS: readonly string[] = ["sshStatus", "diskHealth"];
+
+function parseReadingFilter(raw: IssuesFilterState["sshStatus"]): boolean | "notRecorded" | undefined {
+  return raw === "notRecorded" ? raw : parseBool(raw);
+}
+
 function parseBool(raw: "" | "true" | "false"): boolean | undefined {
   if (raw === "true") return true;
   if (raw === "false") return false;
@@ -134,7 +141,8 @@ export function normalizeIssuesFilterState(state: IssuesFilterState): IssuesFilt
   }
   for (const key of BOOL_FILTER_KEYS) {
     const raw = String(next[key as keyof IssuesFilterState] ?? "");
-    Object.assign(next, { [key]: parseTriStateBool(raw) });
+    const notRecorded = raw === "notRecorded" && READING_BOOL_KEYS.includes(key);
+    Object.assign(next, { [key]: notRecorded ? raw : parseTriStateBool(raw) });
   }
   next.globalSearch = state.globalSearch.trim();
   return next;
@@ -230,9 +238,9 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   if (pmmReplaced !== undefined) filters.pmmReplaced = pmmReplaced;
   const jordanReported = parseBool(state.jordanReported);
   if (jordanReported !== undefined) filters.jordanReported = jordanReported;
-  const ssh = parseBool(state.sshStatus);
+  const ssh = parseReadingFilter(state.sshStatus);
   if (ssh !== undefined) filters.sshStatus = ssh;
-  const disk = parseBool(state.diskHealth);
+  const disk = parseReadingFilter(state.diskHealth);
   if (disk !== undefined) filters.diskHealth = disk;
 
   const setRange = (
@@ -290,7 +298,7 @@ export function isIssueFilterFieldActive(state: IssuesFilterState, fieldId: Issu
   const value = state[key];
   if (Array.isArray(value)) return normalizeMultiFilterValues(value).length > 0;
   if ((BOOL_FILTER_KEYS as readonly string[]).includes(String(key))) {
-    return value === "true" || value === "false";
+    return value === "true" || value === "false" || value === "notRecorded";
   }
   return typeof value === "string" ? value.trim().length > 0 : Boolean(value);
 }
@@ -402,6 +410,7 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
     const v = state[key];
     if (v === "true") return "Yes";
     if (v === "false") return "No";
+    if (v === "notRecorded") return "Not recorded";
     return String(v);
   }
 

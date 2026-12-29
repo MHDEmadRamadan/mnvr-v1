@@ -7,7 +7,7 @@ import { ComboboxField } from "@/components/form/ComboboxField";
 import { TextField } from "@/components/form/TextField";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { IntField, FloatField } from "@/components/form/NumericFields";
-import { BoolField } from "@/components/form/BoolField";
+import { BoolField, RecordedBoolField } from "@/components/form/BoolField";
 import { EnumField } from "@/components/form/EnumField";
 import { ReplacementChangeToggleField } from "@/components/form/ReplacementChangeToggleField";
 import { SummarySsdField } from "@/components/form/SummarySsdField";
@@ -119,6 +119,19 @@ export function FormFieldRenderer({
         />
       );
 
+    case "recorded-boolean":
+      return (
+        <RecordedBoolField
+          label={field.label}
+          value={values[field.key] as boolean | null}
+          onChange={set(field.key) as (v: boolean | null) => void}
+          labels={field.booleanLabels}
+          error={error}
+          className={field.className}
+          fieldKey={fieldKey}
+        />
+      );
+
     case "replacement-change":
       return (
         <ReplacementChangeToggleField
@@ -150,8 +163,8 @@ export function FormFieldRenderer({
       return (
         <IntField
           label={field.label}
-          value={values[field.key] as number}
-          onChange={set(field.key) as (v: number) => void}
+          value={values[field.key] as number | null}
+          onChange={set(field.key) as (v: number | null) => void}
           error={error}
           required={field.required}
           className={field.className}

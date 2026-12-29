@@ -15,6 +15,20 @@ import type {
 
 import type { IssueWorkflowStatus } from "@/types/auth";
 
+/** Groups of readings that are saved together. */
+export type ReadingSection = "deviceStatus" | "hardware" | "storage" | "replacements";
+
+/** Readings stored for the device before each record kept its own; the visit is not known. */
+export type SharedReadings = Partial<
+  Pick<
+    Issue,
+    | "softwareVersion" | "flespiStatus" | "screenStatus" | "dotMatrixStatus" | "sshStatus" | "pmmSoftware"
+    | "motherboardType" | "pmmType"
+    | "ssdType" | "diskHealth" | "powerOnHours" | "powerCycles" | "powerOffCount" | "lifetime" | "summarySsd"
+    | "ssd" | "motherboard" | "sataCable" | "imeiChanged" | "simChanged" | "deviceChanged" | "pmmReplaced"
+  >
+>;
+
 export type Issue = {
   id: string;
   deviceId: string;
@@ -78,9 +92,15 @@ export type Issue = {
   imeiChanged: boolean | string | number | null;
   /** Raw replacements.sim_changed from DB — displayed as-is in tables/exports */
   simChanged: boolean | string | number | null;
-  deviceChanged: boolean;
-  pmmReplaced: boolean;
+  /** null = not recorded for this visit */
+  deviceChanged: boolean | null;
+  /** null = not recorded for this visit */
+  pmmReplaced: boolean | null;
   replacementsDescription?: string | null;
+  /** Sections whose only stored readings cannot be tied to one visit. */
+  unknownSections?: ReadingSection[];
+  /** The stored values of those sections, for reference only. */
+  sharedReadings?: SharedReadings | null;
   /** Whether this issue was reported to the Jordan engineering team. */
   jordanReported: boolean;
   /** Optional free-text name of who reviewed / handled the Jordan report. */
@@ -142,8 +162,8 @@ export type IssueQueryFilters = {
   createdById?: string;
   editedBy?: string;
   dotmatrixStatus?: TextFilterValue;
-  sshStatus?: boolean;
-  diskHealth?: boolean;
+  sshStatus?: boolean | "notRecorded";
+  diskHealth?: boolean | "notRecorded";
   powerOnHoursMin?: number;
   powerOnHoursMax?: number;
   powerCyclesMin?: number;

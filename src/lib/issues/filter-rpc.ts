@@ -160,8 +160,11 @@ export function issueQueryFiltersToRpcPayload(
   setText("createdFrom", filters.createdFrom);
   setText("createdTo", filters.createdTo);
 
-  setBool("sshStatus", filters.sshStatus);
-  setBool("diskHealth", filters.diskHealth);
+  for (const key of ["sshStatus", "diskHealth"] as const) {
+    const value = filters[key];
+    if (value === "notRecorded") out[key] = value;
+    else setBool(key, value);
+  }
   setBool("deviceChanged", filters.deviceChanged);
   setBool("pmmReplaced", filters.pmmReplaced);
   setBool("jordanReported", filters.jordanReported);

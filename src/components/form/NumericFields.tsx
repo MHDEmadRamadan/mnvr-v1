@@ -16,8 +16,9 @@ export function IntField({
   fieldKey,
 }: {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
+  /** null = not recorded */
+  value: number | null;
+  onChange: (value: number | null) => void;
   error?: string;
   hint?: string;
   required?: boolean;
@@ -41,8 +42,13 @@ export function IntField({
         type="number"
         step={1}
         min={min}
-        value={String(value)}
+        placeholder="Not recorded"
+        value={value === null ? "" : String(value)}
         onChange={(e) => {
+          if (e.target.value === "") {
+            onChange(null);
+            return;
+          }
           const n = parseInt(e.target.value, 10);
           onChange(Number.isFinite(n) ? Math.max(min, n) : min);
         }}

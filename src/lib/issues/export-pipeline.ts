@@ -5,7 +5,7 @@
  */
 
 import * as XLSX from "xlsx";
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
@@ -94,8 +94,40 @@ function numberOrEmpty(value: number | null | undefined): string | number {
   return value;
 }
 
+export const NOT_RECORDED = "Not recorded";
+export const VISIT_UNKNOWN = "Visit unknown";
+
+/** Reading columns by section. Counts are left out: an unknown number stays an empty cell. */
+const TEXT_READING_SECTION: Record<string, ReadingSection> = {
+  softwareVersion: "deviceStatus",
+  flespiStatus: "deviceStatus",
+  screenStatus: "deviceStatus",
+  dotMatrixStatus: "deviceStatus",
+  sshStatus: "deviceStatus",
+  pmmSoftware: "deviceStatus",
+  motherboardType: "hardware",
+  pmmType: "hardware",
+  ssdType: "storage",
+  diskHealth: "storage",
+  summarySsd: "storage",
+  ssd: "replacements",
+  motherboard: "replacements",
+  sataCable: "replacements",
+  imeiChanged: "replacements",
+  simChanged: "replacements",
+  deviceChanged: "replacements",
+  pmmReplaced: "replacements",
+};
+
 /** Cell value for export (string or number for Excel typing). */
 export function formatExportCell(row: Issue, colId: string): string | number {
+  const section = TEXT_READING_SECTION[colId];
+  if (section && row.unknownSections?.includes(section)) return VISIT_UNKNOWN;
+  const value = formatStoredCell(row, colId);
+  return section && value === exportEmpty() ? NOT_RECORDED : value;
+}
+
+function formatStoredCell(row: Issue, colId: string): string | number {
   switch (colId) {
     case "vehicleNumber":
       return textOrEmpty(row.vehicleNumber);

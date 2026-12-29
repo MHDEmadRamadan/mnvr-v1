@@ -2,6 +2,8 @@
 
 import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FieldShell, inputClass } from "@/components/form/FieldShell";
+import { fieldControlAriaProps } from "@/lib/form-validation";
 
 export function BoolField({
   label,
@@ -59,5 +61,41 @@ export function BoolField({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Yes / No reading that starts as "Not recorded". */
+export function RecordedBoolField({
+  label,
+  value,
+  onChange,
+  labels = { yes: "Yes", no: "No" },
+  error,
+  className,
+  fieldKey,
+}: {
+  label: string;
+  value: boolean | null;
+  onChange: (value: boolean | null) => void;
+  labels?: { yes: string; no: string };
+  error?: string;
+  className?: string;
+  fieldKey?: string;
+}) {
+  const controlId = useId();
+
+  return (
+    <FieldShell label={label} error={error} className={className} fieldKey={fieldKey} controlId={controlId}>
+      <select
+        className={inputClass(error)}
+        value={value === null ? "" : String(value)}
+        onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "true")}
+        {...fieldControlAriaProps(controlId, error)}
+      >
+        <option value="">Not recorded</option>
+        <option value="true">{labels.yes}</option>
+        <option value="false">{labels.no}</option>
+      </select>
+    </FieldShell>
   );
 }
