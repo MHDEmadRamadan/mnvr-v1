@@ -10,4 +10,4 @@ def w(x,y,p):
         n+=1
         if x!=y: d.append((p,str(x)[:120],str(y)[:120]))
 w(a,b,'');print(f'{n} values compared, {len(d)} differences')
-for x in d[:20]: print(' ',*x,sep=' | ')
+for x in d: print(' ',*x,sep=' | ')

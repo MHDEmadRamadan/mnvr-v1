@@ -72,10 +72,14 @@ begin
   insert into t_result values ('P9', 'owner TRUNCATE on audit_log is blocked', v like '42501%', v);
 end $$;
 
--- P10: every audited table has the audit trigger
-insert into t_result select 'P10', 'audit trigger present on all 9 audited tables',
-  count(*) = 9, string_agg(tgrelid::regclass::text, ', ' order by 1)
-from pg_trigger where tgname = 'audit_row' and not tgisinternal;
+-- P10: every audited legacy table has the audit trigger (later stages add
+-- the trigger to their own tables, so this checks the 9 Stage 2 tables).
+insert into t_result select 'P10', 'audit trigger present on all 9 Stage 2 audited tables',
+  count(*) = 9, string_agg(t, ', ' order by t)
+from unnest(array['issues', 'device', 'vehicles', 'device_vehicle_history', 'device_status',
+                  'hardware', 'storage', 'replacements', 'profiles']) t
+where exists (select 1 from pg_trigger g where g.tgname = 'audit_row' and not g.tgisinternal
+              and g.tgrelid = ('public.' || t)::regclass);
 
 -- P11: audit_log is not published to Realtime
 insert into t_result select 'P11', 'audit_log is not in the realtime publication',

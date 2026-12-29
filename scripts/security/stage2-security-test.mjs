@@ -96,7 +96,7 @@ const isValidation = (r) => r.status >= 400 && /VALIDATION:/.test(String(r.json?
   const create = async (who, n) => {
     const r = await http("POST", "/rest/v1/rpc/create_maintenance_record", {
       token: who.token,
-      body: { p: { vehicle_number: `TEST-S2-VEH-${stamp}-${n}`, imei: `TEST-S2-IMEI-${stamp}-${n}`, issue_type: "TEST" } },
+      body: { p: { vehicle_number: `TEST-S2-VEH-${stamp}-${n}`, imei: `TEST-S2-IMEI-${stamp}-${n}`, issue_type: "TEST", confirm_new_vehicle: true } },
     });
     if (r.status !== 200) throw new Error(`create failed: ${JSON.stringify(r.json)}`);
     const issue = r.json.issues[0];
