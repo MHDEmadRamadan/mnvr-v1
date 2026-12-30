@@ -286,7 +286,7 @@ export default function AdminUsersPage() {
       )}
 
       {confirmAction && (
-        <div className={`${dashboardPanel} space-y-4`}>
+        <div className={`${dashboardPanel} space-y-4 p-4`}>
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Confirm change</h3>
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {confirmAction.type === "role" ? (
@@ -316,7 +316,7 @@ export default function AdminUsersPage() {
       )}
 
       {resetTarget && (
-        <div className={`${dashboardPanel} space-y-4`}>
+        <div className={`${dashboardPanel} space-y-4 p-4`}>
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
             Reset password — {resetTarget.email}
           </h3>
@@ -379,7 +379,7 @@ export default function AdminUsersPage() {
       )}
 
       {showAdd && (
-        <form onSubmit={handleCreate} className={`${dashboardPanel} grid grid-cols-1 gap-4 md:grid-cols-2`} noValidate>
+        <form onSubmit={handleCreate} className={`${dashboardPanel} p-4 grid grid-cols-1 gap-4 md:grid-cols-2`} noValidate>
           <TextField
             label="Full name"
             fieldKey="fullName"
@@ -439,14 +439,14 @@ export default function AdminUsersPage() {
 
       <div className={dashboardPanel}>
         {loading ? (
-          <div className="space-y-2" role="status" aria-live="polite">
+          <div className="space-y-2 p-4" role="status" aria-live="polite">
             <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Loading users…</p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Fetching accounts from the admin API.
             </p>
           </div>
         ) : error && users.length === 0 ? (
-          <div className="space-y-3">
+          <div className="space-y-3 p-4">
             <p className="text-sm text-gray-600 dark:text-gray-300">
               Could not load users. Use Retry above after checking production environment variables.
             </p>
@@ -455,7 +455,7 @@ export default function AdminUsersPage() {
             </Button>
           </div>
         ) : users.length === 0 ? (
-          <p className="text-sm text-gray-500">No users found.</p>
+          <p className="p-4 text-sm text-gray-500">No users found.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -504,6 +504,7 @@ export default function AdminUsersPage() {
                         <Button
                           type="button"
                           variant="secondary"
+                          className="whitespace-nowrap"
                           onClick={() => openResetPassword(user)}
                         >
                           Reset password
