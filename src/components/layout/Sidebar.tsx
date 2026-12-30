@@ -27,8 +27,13 @@ function isActive(pathname: string, href: string) {
 export function Sidebar() {
   const pathname = usePathname() || "/";
   const [collapsed, setCollapsed] = useState(false);
+  // On a phone the menu is an icon strip; opening it lays it over the page instead of squeezing the page.
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const { isAdmin } = useAuth();
-  const widthClass = collapsed ? "w-16" : "w-64";
+  const widthClass = `${phoneOpen ? "w-64 shadow-xl" : "w-16"} md:shadow-none ${collapsed ? "md:w-16" : "md:w-64"}`;
+  const labelClass = `${phoneOpen ? "" : "hidden"} ${collapsed ? "md:hidden" : "md:block"}`;
+  const toggleClass =
+    "h-9 w-9 items-center justify-center rounded-md text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800";
 
   const nav = useMemo(
     () => BASE_NAV.filter((item) => !item.adminOnly || isAdmin),
@@ -41,6 +46,7 @@ export function Sidebar() {
   }));
 
   return (
+    <div className="w-16 shrink-0 md:w-auto">
     <aside
       className={[
         "sticky top-0 z-40 h-screen shrink-0 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
@@ -49,11 +55,10 @@ export function Sidebar() {
     >
       <div className="flex h-14 items-center justify-between px-3">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-md bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
+          <div className={`${phoneOpen ? "grid" : "hidden"} ${collapsed ? "md:hidden" : "md:grid"} h-9 w-9 shrink-0 place-items-center rounded-md bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900`}>
             IM
           </div>
-          {!collapsed && (
-            <div className="min-w-0">
+            <div className={`min-w-0 ${labelClass}`}>
               <div className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
                 Issues Manager
               </div>
@@ -61,12 +66,19 @@ export function Sidebar() {
                 Dashboard
               </div>
             </div>
-          )}
         </div>
         <button
           type="button"
+          onClick={() => setPhoneOpen((v) => !v)}
+          className={`inline-flex md:hidden ${toggleClass}`}
+          aria-label={phoneOpen ? "Close menu" : "Open menu"}
+        >
+          {phoneOpen ? "«" : "»"}
+        </button>
+        <button
+          type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+          className={`hidden md:inline-flex ${toggleClass}`}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
@@ -80,6 +92,8 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setPhoneOpen(false)}
+              aria-label={item.label}
               className={[
                 "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium",
                 item.active
@@ -100,18 +114,17 @@ export function Sidebar() {
                         ? "👤"
                         : "⚙️"}
               </span>
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              <span className={`truncate ${labelClass}`}>{item.label}</span>
             </Link>
           ))}
         </div>
       </nav>
 
-      {!collapsed && (
-        <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 p-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+        <div className={`${labelClass} absolute bottom-0 left-0 right-0 border-t border-gray-200 p-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400`}>
           v1 • Supabase
         </div>
-      )}
     </aside>
+    </div>
   );
 }
 

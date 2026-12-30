@@ -6,7 +6,9 @@
  * dual stacking contexts with mismatched semi-transparent colors → bleed & flicker.
  */
 
-export const ACTIONS_COLUMN_WIDTH = "min-w-[15.5rem] w-[15.5rem] max-w-[15.5rem]";
+/** Narrower on a phone, where the buttons stack two by two, so the row's data stays visible beside them. */
+export const ACTIONS_COLUMN_WIDTH =
+  "min-w-[7.75rem] w-[7.75rem] max-w-[7.75rem] sm:min-w-[15.5rem] sm:w-[15.5rem] sm:max-w-[15.5rem]";
 
 export const STICKY_ACTIONS_BASE =
   "sticky right-0 border-l border-zinc-200/90 shadow-[-8px_0_16px_-8px_rgba(0,0,0,0.07)] dark:border-zinc-700/90 dark:shadow-[-8px_0_16px_-8px_rgba(0,0,0,0.5)]";

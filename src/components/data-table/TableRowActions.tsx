@@ -36,12 +36,12 @@ type TableRowActionsProps = {
   className?: string;
 };
 
-/** Flex container for sticky Actions column — nowrap, centered, consistent gap. */
+/** Flex container for sticky Actions column — two by two on a phone, one line from sm up. */
 export function TableRowActions({ children, className = "" }: TableRowActionsProps) {
   return (
     <div
       className={[
-        "flex flex-nowrap items-center justify-end gap-1.5",
+        "grid grid-cols-2 gap-1.5 sm:flex sm:flex-nowrap sm:items-center sm:justify-end",
         className,
       ].join(" ")}
       role="group"

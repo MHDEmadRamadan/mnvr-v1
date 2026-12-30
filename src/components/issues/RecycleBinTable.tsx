@@ -37,7 +37,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
 }: RecycleBinTableProps) {
   const renderActions = useCallback(
     (row: Issue) => (
-      <TableRowActions>
+      <TableRowActions className="max-sm:grid-cols-1">
         <TableActionButton
           variant="secondary"
           disabled={!isRecycleBinRestoreEligible(row.deletedAt, new Date())}

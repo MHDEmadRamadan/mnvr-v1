@@ -32,10 +32,10 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/80 backdrop-blur dark:border-gray-800 dark:bg-gray-900/80">
-      <div className="flex h-14 items-center justify-between px-6">
+      <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h1>
-          <span className="hidden text-xs text-gray-500 dark:text-gray-400 sm:inline">
+          <span className="hidden text-xs text-gray-500 dark:text-gray-400 lg:inline">
             MNVR device maintenance
           </span>
         </div>
@@ -56,13 +56,13 @@ export function Header() {
             type="button"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
-            className="hidden rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800 md:inline"
+            className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800"
           >
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
           <Link
             href="/issues"
-            className="hidden rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800 md:inline"
+            className="hidden rounded-md px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800 lg:inline"
           >
             Go to Issues
           </Link>
