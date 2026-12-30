@@ -89,6 +89,7 @@ export function computeCommandCenterMetrics(
       id: "mom",
       label: "Monthly Growth",
       value: mom ?? 0,
+      empty: mom == null,
       format: "percent",
       trust: "trusted",
       trustNote:

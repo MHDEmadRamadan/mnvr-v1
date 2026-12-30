@@ -29,7 +29,7 @@ import {
   resolveVisibleOrderedIds,
 } from "@/lib/issues/column-order";
 import { Icon } from "@/components/ui/icon";
-import { useIsPhone } from "@/hooks/useIsPhone";
+import { useIsCompact } from "@/hooks/useIsCompact";
 import { Checkbox } from "@/components/ui/checkbox";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
@@ -119,7 +119,7 @@ export function DataTable<T>({
   void visibilityKey;
 
   const actionsWidth = narrowActions ? "w-20 min-w-20" : ACTIONS_COLUMN_WIDTH;
-  const isPhone = useIsPhone();
+  const isCompact = useIsCompact();
   const [rowTip, setRowTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const [draggingColId, setDraggingColId] = useState<string | null>(null);
 
@@ -217,7 +217,7 @@ export function DataTable<T>({
     </>
   );
 
-  if (isPhone && renderCard) {
+  if (isCompact && renderCard) {
     return (
       <div className={shellClass} aria-busy={loading}>
         {cardSorts && rows.length > 0 ? (

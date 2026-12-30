@@ -11,7 +11,7 @@ type Props = {
 };
 
 function formatValue(kpi: AnalyticsKpiCard): string {
-  if (kpi.id === "mom" && kpi.trustNote?.includes("not available")) return "n/a";
+  if (kpi.empty) return "—";
   if (kpi.format === "percent") return `${kpi.value.toLocaleString()}%`;
   return kpi.value.toLocaleString();
 }

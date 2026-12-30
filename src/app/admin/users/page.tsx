@@ -475,6 +475,7 @@ export default function AdminUsersPage() {
             variant="auth"
             value={form.role}
             options={USER_ROLES}
+            optionLabel={(role) => (role === "admin" ? "Admin" : "User")}
             onChange={(value) => setForm((f) => ({ ...f, role: value }))}
           />
         </form>

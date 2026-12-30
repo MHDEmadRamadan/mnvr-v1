@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-const QUERY = "(max-width: 639px)";
+/** Phones and upright tablets: too narrow for the table next to its row buttons, so records show as cards. */
+const QUERY = "(max-width: 1023px)";
 
 function subscribe(cb: () => void) {
   const mq = window.matchMedia(QUERY);
@@ -10,6 +11,6 @@ function subscribe(cb: () => void) {
   return () => mq.removeEventListener("change", cb);
 }
 
-export function useIsPhone(): boolean {
+export function useIsCompact(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
 }

@@ -1,7 +1,7 @@
 import type { Issue } from "@/types/issue";
 import { formatDisplayDate, RepeatCountBadge, sanitizeText, StatusPill } from "@/components/data-table/cells";
 
-/** One record on a phone: which vehicle and device, what is wrong, who and when. "View" has the rest. */
+/** One record on a phone or upright tablet: which vehicle and device, what is wrong, who and when. "View" has the rest. */
 export function IssueCard({ issue }: { issue: Issue }) {
   const faults = [issue.motherboardIssue, issue.pmmIssue, issue.ssdIssue, issue.otherIssue]
     .map(sanitizeText)

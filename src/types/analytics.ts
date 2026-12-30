@@ -99,6 +99,8 @@ export type AnalyticsKpiCard = {
   id: string;
   label: string;
   value: number;
+  /** True when there is nothing to compute from; the card then shows a dash, not 0. */
+  empty?: boolean;
   /** Display as percent (0–100 already scaled) or integer count. */
   format: "count" | "percent";
   trust: AnalyticsTrust;
