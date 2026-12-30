@@ -308,7 +308,7 @@ export default function IssuesPageClient() {
         }
       />
 
-      <IssueKpiCards kpis={kpis} loading={loading && items.length === 0} filtered={filtered} />
+      <IssueKpiCards unknown={!!error && items.length === 0} kpis={kpis} loading={loading && items.length === 0} filtered={filtered} />
 
       {error ? (
         <Alert

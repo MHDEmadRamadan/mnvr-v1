@@ -3,9 +3,10 @@
 import type { IssueKpis } from "@/types/issue";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
-type IssueKpiCardsProps = { kpis: IssueKpis; loading: boolean; filtered: boolean };
+/** `unknown`: the numbers could not be loaded, so a dash shows instead of a false 0. */
+type IssueKpiCardsProps = { kpis: IssueKpis; loading: boolean; filtered: boolean; unknown?: boolean };
 
-export function IssueKpiCards({ kpis, loading, filtered }: IssueKpiCardsProps) {
+export function IssueKpiCards({ kpis, loading, filtered, unknown }: IssueKpiCardsProps) {
   const cards = [
     { key: "total" as const, label: filtered ? "Matching issues" : "All issues", hint: filtered ? "Records that match the filters" : "Every active record" },
     { key: "issuesThisMonth" as const, label: "This month", hint: "Of these, created this calendar month" },
@@ -20,7 +21,7 @@ export function IssueKpiCards({ kpis, loading, filtered }: IssueKpiCardsProps) {
             {loading ? (
               <span className="inline-block h-6 w-12 animate-pulse rounded bg-line align-middle" />
             ) : (
-              kpis[card.key].toLocaleString()
+              unknown ? "—" : kpis[card.key].toLocaleString()
             )}
           </dd>
         </div>
