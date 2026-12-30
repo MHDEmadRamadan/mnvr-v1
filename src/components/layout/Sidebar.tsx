@@ -46,7 +46,7 @@ export function Sidebar() {
   }));
 
   return (
-    <div className="w-16 shrink-0 md:w-auto">
+    <div className="h-full w-16 shrink-0 md:w-auto">
     <aside
       className={[
         "sticky top-0 z-40 h-screen shrink-0 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
