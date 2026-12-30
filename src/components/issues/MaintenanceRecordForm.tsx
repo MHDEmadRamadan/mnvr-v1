@@ -79,12 +79,14 @@ export function MaintenanceRecordForm({
     if (!focusErrorKey) return;
 
     const timer = window.setTimeout(() => {
+      // Keep these sections open once their errors clear, so they don't close while someone is typing.
+      setOpenSections((prev) => new Set([...prev, ...(sectionsWithErrors as Iterable<MaintenanceFormSectionId>)]));
       scrollAndFocusField(focusErrorKey);
       onFocusErrorHandled?.();
     }, 50);
 
     return () => window.clearTimeout(timer);
-  }, [focusErrorKey, onFocusErrorHandled]);
+  }, [focusErrorKey, onFocusErrorHandled, sectionsWithErrors]);
 
   return (
     <div className="space-y-3">

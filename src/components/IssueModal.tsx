@@ -33,7 +33,8 @@ export function IssueModal({
 }: {
   open: boolean;
   issue: Issue | null;
-  onSave: (values: IssueCreateInput | IssueUpdateInput, editingId?: string) => Promise<void>;
+  /** Resolves to false when the save was refused; the page has already said why. */
+  onSave: (values: IssueCreateInput | IssueUpdateInput, editingId?: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const isEdit = !!issue;
@@ -164,7 +165,7 @@ export function IssueModal({
       if (isEdit && issue) {
         try {
           const payload = issueToMaintenanceUpdate(issue, validated.data);
-          await onSave({ ...payload, ...answers }, issue.id);
+          if (!(await onSave({ ...payload, ...answers }, issue.id))) return;
         } catch (e) {
           if (e instanceof VehicleConfirmationError) throw e;
           const message =
@@ -174,7 +175,7 @@ export function IssueModal({
           return;
         }
       } else {
-        await onSave({ ...validated.data, ...answers });
+        if (!(await onSave({ ...validated.data, ...answers }))) return;
       }
       await refresh();
       setSaveSuccess(true);

@@ -252,7 +252,9 @@ export default function IssuesPageClient() {
       } catch (e) {
         if (e instanceof VehicleConfirmationError) throw e;
         pushToast("error", e instanceof Error ? e.message : "Save failed");
+        return false;
       }
+      return true;
     },
     [create, update, pushToast, closeModal],
   );
