@@ -1,42 +1,30 @@
 "use client";
 
 import type { IssueKpis } from "@/types/issue";
+import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
-type IssueKpiCardsProps = {
-  kpis: IssueKpis;
-  loading: boolean;
-};
+type IssueKpiCardsProps = { kpis: IssueKpis; loading: boolean; filtered: boolean };
 
-const cards = [
-  { key: "total" as const, label: "Total issues", accent: "border-l-blue-500" },
-  { key: "uniqueIssues" as const, label: "Unique issues", accent: "border-l-violet-500" },
-  { key: "issuesThisMonth" as const, label: "Issues this month", accent: "border-l-emerald-500" },
-];
-
-export function IssueKpiCards({ kpis, loading }: IssueKpiCardsProps) {
+export function IssueKpiCards({ kpis, loading, filtered }: IssueKpiCardsProps) {
+  const cards = [
+    { key: "total" as const, label: filtered ? "Matching issues" : "All issues", hint: filtered ? "Records that match the filters" : "Every active record" },
+    { key: "issuesThisMonth" as const, label: "This month", hint: "Of these, created this calendar month" },
+    { key: "uniqueIssues" as const, label: "Different faults", hint: "Of these, distinct fault descriptions" },
+  ];
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <dl className={`${dashboardPanel} grid grid-cols-3 divide-x divide-line`}>
       {cards.map((card) => (
-        <div
-          key={card.key}
-          className={[
-            "rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900",
-            "border-l-4",
-            card.accent,
-          ].join(" ")}
-        >
-          <div className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            {card.label}
-          </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+        <div key={card.key} className="px-3 py-3 sm:px-5" title={card.hint}>
+          <dt className="text-xs text-ink-muted sm:text-sm">{card.label}</dt>
+          <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink sm:text-2xl">
             {loading ? (
-              <span className="inline-block h-8 w-16 animate-pulse rounded bg-gray-200 dark:bg-gray-800" />
+              <span className="inline-block h-6 w-12 animate-pulse rounded bg-line align-middle" />
             ) : (
               kpis[card.key].toLocaleString()
             )}
-          </div>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

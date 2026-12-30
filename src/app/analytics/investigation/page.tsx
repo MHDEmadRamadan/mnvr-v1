@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import type { Issue } from "@/types/issue";
 import type { AnalyticsDrill, FailureCategoryField } from "@/types/analytics";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   defaultFilterState,
@@ -24,7 +25,7 @@ import type {
   InvestigationMetrics,
 } from "@/lib/analytics/investigation-metrics";
 import { FAILURE_CATEGORY_DEFS } from "@/lib/analytics/analytics-core";
-import { IssueFilters } from "@/components/IssueFilters";
+import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import {
@@ -156,7 +157,7 @@ function InvestigationPageInner() {
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
-  const { toasts, pushToast } = useToasts();
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
   const category = metrics.categories[selectedField];
@@ -208,7 +209,7 @@ function InvestigationPageInner() {
         if (!cancelled) setMetrics(result);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load investigation metrics");
+          setError(toUserMessage(e, "Failed to load investigation metrics"));
           setMetrics(EMPTY);
         }
       } finally {
@@ -256,11 +257,6 @@ function InvestigationPageInner() {
     [router],
   );
 
-  function resetFilters() {
-    setFilters(defaultFilterState());
-    setIssuePage(1);
-  }
-
   const summaryCards = useMemo(() => {
     if (!category) return [];
     return [
@@ -268,7 +264,7 @@ function InvestigationPageInner() {
         id: "total",
         label: "Total Issues",
         value: category.totalIssues,
-        subtitle: `${category.percentOfScoped}% of scoped issues`,
+        subtitle: `${category.percentOfScoped}% of selected issues`,
         trust: "trusted" as const,
         drill: category.drills.allIssues,
       },
@@ -300,7 +296,7 @@ function InvestigationPageInner() {
         value: category.replacementLinked,
         subtitle: `${category.replacementRate}% of category`,
         trust: "caveat" as const,
-        trustNote: "Latest replacement snapshot — not issue-time causation.",
+        trustNote: "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
         drill: category.drills.replacements,
       },
       {
@@ -309,7 +305,7 @@ function InvestigationPageInner() {
         value: category.chronicPairCount,
         subtitle: "High-issue vehicle/IMEI pairs in this category",
         trust: "trusted" as const,
-        trustNote: "repeat_count = pair volume, not same-failure recurrence.",
+        trustNote: "Counts visits for the same vehicle and device, not repeats of the same fault.",
         drill: category.drills.chronicPairs,
       },
     ];
@@ -317,20 +313,14 @@ function InvestigationPageInner() {
 
   return (
     <div className="space-y-6">
-      <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Investigation Workspace
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Start from a failure category and drill into vehicles, IMEIs, phrases, overlaps, and
-              issue records.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {category ? (
-              <AnalyticsPrintExportBar
+      <AnalyticsFilterPanel
+        title="Investigation"
+        description="Pick a failure category to see which vehicles, devices and descriptions are behind it."
+        filters={filters}
+        onChange={setFilters}
+        actions={
+          category ? (
+            <AnalyticsPrintExportBar
                 drill={category.drills.allIssues}
                 filterSummary={filterSummary}
                 summaryLines={summaryLines}
@@ -339,45 +329,19 @@ function InvestigationPageInner() {
                 onError={(msg) => pushToast("error", msg)}
                 onSuccess={(msg) => pushToast("success", msg)}
               />
-            ) : null}
-            <button
-              type="button"
-              className="analytics-no-print rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"
-              onClick={resetFilters}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-        <div className="analytics-no-print">
-          <IssueFilters value={filters} onChange={setFilters} />
-        </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Filters apply live (same engine as Issues: OR within field, AND across fields). Metrics and
-          the underlying table always use the same filtered dataset.
-          {metrics.truncated
-            ? ` Scan capped at ${metrics.scannedIssues.toLocaleString()} rows.`
-            : null}
-        </p>
-        {filterSummary.length > 0 ? (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Active scope: {filterSummary.join(" · ")}
-          </p>
-        ) : null}
-      </section>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </div>
-      ) : null}
+          ) : null
+        }
+        scannedIssues={metrics.scannedIssues}
+        truncated={metrics.truncated}
+        error={error}
+      />
 
       <section className={`${dashboardPanel} p-4`}>
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <h3 className="text-sm font-semibold text-ink">
           Failure categories
         </h3>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Click a category to set the investigation context.
+        <p className="mt-1 text-xs text-ink-muted">
+          Choose a category to look into.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.overview.map((row) => {
@@ -389,10 +353,10 @@ function InvestigationPageInner() {
                 disabled={loading}
                 onClick={() => selectCategory(row.field)}
                 className={[
-                  "rounded-xl border p-4 text-left transition",
+                  "rounded-lg border p-4 text-left transition",
                   active
-                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                    : "border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900",
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-surface hover:bg-subtle",
                 ].join(" ")}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -404,11 +368,11 @@ function InvestigationPageInner() {
                 <div className="mt-2 text-3xl font-semibold tabular-nums">
                   {loading ? "…" : row.count.toLocaleString()}
                 </div>
-                <p className={`mt-1 text-xs ${active ? "opacity-80" : "text-zinc-500"}`}>
-                  {row.percent}% of scoped · Rank #{row.rank}
+                <p className={`mt-1 text-xs ${active ? "opacity-80" : "text-ink-muted"}`}>
+                  {row.percent}% of selected · rank #{row.rank}
                   {row.momChange == null
                     ? ""
-                    : ` · MoM ${row.momChange > 0 ? "+" : ""}${row.momChange}%`}
+                    : ` · change ${row.momChange > 0 ? "+" : ""}${row.momChange}%`}
                 </p>
               </button>
             );
@@ -421,25 +385,25 @@ function InvestigationPageInner() {
           <section className={`${dashboardPanel} space-y-3 p-4`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-ink-muted">
                   Investigation → {category.shortLabel}
                 </p>
-                <h3 className="mt-1 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+                <h3 className="mt-1 text-xl font-semibold text-ink">
                   {category.label} analysis
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => openDrill(category.drills.allIssues)}
-                className="analytics-no-print text-sm font-medium text-blue-700 dark:text-blue-300"
+                className="analytics-no-print text-sm font-medium text-accent"
               >
-                Open full result workspace →
+                Open as a full page
               </button>
             </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-300">{category.summaryText}</p>
+            <p className="text-sm text-ink-soft">{category.summaryText}</p>
             {category.momChange != null ? (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                MoM change: {category.momChange > 0 ? "+" : ""}
+              <p className="text-xs text-ink-muted">
+                Change from last month: {category.momChange > 0 ? "+" : ""}
                 {category.momChange}% ({category.momLabel})
               </p>
             ) : null}
@@ -453,17 +417,17 @@ function InvestigationPageInner() {
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section className={`${dashboardPanel} space-y-3 p-4`}>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+              <h3 className="text-sm font-semibold text-ink">
                 Concentration
               </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-ink-muted">
                 Are problems concentrated in a few vehicles/devices?
               </p>
               <ul className="space-y-2 text-sm">
                 <li>
                   <button
                     type="button"
-                    className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                    className="text-left text-accent underline-offset-2 hover:underline"
                     onClick={() => openDrill(category.drills.top5Vehicles)}
                   >
                     Top 5 vehicles represent {category.concentration.top5VehicleShare}% of{" "}
@@ -473,7 +437,7 @@ function InvestigationPageInner() {
                 <li>
                   <button
                     type="button"
-                    className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                    className="text-left text-accent underline-offset-2 hover:underline"
                     onClick={() => openDrill(category.drills.top10Vehicles)}
                   >
                     Top 10 vehicles represent {category.concentration.top10VehicleShare}% →
@@ -482,7 +446,7 @@ function InvestigationPageInner() {
                 <li>
                   <button
                     type="button"
-                    className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                    className="text-left text-accent underline-offset-2 hover:underline"
                     onClick={() => openDrill(category.drills.top10Imeis)}
                   >
                     Top 10 IMEIs represent {category.concentration.top10ImeiShare}% →
@@ -492,22 +456,22 @@ function InvestigationPageInner() {
             </section>
 
             <section className={`${dashboardPanel} space-y-3 p-4`}>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+              <h3 className="text-sm font-semibold text-ink">
                 Replacement overlap
               </h3>
               <div className="flex items-center gap-2">
                 <AnalyticsTrustBadge
                   trust="caveat"
-                  note="Latest device replacement snapshot — not historical causation."
+                  note="Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved."
                 />
               </div>
               <div className="grid grid-cols-3 gap-2 text-sm">
                 <button
                   type="button"
                   onClick={() => openDrill(category.drills.replacements)}
-                  className="rounded-lg border border-zinc-200 p-3 text-left hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
                 >
-                  <div className="text-xs text-zinc-500">Any linked</div>
+                  <div className="text-xs text-ink-muted">Any linked</div>
                   <div className="text-xl font-semibold tabular-nums">
                     {category.replacementLinked}
                   </div>
@@ -515,24 +479,24 @@ function InvestigationPageInner() {
                 <button
                   type="button"
                   onClick={() => openDrill(category.drills.replacementNew)}
-                  className="rounded-lg border border-zinc-200 p-3 text-left hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
                 >
-                  <div className="text-xs text-zinc-500">NEW</div>
+                  <div className="text-xs text-ink-muted">NEW</div>
                   <div className="text-xl font-semibold tabular-nums">{category.replacementNew}</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => openDrill(category.drills.replacementUsed)}
-                  className="rounded-lg border border-zinc-200 p-3 text-left hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
                 >
-                  <div className="text-xs text-zinc-500">USED</div>
+                  <div className="text-xs text-ink-muted">USED</div>
                   <div className="text-xl font-semibold tabular-nums">
                     {category.replacementUsed}
                   </div>
                 </button>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Does not claim replacements solved the issue.
+              <p className="text-xs text-ink-muted">
+                A replacement does not prove the fault was solved.
               </p>
             </section>
           </div>
@@ -546,7 +510,7 @@ function InvestigationPageInner() {
             />
             <RankedEntityTable
               title="Top IMEIs / devices"
-              description="Devices with the most issues in this failure category. Assignment history is available later in Entity Explorer."
+              description="Devices with the most issues in this failure category."
               rows={category.topImeis}
               onSelect={openDrill}
             />
@@ -564,13 +528,11 @@ function InvestigationPageInner() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-sm font-semibold text-ink">
                   Underlying {category.shortLabel} issues
                 </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {issueTotal.toLocaleString()} records — same filter scope as metrics. View opens the
-                  existing Issue Drawer (full record). Export includes all Issues columns for the
-                  filtered set.
+                <p className="text-xs text-ink-muted">
+                  {issueTotal.toLocaleString()} records. The export includes every column.
                 </p>
               </div>
             </div>
@@ -604,11 +566,11 @@ function InvestigationPageInner() {
             await copyMaintenanceRecordToClipboard(issue);
             pushToast("success", "Copied maintenance record");
           } catch (e) {
-            pushToast("error", e instanceof Error ? e.message : "Copy failed");
+            pushToast("error", toUserMessage(e, "Copy failed"));
           }
         }}
       />
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
@@ -616,7 +578,7 @@ function InvestigationPageInner() {
 export default function InvestigationPage() {
   return (
     <Suspense
-      fallback={<div className={`${dashboardPanel} p-6 text-sm text-zinc-500`}>Loading…</div>}
+      fallback={<div className={`${dashboardPanel} p-6 text-sm text-ink-muted`}>Loading…</div>}
     >
       <InvestigationPageInner />
     </Suspense>

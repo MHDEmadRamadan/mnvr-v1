@@ -3,6 +3,8 @@
 import { memo, useCallback } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
+import { Button } from "@/components/ui/button";
+import { IssueCard } from "@/components/issues/IssueCard";
 import { DataTable } from "@/components/data-table/DataTable";
 import { TableActionButton, TableRowActions } from "@/components/data-table/TableRowActions";
 import type { SortState } from "@/components/data-table/types";
@@ -21,6 +23,8 @@ type RecycleBinTableProps = {
   onSortChange: (next: SortState) => void;
   onRestore: (issue: Issue) => void;
   onPermanentDelete: (issue: Issue) => void;
+  filtered: boolean;
+  onClearFilters: () => void;
 };
 
 export const RecycleBinTable = memo(function RecycleBinTable({
@@ -34,10 +38,12 @@ export const RecycleBinTable = memo(function RecycleBinTable({
   onSortChange,
   onRestore,
   onPermanentDelete,
+  filtered,
+  onClearFilters,
 }: RecycleBinTableProps) {
   const renderActions = useCallback(
     (row: Issue) => (
-      <TableRowActions className="max-sm:grid-cols-1">
+      <TableRowActions>
         <TableActionButton
           variant="secondary"
           disabled={!isRecycleBinRestoreEligible(row.deletedAt, new Date())}
@@ -76,7 +82,15 @@ export const RecycleBinTable = memo(function RecycleBinTable({
       onRowSelectionChange={onRowSelectionChange}
       skeletonRows={pageSize}
       embedded
-      emptyTitle="Recycle bin is empty"
+      renderCard={(row) => <IssueCard issue={row} />}
+      emptyTitle={filtered ? "No deleted issues match these filters" : "Recycle Bin is empty"}
+      emptyAction={
+        filtered ? (
+          <Button variant="secondary" size="sm" onClick={onClearFilters}>
+            Show all deleted issues
+          </Button>
+        ) : undefined
+      }
       emptyDescription="Deleted issues appear here for 30 days, then are permanently removed."
     />
   );

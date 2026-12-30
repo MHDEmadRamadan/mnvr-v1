@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildPlainIssueXlsxArrayBuffer } from "@/lib/issues/export-plain-xlsx";
 import { describe, it } from "node:test";
 import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
@@ -6,7 +7,6 @@ import type { DataTableColumn } from "@/components/data-table/types";
 import {
   buildIssueCsvString,
   buildIssueExportTable,
-  buildIssueXlsxArrayBuffer,
   escapeCsvField,
   formatExportCell,
   formatExportDateTime,
@@ -109,7 +109,7 @@ describe("issues export pipeline", () => {
     const csv = buildIssueCsvString(table);
     assert.ok(csv.startsWith("Vehicle,Issue Type,IMEI,Description\r\n"));
 
-    const buffer = buildIssueXlsxArrayBuffer(table);
+    const buffer = buildPlainIssueXlsxArrayBuffer(table);
     const wb = XLSX.read(buffer, { type: "array" });
     const sheet = wb.Sheets.Issues;
     assert.equal(sheet.A1?.v, "Vehicle");
@@ -159,7 +159,7 @@ describe("issues export pipeline", () => {
   it("selected 1 row → Excel contains exactly 1 data row with values", () => {
     const table = buildIssueExportTable([sampleIssue()], columns);
     assert.equal(table.rows.length, 1);
-    const buffer = buildIssueXlsxArrayBuffer(table);
+    const buffer = buildPlainIssueXlsxArrayBuffer(table);
     const wb = XLSX.read(buffer, { type: "array" });
     const sheet = wb.Sheets.Issues;
     assert.ok(sheet);
@@ -180,7 +180,7 @@ describe("issues export pipeline", () => {
     ];
     const table = buildIssueExportTable(issues, columns);
     assert.equal(table.rows.length, 3);
-    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
+    const wb = XLSX.read(buildPlainIssueXlsxArrayBuffer(table), { type: "array" });
     const sheet = wb.Sheets.Issues;
     assert.equal(sheet.A2?.v, "111");
     assert.equal(sheet.A3?.v, "222");
@@ -195,7 +195,7 @@ describe("issues export pipeline", () => {
     ];
     const table = buildIssueExportTable(issues, columns);
     const csvLines = buildIssueCsvString(table).split("\r\n");
-    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
+    const wb = XLSX.read(buildPlainIssueXlsxArrayBuffer(table), { type: "array" });
     const sheet = wb.Sheets.Issues;
 
     assert.equal(csvLines.length - 1, table.rows.length);
@@ -213,7 +213,7 @@ describe("issues export pipeline", () => {
       [sampleIssue({ vehicleNumber: "012345", deviceImei: "123456789012345" })],
       columns,
     );
-    const sheet = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" }).Sheets.Issues;
+    const sheet = XLSX.read(buildPlainIssueXlsxArrayBuffer(table), { type: "array" }).Sheets.Issues;
     assert.equal(sheet.A2?.t, "s");
     assert.equal(sheet.B2?.t, "s");
     assert.equal(String(sheet.B2?.v), "123456789012345");

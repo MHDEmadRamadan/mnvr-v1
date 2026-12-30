@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, type ReactNode } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
+import { IssueCard, ISSUE_CARD_SORTS } from "@/components/issues/IssueCard";
 import { DataTable } from "@/components/data-table/DataTable";
 import { TableActionButton, TableRowActions } from "@/components/data-table/TableRowActions";
 import type { SortState } from "@/components/data-table/types";
@@ -28,6 +29,9 @@ type IssuesDashboardTableProps = {
   onDelete: (issue: Issue) => void;
   onCopy: (issue: Issue) => void;
   canDelete?: boolean;
+  emptyTitle: string;
+  emptyDescription: string;
+  emptyAction?: ReactNode;
 };
 
 export const IssuesDashboardTable = memo(function IssuesDashboardTable({
@@ -48,6 +52,9 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
   onDelete,
   onCopy,
   canDelete = false,
+  emptyTitle,
+  emptyDescription,
+  emptyAction,
 }: IssuesDashboardTableProps) {
   const renderActions = useCallback(
     (row: Issue) => (
@@ -94,8 +101,11 @@ export const IssuesDashboardTable = memo(function IssuesDashboardTable({
       onRowSelectionChange={onRowSelectionChange}
       skeletonRows={pageSize}
       embedded
-      emptyTitle="No issues found"
-      emptyDescription="Adjust filters or create a new issue for a device."
+      renderCard={(row) => <IssueCard issue={row} />}
+      cardSorts={ISSUE_CARD_SORTS}
+      emptyTitle={emptyTitle}
+      emptyDescription={emptyDescription}
+      emptyAction={emptyAction}
     />
   );
 });

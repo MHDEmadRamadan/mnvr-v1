@@ -122,11 +122,13 @@ describe("recycle bin 30-day retention", () => {
 describe("recycle bin retention permissions and query scope", () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-  it("keeps Recycle Bin admin-only in AuthGate and Sidebar", () => {
+  it("keeps Recycle Bin admin-only in AuthGate and the menu", async () => {
     const authGate = readFileSync(join(repoRoot, "src", "components", "auth", "AuthGate.tsx"), "utf8");
-    const sidebar = readFileSync(join(repoRoot, "src", "components", "layout", "Sidebar.tsx"), "utf8");
+    const { navFor } = await import("@/components/layout/nav");
     assert.match(authGate, /pathname\.startsWith\("\/issues\/recycle-bin"\)/);
-    assert.match(sidebar, /href:\s*"\/issues\/recycle-bin"[\s\S]*adminOnly:\s*true/);
+    const links = (admin: boolean) => navFor(admin).flatMap((g) => g.items.map((i) => i.href));
+    assert.deepEqual(links(false), ["/issues", "/profile"]);
+    assert.ok(links(true).includes("/issues/recycle-bin"));
   });
 
   it("keeps Analytics on the active-issues filter path", () => {

@@ -75,7 +75,7 @@ describe("analytics filter propagation", () => {
     assert.equal(roundTrip.createdById, "u1");
     const lines = describeIssueQueryFilters(roundTrip);
     assert.ok(lines.some((l) => l.includes("Created By: Ahmed")));
-    assert.ok(lines.some((l) => l.includes("exact created_by")));
+    assert.ok(lines.some((l) => l.includes("One employee")));
   });
 });
 

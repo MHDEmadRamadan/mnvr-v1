@@ -23,11 +23,8 @@ import {
   updateIssue as apiUpdate,
   type IssuesDbCounts,
 } from "@/lib/issues-api";
+import { toUserMessage } from "@/lib/user-error";
 import { subscribeToIssueChanges } from "@/lib/issues/issues-realtime";
-
-function toErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong";
-}
 
 const EMPTY_KPIS: IssueKpis = { total: 0, uniqueIssues: 0, issuesThisMonth: 0 };
 
@@ -99,8 +96,10 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     [],
   );
 
-  const applyError = useCallback((e: unknown) => {
-    setError(toErrorMessage(e));
+  /** A failed background refresh keeps the rows on screen; a failed new query has nothing right to show. */
+  const applyError = useCallback((e: unknown, keepRows: boolean) => {
+    setError(toUserMessage(e, "The list could not be loaded. Try again."));
+    if (keepRows) return;
     setItems([]);
     setTotal(0);
     setSafePage(1);
@@ -124,7 +123,7 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
         applyResult(pageResult, kpiData);
       } catch (e) {
         if (gen !== fetchGen.current) return;
-        applyError(e);
+        applyError(e, !showLoading);
       } finally {
         if (gen === fetchGen.current) setLoading(false);
       }

@@ -44,18 +44,18 @@ function Field({
 }) {
   return (
     <div className={span === 2 ? "sm:col-span-2" : undefined}>
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <dt className="text-xs text-ink-muted">
         {label}
       </dt>
-      <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-50">{children}</dd>
+      <dd className="mt-1 text-sm font-medium text-ink">{children}</dd>
     </div>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-zinc-200/80 bg-zinc-50/40 dark:border-zinc-800 dark:bg-zinc-900/30">
-      <h3 className="border-b border-zinc-200/80 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+    <section className="rounded-lg border border-line bg-subtle">
+      <h3 className="border-b border-line px-4 py-2.5 text-sm font-semibold text-ink-muted">
         {title}
       </h3>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2">{children}</dl>
@@ -127,12 +127,11 @@ function JordanReportedHeaderBadge({ issue }: { issue: Issue }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/35"
+      className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info ring-1 ring-info-line"
       title={tip}
       aria-label={tip?.replace(/\n/g, ", ")}
     >
-      <span aria-hidden>🇯🇴</span>
-      JO Reported
+      Reported to Jordan
     </span>
   );
 }
@@ -145,50 +144,41 @@ function JordanTeamCard({ issue }: { issue: Issue }) {
     <section
       className={
         reported
-          ? "rounded-xl border border-sky-500/30 bg-sky-500/[0.07] shadow-sm dark:border-sky-400/25 dark:bg-sky-400/10"
-          : "rounded-xl border border-zinc-200/80 bg-zinc-50/40 dark:border-zinc-800 dark:bg-zinc-900/30"
+          ? "rounded-lg border border-info-line bg-info-soft"
+          : "rounded-lg border border-line bg-subtle"
       }
       aria-label="Reported to Jordan Team"
     >
-      <h3 className="flex items-center gap-2 border-b border-sky-500/20 px-4 py-3 text-xs font-bold uppercase tracking-widest text-sky-800 dark:border-sky-400/20 dark:text-sky-300">
-        <span className="text-base leading-none" aria-hidden>
-          🇯🇴
-        </span>
-        <span className="flex flex-col gap-0.5 normal-case tracking-normal">
-          <span className="text-[11px] font-bold uppercase tracking-widest">Reported to Jordan Team</span>
-          <span className="text-[10px] font-medium normal-case tracking-normal text-sky-700/80 dark:text-sky-400/80">
-            JO report status — whether this issue was sent to the Jordan team
-          </span>
-        </span>
+      <h3 className="flex items-center gap-2 border-b border-info-line px-4 py-3 text-sm font-semibold text-info">
+        Reported to Jordan team
       </h3>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2">
         <Field label="Report status">
           {reported ? (
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-800 dark:text-sky-300">
-              <span aria-hidden>✓</span>
-              Sent to Jordan Team
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-info">
+              Sent to Jordan team
             </span>
           ) : (
-            <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              Not sent to Jordan Team
+            <span className="text-sm font-medium text-ink-muted">
+              Not sent
             </span>
           )}
         </Field>
         <Field label="Reviewed by">
           {by === "—" ? <EmptyCell /> : <span className="break-words">{by}</span>}
         </Field>
-        <Field label="Report Date">
+        <Field label="Report date">
           {issue.jordanReportedAt ? (
-            <span className="text-sm text-zinc-700 dark:text-zinc-300">
+            <span className="text-sm text-ink-soft">
               {formatDisplayDate(issue.jordanReportedAt)}
             </span>
           ) : (
             <EmptyCell />
           )}
         </Field>
-        <Field label="Report Note" span={2}>
+        <Field label="Report note" span={2}>
           {note ? (
-            <span className="whitespace-pre-wrap break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
+            <span className="whitespace-pre-wrap break-words text-sm font-medium text-ink">
               {note}
             </span>
           ) : (
@@ -224,20 +214,20 @@ function IssueCategoryItem({
     <div
       className={
         inactive
-          ? "rounded-lg border border-zinc-200/60 bg-zinc-50/50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-zinc-900/20"
-          : "rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5 dark:border-amber-400/20 dark:bg-amber-400/10"
+          ? "rounded-lg border border-line bg-subtle px-3 py-2.5"
+          : "rounded-lg border border-warn-line bg-warn-soft px-3 py-2.5"
       }
     >
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <p className="text-xs text-ink-muted">
         {label}
       </p>
       <div className="mt-1.5">
         {display === "—" ? (
           <EmptyCell />
         ) : inactive ? (
-          <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">{display}</span>
+          <span className="text-sm font-normal text-ink-faint">{display}</span>
         ) : (
-          <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{display}</span>
+          <span className="text-sm font-semibold text-ink">{display}</span>
         )}
       </div>
     </div>
@@ -246,14 +236,14 @@ function IssueCategoryItem({
 
 function IssueInformationSection({ issue }: { issue: Issue }) {
   return (
-    <section className="rounded-xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950/40">
-      <h3 className="border-b border-zinc-200/80 px-4 py-3 text-xs font-bold uppercase tracking-widest text-zinc-700 dark:border-zinc-800 dark:text-zinc-200">
-        Issue Information
+    <section className="rounded-lg border border-line bg-surface">
+      <h3 className="border-b border-line px-4 py-3 text-sm font-semibold text-ink-soft">
+        Issue
       </h3>
       <div className="space-y-3 p-4">
-        <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/80 px-3 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-            Issue Type
+        <div className="rounded-lg border border-line bg-subtle px-3 py-3">
+          <p className="text-xs text-ink-muted">
+            Issue type
           </p>
           <div className="mt-1.5">
             {issue.issueType ? (
@@ -264,10 +254,10 @@ function IssueInformationSection({ issue }: { issue: Issue }) {
           </div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <IssueCategoryItem label="Motherboard Issue" value={issue.motherboardIssue} />
-          <IssueCategoryItem label="PMM Issue" value={issue.pmmIssue} />
-          <IssueCategoryItem label="SSD Issue" value={issue.ssdIssue} />
-          <IssueCategoryItem label="Other Issue" value={issue.otherIssue} />
+          <IssueCategoryItem label="Motherboard" value={issue.motherboardIssue} />
+          <IssueCategoryItem label="PMM" value={issue.pmmIssue} />
+          <IssueCategoryItem label="SSD" value={issue.ssdIssue} />
+          <IssueCategoryItem label="Other" value={issue.otherIssue} />
         </div>
       </div>
     </section>
@@ -293,7 +283,7 @@ function ReplacementChangeField({ label, value }: { label: string; value: unknow
   if (!hasReplacementChange(value)) {
     return (
       <Field label={label}>
-        <span className="text-xs font-normal text-zinc-400 dark:text-zinc-500">Not changed</span>
+        <span className="text-xs font-normal text-ink-faint">Not changed</span>
       </Field>
     );
   }
@@ -308,10 +298,10 @@ function ReplacementChangeField({ label, value }: { label: string; value: unknow
 function MetaItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <p className="text-xs text-ink-muted">
         {label}
       </p>
-      <p className="mt-0.5 text-sm font-medium text-zinc-800 dark:text-zinc-100">{value}</p>
+      <p className="mt-0.5 text-sm font-medium text-ink">{value}</p>
     </div>
   );
 }
@@ -320,8 +310,8 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
   const description = sanitizeText(issue.description);
 
   return (
-    <header className="space-y-4 rounded-xl border border-zinc-200/90 bg-gradient-to-b from-zinc-50 to-white p-4 shadow-sm dark:border-zinc-800 dark:from-zinc-900/80 dark:to-zinc-950">
-      <div className="flex flex-wrap items-center gap-2">
+    <header className="space-y-4 rounded-lg border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {issue.flespiStatus ? (
           <StatusPill value={sanitizeText(issue.flespiStatus)} variant="flespi" />
         ) : null}
@@ -333,9 +323,9 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Vehicle at this visit</p>
-          <p className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">Vehicle at this visit</p>
+          <p className="mt-1 text-lg font-semibold tracking-tight text-ink">
             {sanitizeText(issue.vehicleNumber) === "—" ? (
               <EmptyCell />
             ) : (
@@ -343,28 +333,28 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
             )}
           </p>
         </div>
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">IMEI</p>
-          <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">IMEI</p>
+          <p className="mt-1 break-all font-mono text-base font-semibold text-ink">
             {sanitizeText(issue.deviceImei) === "—" ? <EmptyCell /> : issue.deviceImei}
           </p>
         </div>
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Repeat Count</p>
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">Repeat count</p>
           <div className="mt-1.5">
             <RepeatCountBadge count={issue.repeatCount ?? 1} />
           </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-zinc-200/80 bg-white/90 px-3 py-3 dark:border-zinc-700/80 dark:bg-zinc-900/50">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Description</p>
+      <div className="rounded-lg border border-line bg-surface px-3 py-3">
+        <p className="text-xs text-ink-muted">Description</p>
         {description === "—" ? (
           <p className="mt-1.5">
             <EmptyCell />
           </p>
         ) : (
-          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink">
             {issue.description}
           </p>
         )}
@@ -464,12 +454,12 @@ function SharedReadingsBox({ issue }: { issue: Issue }) {
   return (
     <section
       aria-label="Stored readings, visit unknown"
-      className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4"
+      className="rounded-lg border border-warn-line bg-warn-soft p-4"
     >
-      <h3 className="text-xs font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300">
+      <h3 className="text-sm font-semibold text-warn">
         Stored readings, visit unknown
       </h3>
-      <p className="mt-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+      <p className="mt-1.5 text-sm text-ink-soft">
         This device has several older visits but only one stored set of these readings. We cannot tell which
         visit they belong to.
       </p>

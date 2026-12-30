@@ -214,6 +214,8 @@ export function useIssueColumns(allKeys: string[], options?: UseIssueColumnsOpti
     commitPrefs({ visible: allKeys });
   }, [commitPrefs, allKeys]);
 
+  const showOnlyColumns = useCallback((ids: string[]) => commitPrefs({ visible: ids }), [commitPrefs]);
+
   const hideAllColumns = useCallback(() => {
     commitPrefs({ visible: [...LOCKED_COLUMN_KEYS] });
   }, [commitPrefs]);
@@ -231,6 +233,7 @@ export function useIssueColumns(allKeys: string[], options?: UseIssueColumnsOpti
     resetColumnOrder,
     showAllColumns,
     hideAllColumns,
+    showOnlyColumns,
     isLocked,
   };
 }

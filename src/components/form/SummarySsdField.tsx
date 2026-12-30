@@ -103,18 +103,18 @@ export function SummarySsdField({
     >
       <div className="space-y-2" {...fieldControlAriaProps(controlId, error)}>
         {entries.length === 0 && !adding ? (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">No SSD issues recorded.</p>
+          <p className="text-xs text-ink-muted">No SSD issues recorded.</p>
         ) : null}
 
         <ul className="space-y-2">
           {entries.map((entry, index) => (
             <li
               key={entryKey(entry, index)}
-              className="flex flex-wrap items-end gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50/50 p-2 dark:border-zinc-800 dark:bg-zinc-900/40"
+              className="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-subtle p-2"
             >
               {entry.kind === "raw" ? (
                 <label className="min-w-[10rem] flex-1 text-xs">
-                  <span className="mb-1 block font-medium text-zinc-500">Legacy note</span>
+                  <span className="mb-1 block font-medium text-ink-muted">Legacy note</span>
                   <input
                     className={inputClass(error)}
                     value={entry.text}
@@ -124,7 +124,7 @@ export function SummarySsdField({
               ) : entry.kind === "other" ? (
                 <>
                   <label className="min-w-[8rem] flex-1 text-xs">
-                    <span className="mb-1 block font-medium text-zinc-500">Issue name</span>
+                    <span className="mb-1 block font-medium text-ink-muted">Issue name</span>
                     <input
                       className={inputClass(error)}
                       value={entry.name}
@@ -132,7 +132,7 @@ export function SummarySsdField({
                     />
                   </label>
                   <label className="min-w-[6rem] flex-1 text-xs">
-                    <span className="mb-1 block font-medium text-zinc-500">Value</span>
+                    <span className="mb-1 block font-medium text-ink-muted">Value</span>
                     <input
                       className={inputClass(error)}
                       value={entry.value}
@@ -142,7 +142,7 @@ export function SummarySsdField({
                 </>
               ) : (
                 <label className="min-w-[8rem] flex-1 text-xs">
-                  <span className="mb-1 block font-medium text-zinc-500">
+                  <span className="mb-1 block font-medium text-ink-muted">
                     {knownSummaryLabel(entry.kind)}
                     {entry.kind === "maxTemp" ? " (°C)" : ""}
                   </span>
@@ -157,7 +157,7 @@ export function SummarySsdField({
               )}
               <button
                 type="button"
-                className="rounded-md px-2 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-200/80 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                className="rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-line hover:text-ink"
                 onClick={() => removeEntry(index)}
               >
                 Remove
@@ -167,9 +167,9 @@ export function SummarySsdField({
         </ul>
 
         {adding ? (
-          <div className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-zinc-300 p-2 dark:border-zinc-700">
+          <div className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-line-strong p-2">
             <label className="min-w-[9rem] text-xs">
-              <span className="mb-1 block font-medium text-zinc-500">Issue type</span>
+              <span className="mb-1 block font-medium text-ink-muted">Issue type</span>
               <select
                 className={inputClass(error)}
                 value={draftKind}
@@ -184,7 +184,7 @@ export function SummarySsdField({
             </label>
             {draftKind === "other" ? (
               <label className="min-w-[8rem] flex-1 text-xs">
-                <span className="mb-1 block font-medium text-zinc-500">Issue name</span>
+                <span className="mb-1 block font-medium text-ink-muted">Issue name</span>
                 <input
                   className={inputClass(error)}
                   value={draftName}
@@ -194,7 +194,7 @@ export function SummarySsdField({
               </label>
             ) : null}
             <label className="min-w-[6rem] flex-1 text-xs">
-              <span className="mb-1 block font-medium text-zinc-500">
+              <span className="mb-1 block font-medium text-ink-muted">
                 {draftKind === "maxTemp" ? "Value (°C)" : "Value"}
               </span>
               <input
@@ -207,14 +207,14 @@ export function SummarySsdField({
             </label>
             <button
               type="button"
-              className="rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+              className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-on-accent"
               onClick={addEntry}
             >
               Add
             </button>
             <button
               type="button"
-              className="rounded-md px-2 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-200/80 dark:hover:bg-zinc-800"
+              className="rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-line"
               onClick={() => {
                 setAdding(false);
                 setDraftValue("");
@@ -227,7 +227,7 @@ export function SummarySsdField({
         ) : (
           <button
             type="button"
-            className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-soft hover:bg-subtle"
             onClick={() => {
               setAdding(true);
               setDraftKind((availableKinds[0]?.kind as DraftKind) ?? "other");

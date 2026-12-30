@@ -112,7 +112,7 @@ export function AnalyticsPrintExportBar({
       <div className="analytics-no-print flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-subtle"
           onClick={runPrint}
         >
           Print
@@ -127,17 +127,17 @@ export function AnalyticsPrintExportBar({
             {exporting ? "Exporting…" : "Export"}
           </button>
           {menuOpen ? (
-            <div className="absolute right-0 z-20 mt-1 min-w-[14rem] rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="absolute right-0 z-20 mt-1 min-w-[14rem] rounded-lg border border-line bg-surface py-1 shadow-lg">
               <button
                 type="button"
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-subtle"
                 onClick={() => void runExport("csv")}
               >
                 Export Filtered to CSV
               </button>
               <button
                 type="button"
-                className="block w-full px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-subtle"
                 onClick={() => void runExport("xlsx")}
               >
                 Export Filtered to Excel (.xlsx)

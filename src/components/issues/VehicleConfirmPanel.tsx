@@ -36,9 +36,9 @@ export function VehicleConfirmPanel({
   return (
     <div
       role="alert"
-      className="space-y-3 border-t border-amber-500/30 bg-amber-500/[0.06] px-5 py-4 dark:bg-amber-400/10"
+      className="space-y-3 rounded-lg border border-warn-line bg-warn-soft px-4 py-3"
     >
-      <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+      <p className="text-sm font-semibold text-warn">
         Nothing is saved yet. Please confirm the vehicle change, then save again.
       </p>
       {requests.map((request) => {
@@ -52,9 +52,9 @@ export function VehicleConfirmPanel({
               checked={Boolean(confirmed[request.kind])}
               onChange={(e) => onConfirm(request.kind, e.target.checked)}
             />
-            <span className="text-sm text-zinc-800 dark:text-zinc-200">
+            <span className="text-sm text-ink">
               <span className="font-medium">{label}</span>
-              <span className="block text-xs text-zinc-600 dark:text-zinc-400">{effect}</span>
+              <span className="block text-xs text-ink-soft">{effect}</span>
             </span>
           </label>
         );

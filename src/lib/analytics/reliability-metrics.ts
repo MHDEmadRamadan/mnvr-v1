@@ -1,6 +1,6 @@
 /**
  * Reliability & Chronic Analytics — pure aggregation over the scoped Issues set.
- * Chronic = vehicle + IMEI pairs with shared repeat_count ≥ 4 (pair volume, not same-failure).
+ * Chronic = vehicle + IMEI pairs with shared 4 or more visits (pair volume, not same-failure).
  */
 
 import type { Issue, IssueQueryFilters } from "@/types/issue";
@@ -435,17 +435,17 @@ export function computeReliabilityMetrics(
   }
 
   const chronicTrust =
-    "repeat_count is shared pair issue volume (vehicle + IMEI), not same-failure recurrence.";
+    "The repeat count is the number of visits for the same vehicle and device, not repeats of the same fault.";
 
   const summaryDrills = {
-    allIssues: drill("All scoped issues", breadcrumbRoot, baseFilters),
-    allPairs: drill("All vehicle + IMEI pairs in scope", [...breadcrumbRoot, "Pairs"], baseFilters, {
+    allIssues: drill("All selected issues", breadcrumbRoot, baseFilters),
+    allPairs: drill("All vehicles and devices selected", [...breadcrumbRoot, "Pairs"], baseFilters, {
       view: "pairs",
       pairMinRepeat: 1,
       trust: "trusted",
       trustNote: chronicTrust,
     }),
-    chronicPairs: drill("Chronic pairs (repeat_count ≥ 4)", [...breadcrumbRoot, "Chronic pairs"], baseFilters, {
+    chronicPairs: drill("Chronic pairs (4 or more visits)", [...breadcrumbRoot, "Chronic pairs"], baseFilters, {
       view: "pairs",
       pairMinRepeat: CHRONIC_REPEAT_THRESHOLD,
       trust: "trusted",
@@ -485,7 +485,7 @@ export function computeReliabilityMetrics(
           pairScopeCountMax: maxScope,
           trust: "trusted",
           trustNote:
-            "Bands use issue count within the current filter scope (intensity), not lifetime same-failure recurrence.",
+            "Groups count the selected issues only, not the device's whole life.",
         },
       ),
       drillIssues: drill(
@@ -607,7 +607,7 @@ export function computeReliabilityMetrics(
         },
       ),
       drillChronicPairsWithJordan: drill(
-        "Chronic pairs with ≥1 Jordan report in scope",
+        "Chronic pairs with a Jordan report",
         [...breadcrumbRoot, "Jordan", "Pairs"],
         baseFilters,
         {
@@ -615,7 +615,7 @@ export function computeReliabilityMetrics(
           pairMinRepeat: CHRONIC_REPEAT_THRESHOLD,
           pairRequireJordan: true,
           trust: "trusted",
-          trustNote: "Pairs with Jordan activity among issues in the current filter scope.",
+          trustNote: "Vehicle and device pairs with a Jordan report among the selected issues.",
         },
       ),
     },
@@ -624,9 +624,9 @@ export function computeReliabilityMetrics(
       chronicIssuesNew,
       chronicIssuesUsed,
       trustNote:
-        "Latest replacement snapshot on the device — not issue-time causation or proof the replacement resolved the pattern.",
+        "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
       drillLinked: drill(
-        "Chronic-pair issues with replacement snapshot",
+        "Chronic-pair issues with a replacement",
         [...breadcrumbRoot, "Replacements"],
         baseFilters,
         {
@@ -634,16 +634,16 @@ export function computeReliabilityMetrics(
           requireAnyReplacement: true,
           trust: "caveat",
           trustNote:
-            "Latest replacement snapshot — not issue-time causation.",
+            "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
         },
       ),
     },
     trustNotes: [
       chronicTrust,
-      "Intensity bands use issues counted within the current filter scope for each vehicle + IMEI pair.",
-      "Vehicle concentration and Vehicle+IMEI chronic pairs are different grains — do not merge them.",
-      "Replacement overlap uses the latest device snapshot only.",
-      "device_vehicle_history is not used for causation; repeat_count already applies history-aware vehicle grain in the database.",
+      "The groups count the selected issues for each vehicle and device.",
+      "Vehicle totals and vehicle-and-device pairs count different things. Do not add them together.",
+      "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
+      "The repeat count uses the vehicle each device was on at the time of the visit.",
     ],
   };
 }

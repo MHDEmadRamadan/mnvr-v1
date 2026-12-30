@@ -17,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Issues Dashboard",
-  description: "MNVR device maintenance issues dashboard",
+  title: { default: "MNVR DevicePulse", template: "%s · MNVR DevicePulse" },
+  description: "Maintenance records for MNVR devices and vehicles",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -32,7 +33,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-gray-50 text-gray-900 transition-colors duration-200 dark:bg-gray-950 dark:text-gray-100">
+      <body className="min-h-full bg-canvas font-sans text-ink">
         <ThemeInit />
         <AuthProvider>
           <AuthGate>

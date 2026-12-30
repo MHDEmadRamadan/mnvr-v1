@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
 import { useIssues } from "@/hooks/useIssues";
@@ -10,6 +9,10 @@ import { useToasts } from "@/hooks/useToasts";
 import { toIssueQueryFilters } from "@/lib/issue-filters";
 import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
+import { toUserMessage } from "@/lib/user-error";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { IssueFilters } from "@/components/IssueFilters";
 import { RecycleBinToolbar } from "@/components/issues/RecycleBinToolbar";
@@ -24,7 +27,7 @@ export default function RecycleBinPageClient() {
     filters, debouncedFilters, initialFilterState,
     handleFilterChange: onFilterChange, clearFilters: onClearFilters,
   } = useUrlSyncedFilters();
-  const { toasts, pushToast } = useToasts();
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const [pageSize, setPageSize] = useState(ISSUES_DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(1);
@@ -59,6 +62,7 @@ export default function RecycleBinPageClient() {
     safePage,
     loading,
     error,
+    refetch,
     restore,
     restoreMany,
     permanentDelete,
@@ -106,7 +110,7 @@ export default function RecycleBinPageClient() {
       pushToast("success", "Issue restored");
       setRestoreTarget(null);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Restore failed");
+      pushToast("error", toUserMessage(e, "Restore failed"));
     }
   }, [restoreTarget, restore, pushToast]);
 
@@ -117,7 +121,7 @@ export default function RecycleBinPageClient() {
       pushToast("success", `Restored ${ids.length} issues`);
       setBulkRestoreOpen(false);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Bulk restore failed");
+      pushToast("error", toUserMessage(e, "Bulk restore failed"));
     }
   }, [selectedIds, restoreMany, pushToast]);
 
@@ -128,7 +132,7 @@ export default function RecycleBinPageClient() {
       pushToast("success", "Issue permanently deleted");
       setDeleteTarget(null);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Permanent delete failed");
+      pushToast("error", toUserMessage(e, "Permanent delete failed"));
     }
   }, [deleteTarget, permanentDelete, pushToast]);
 
@@ -139,46 +143,45 @@ export default function RecycleBinPageClient() {
       pushToast("success", `Permanently deleted ${ids.length} issues`);
       setBulkDeleteOpen(false);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Bulk permanent delete failed");
+      pushToast("error", toUserMessage(e, "Bulk permanent delete failed"));
     }
   }, [selectedIds, permanentDeleteMany, pushToast]);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Recycle Bin
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Soft-deleted issues are kept for 30 days, then permanently deleted
-          </p>
-        </div>
-        <Link
-          href="/issues"
-          className="text-sm font-medium text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-300"
+    <div className="space-y-4">
+      <PageHeader
+        title="Recycle Bin"
+        description="Deleted issues stay here for 30 days, then they are removed for good."
+      />
+
+      {error ? (
+        <Alert
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          }
         >
-          Back to Issues
-        </Link>
-      </header>
+          {error}
+        </Alert>
+      ) : null}
 
-      <div className={`${dashboardPanel} flex flex-col overflow-hidden`}>
-        <RecycleBinToolbar
-          selectedCount={selectedIds.length}
-          onClearFilters={clearFilters}
-          onBulkRestore={() => setBulkRestoreOpen(true)}
-          onBulkPermanentDelete={() => setBulkDeleteOpen(true)}
-          hasActiveFilters={hasActiveIssueFilters(filters)}
-        />
-
+      <div className={`${dashboardPanel} flex flex-col`}>
         <IssueFilters
           value={filters}
           onChange={handleFilterChange}
           resetState={initialFilterState}
           recycleBinOnly
+          actions={
+            <RecycleBinToolbar
+              selectedCount={selectedIds.length}
+              onBulkRestore={() => setBulkRestoreOpen(true)}
+              onBulkPermanentDelete={() => setBulkDeleteOpen(true)}
+            />
+          }
         />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line">
           <RecycleBinTable
             items={items}
             loading={loading}
@@ -190,6 +193,8 @@ export default function RecycleBinPageClient() {
             onSortChange={handleSortChange}
             onRestore={setRestoreTarget}
             onPermanentDelete={setDeleteTarget}
+            filtered={hasActiveIssueFilters(filters)}
+            onClearFilters={clearFilters}
           />
 
           <IssuePagination
@@ -207,15 +212,6 @@ export default function RecycleBinPageClient() {
         </div>
       </div>
 
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
-        >
-          {error}
-        </div>
-      ) : null}
-
       <DeleteConfirmModal
         open={!!restoreTarget}
         title="Restore issue?"
@@ -225,6 +221,7 @@ export default function RecycleBinPageClient() {
             : ""
         }
         confirmLabel="Restore"
+        tone="default"
         busyLabel="Restoring…"
         onClose={() => setRestoreTarget(null)}
         onConfirm={handleConfirmRestore}
@@ -235,6 +232,7 @@ export default function RecycleBinPageClient() {
         title={`Restore ${selectedIds.length} issues?`}
         description="Selected issues will reappear on the Issues page."
         confirmLabel="Restore"
+        tone="default"
         busyLabel="Restoring…"
         onClose={() => setBulkRestoreOpen(false)}
         onConfirm={handleConfirmBulkRestore}
@@ -264,7 +262,7 @@ export default function RecycleBinPageClient() {
         onConfirm={handleConfirmBulkPermanentDelete}
       />
 
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

@@ -31,35 +31,35 @@ function IssuePaginationComponent({
   const rangeEnd = Math.min(safePage * pageSize, total);
 
   const shellClass = embedded
-    ? "flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-zinc-200/80 bg-zinc-50/80 px-4 py-3 dark:border-zinc-800/80 dark:bg-zinc-950/50"
-    : "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white px-4 py-3 shadow-sm dark:border-zinc-800/80 dark:bg-zinc-900";
+    ? "flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line bg-subtle px-4 py-3"
+    : "flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3";
 
   return (
     <nav aria-label="Table pagination" className={shellClass}>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-ink-soft">
         {total === 0 ? (
           <span>No matching records</span>
         ) : (
           <>
             Showing{" "}
-            <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
+            <span className="font-medium tabular-nums text-ink">
               {rangeStart}–{rangeEnd}
             </span>{" "}
             of{" "}
-            <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
+            <span className="font-medium tabular-nums text-ink">
               {total.toLocaleString()}
             </span>
-            <span className="mx-2 text-zinc-300 dark:text-zinc-700">·</span>
+            <span className="mx-2 text-ink-faint">·</span>
             Page{" "}
-            <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{safePage}</span> of{" "}
-            <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{totalPages}</span>
+            <span className="font-medium tabular-nums text-ink">{safePage}</span> of{" "}
+            <span className="font-medium tabular-nums text-ink">{totalPages}</span>
           </>
         )}
       </p>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {hidePageSize ? null : (
-          <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <span className="whitespace-nowrap">Rows per page</span>
             <select
               className={`${dashboardSelect} w-auto min-w-[4.5rem]`}

@@ -362,8 +362,8 @@ function buildCategoryInvestigation(
 
   const summaryText =
     totalIssues === 0
-      ? `No ${def.shortLabel} issues in the selected scope.`
-      : `${def.shortLabel}-related issues account for ${percentOfScoped}% of recorded issues in the selected scope (${totalIssues} of ${scopedTotal}). Top 10 vehicles contribute ${top10VehicleShare}% of ${def.shortLabel} issues. ${jordanCount} ${def.shortLabel} issues were reported to Jordan. ${chronicPairs.length} vehicle/IMEI pairs fall into the chronic-pair definition (repeat_count ≥ 4).`;
+      ? `No ${def.shortLabel} issues among the selected issues.`
+      : `${def.shortLabel}-related issues account for ${percentOfScoped}% of recorded issues among the selected issues (${totalIssues} of ${scopedTotal}). Top 10 vehicles contribute ${top10VehicleShare}% of ${def.shortLabel} issues. ${jordanCount} ${def.shortLabel} issues were reported to Jordan. ${chronicPairs.length} vehicle/IMEI pairs fall into the chronic-pair definition (4 or more visits).`;
 
   const replacementPartFilter =
     field === "ssdIssue"
@@ -388,11 +388,11 @@ function buildCategoryInvestigation(
           requireAnyReplacement: true,
           trust: "caveat",
           trustNote:
-            "Other NEW = any NEW SSD/MB or pmm_replaced on latest snapshot — not issue-time causation.",
+            "New SSD, new motherboard or PMM replaced, as recorded on the visit.",
         }
       : {
           trust: "caveat",
-          trustNote: "Latest replacement snapshot. For PMM, uses pmm_replaced flag.",
+          trustNote: "As recorded on the visit. For PMM this means PMM replaced.",
         };
 
   const replacementUsedExtra: Partial<AnalyticsDrill> =
@@ -402,12 +402,12 @@ function buildCategoryInvestigation(
           trust: "caveat",
           trustNote:
             field === "pmmIssue"
-              ? "PMM has no USED snapshot state — this set is empty by definition."
-              : "Other USED = SSD or MB USED on latest snapshot.",
+              ? "A PMM is only recorded as replaced or not, so used is always empty."
+              : "Used SSD or used motherboard, as recorded on the visit.",
         }
       : {
           trust: "caveat",
-          trustNote: "Latest replacement snapshot. Not applicable as USED for PMM-only flag.",
+          trustNote: "As recorded on the visit.",
         };
 
   return {
@@ -467,7 +467,7 @@ function buildCategoryInvestigation(
           requireAnyReplacement: true,
           trust: "caveat",
           trustNote:
-            "Latest device replacement snapshot only — not proof of issue-time part state or causation.",
+            "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
         },
       ),
       replacementNew: drill(
@@ -498,7 +498,7 @@ function buildCategoryInvestigation(
           pairMinRepeat: 4,
           trust: "trusted",
           trustNote:
-            "High-issue vehicle/IMEI pairs (shared repeat_count ≥ 4) among issues in this category — not same-failure recurrence.",
+            "High-issue vehicle/IMEI pairs (4 or more visits) among issues in this category — not repeats of the same fault.",
         },
       ),
       top5Vehicles: drill(

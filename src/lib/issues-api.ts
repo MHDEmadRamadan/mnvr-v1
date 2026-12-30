@@ -97,13 +97,17 @@ export async function fetchIssues(params: IssueQueryParams): Promise<IssuePageRe
   const scopeExtras = scopeToRpcExtras(params.scope);
 
   let page = await pageFilteredIssueIds(params.filters, pageSize, requestedFrom, params.sort, scopeExtras);
+  // A page past the end returns no rows and so no total: ask again from the start to learn the real one.
+  if (page.total === 0 && requestedFrom > 0) {
+    page = await pageFilteredIssueIds(params.filters, pageSize, 0, params.sort, scopeExtras);
+  }
   const total = page.total;
   const totalPages = computeTotalPages(total, pageSize);
   const safePage = clampPage(params.page, totalPages);
 
-  if (safePage !== Math.max(1, params.page)) {
+  if (total > 0 && safePage !== Math.max(1, params.page) && safePage > 1) {
     const from = (safePage - 1) * pageSize;
-    page = total === 0 ? { ids: [], total: 0 } : await pageFilteredIssueIds(params.filters, pageSize, from, params.sort, scopeExtras);
+    page = await pageFilteredIssueIds(params.filters, pageSize, from, params.sort, scopeExtras);
   }
 
   const items = await fetchIssuesByIds(page.ids);

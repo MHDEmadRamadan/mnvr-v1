@@ -62,7 +62,7 @@ export function describeIssueQueryFilters(filters: IssueQueryFilters): string[] 
   const jordanReviewedBy = formatFilterValues(filters.jordanReviewedBy);
   if (jordanReviewedBy) lines.push(`Jordan Reviewed By: ${jordanReviewedBy}`);
   if (filters.createdBy?.trim()) lines.push(`Created By: ${filters.createdBy.trim()}`);
-  if (filters.createdById?.trim()) lines.push("Employee identity: exact created_by");
+  if (filters.createdById?.trim()) lines.push("One employee");
   if (filters.editedBy?.trim()) lines.push(`Edited By: ${filters.editedBy.trim()}`);
   if (filters.ssd) lines.push(`SSD status: ${filters.ssd}`);
   if (filters.motherboard) lines.push(`MB status: ${filters.motherboard}`);

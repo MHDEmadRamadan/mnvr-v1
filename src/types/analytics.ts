@@ -166,7 +166,7 @@ export type AnalyticsQueryResult =
     };
 
 export const ANALYTICS_NAV = [
-  { href: "/analytics/command-center", label: "Command Center" },
+  { href: "/analytics/command-center", label: "Overview" },
   { href: "/analytics/investigation", label: "Investigation" },
   { href: "/analytics/reliability", label: "Reliability" },
   { href: "/analytics/jordan", label: "Jordan" },

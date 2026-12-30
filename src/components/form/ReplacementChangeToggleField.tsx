@@ -42,8 +42,8 @@ export function ReplacementChangeToggleField({
           "flex items-center gap-2 rounded-lg border px-3 py-2.5 transition-colors",
           disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
           hasError && !changed
-            ? "border-red-500 bg-red-50/50 ring-1 ring-red-500/30 dark:border-red-600 dark:bg-red-950/20"
-            : "border-zinc-200/80 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-950/40",
+            ? "border-bad bg-bad-soft ring-1 ring-bad-line"
+            : "border-line bg-subtle",
         ].join(" ")}
       >
         <Checkbox
@@ -61,7 +61,7 @@ export function ReplacementChangeToggleField({
         <span
           className={[
             "text-sm",
-            hasError ? "text-red-700 dark:text-red-300" : "text-zinc-800 dark:text-zinc-200",
+            hasError ? "text-bad" : "text-ink",
           ].join(" ")}
         >
           {label}
@@ -85,7 +85,7 @@ export function ReplacementChangeToggleField({
           />
         </FieldShell>
       ) : error ? (
-        <p id={errorId} role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p id={errorId} role="alert" className="text-xs text-bad">
           {error}
         </p>
       ) : null}

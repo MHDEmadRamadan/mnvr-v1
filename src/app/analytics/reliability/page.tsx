@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AnalyticsDrill } from "@/types/analytics";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   defaultFilterState,
@@ -21,7 +22,7 @@ import type {
   ReliabilityPairRank,
 } from "@/lib/analytics/reliability-metrics";
 import { CHRONIC_REPEAT_THRESHOLD } from "@/lib/analytics/reliability-metrics";
-import { IssueFilters } from "@/components/IssueFilters";
+import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import { AnalyticsPrintExportBar } from "@/components/analytics/AnalyticsPrintExportBar";
@@ -127,7 +128,7 @@ export default function ReliabilityPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPairKey, setSelectedPairKey] = useState<string | null>(null);
-  const { toasts, pushToast } = useToasts();
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const filterSummary = useMemo(() => {
     const ui = describeFilterState(debouncedFilters);
@@ -165,7 +166,7 @@ export default function ReliabilityPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load reliability metrics");
+          setError(toUserMessage(e, "Failed to load reliability metrics"));
           setMetrics(EMPTY);
         }
       } finally {
@@ -199,9 +200,9 @@ export default function ReliabilityPage() {
         id: "chronic",
         label: "Chronic Pairs",
         value: s.chronicPairs,
-        subtitle: `repeat_count ≥ ${CHRONIC_REPEAT_THRESHOLD}`,
+        subtitle: `${CHRONIC_REPEAT_THRESHOLD} or more visits`,
         trust: "trusted" as const,
-        trustNote: "Pair issue volume — not same-failure recurrence.",
+        trustNote: "Counts visits, not repeats of the same fault.",
         drill: s.drills.chronicPairs,
       },
       {
@@ -232,7 +233,7 @@ export default function ReliabilityPage() {
         label: "Max Repeat Count",
         value: s.maxRepeatCount,
         trust: "trusted" as const,
-        trustNote: "Highest shared pair repeat_count in scope.",
+        trustNote: "Most visits for one vehicle and device among the selected issues.",
         drill: s.drills.chronicPairs,
       },
     ];
@@ -255,19 +256,13 @@ export default function ReliabilityPage() {
 
   return (
     <div className="space-y-6">
-      <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Reliability & Chronic
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Repeat intensity and chronic vehicle + IMEI pairs — issue volume, not same-failure
-              recurrence or MTBF.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AnalyticsPrintExportBar
+      <AnalyticsFilterPanel
+        title="Reliability"
+        description="Vehicles and devices that keep coming back. This counts visits for the same vehicle and device, not repeats of the same fault."
+        filters={filters}
+        onChange={setFilters}
+        actions={
+          <AnalyticsPrintExportBar
               drill={metrics.summary.drills.allIssues}
               filterSummary={filterSummary}
               summaryLines={summaryLines}
@@ -276,41 +271,15 @@ export default function ReliabilityPage() {
               onError={(msg) => pushToast("error", msg)}
               onSuccess={(msg) => pushToast("success", msg)}
             />
-            <button
-              type="button"
-              className="analytics-no-print rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"
-              onClick={() => setFilters(defaultFilterState())}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-        <div className="analytics-no-print">
-          <IssueFilters value={filters} onChange={setFilters} />
-        </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Same filter engine as Issues / Investigation. Metrics and drills always use this scoped
-          dataset.
-          {metrics.truncated
-            ? ` Scan capped at ${metrics.scannedIssues.toLocaleString()} rows.`
-            : null}
-        </p>
-        {filterSummary.length > 0 ? (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Active scope: {filterSummary.join(" · ")}
-          </p>
-        ) : null}
-      </section>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </div>
-      ) : null}
+        }
+        scannedIssues={metrics.scannedIssues}
+        truncated={metrics.truncated}
+        error={error}
+      />
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-          Executive reliability summary
+        <h3 className="text-sm font-semibold text-ink">
+          Summary
         </h3>
         <InvestigationMetricCards metrics={summaryCards} loading={loading} onSelect={openDrill} />
       </section>
@@ -318,20 +287,20 @@ export default function ReliabilityPage() {
       <section className={`${dashboardPanel} space-y-3 p-4`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-              Repeat intensity distribution
+            <h3 className="text-sm font-semibold text-ink">
+              How often the same device comes back
             </h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Pair count by issues-in-scope band (vehicle + IMEI). Click a band to open pairs.
+            <p className="mt-1 text-xs text-ink-muted">
+              Number of vehicle and device pairs by how many visits they had. Choose a bar to see them.
             </p>
           </div>
           <AnalyticsTrustBadge
             trust="trusted"
-            note="Intensity within the current filter — not lifetime same-failure recurrence."
+            note="Counts the selected issues only, not the device's whole life."
           />
         </div>
         {metrics.empty ? (
-          <p className="text-sm text-zinc-500">No issues found for the selected filters.</p>
+          <p className="text-sm text-ink-muted">No issues found for the selected filters.</p>
         ) : (
           <div className="flex h-44 items-end gap-3">
             {metrics.intensityBands.map((band) => (
@@ -343,16 +312,16 @@ export default function ReliabilityPage() {
                 className="flex min-w-0 flex-1 flex-col items-center gap-1 disabled:opacity-40"
                 title={`${band.pairCount} pairs · ${band.issueCount} issues`}
               >
-                <span className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
+                <span className="text-xs tabular-nums text-ink-soft">
                   {band.pairCount}
                 </span>
                 <div
-                  className="w-full rounded-t bg-zinc-800 dark:bg-zinc-200"
+                  className="w-full rounded-t bg-accent"
                   style={{
                     height: `${Math.max(8, (band.pairCount / maxBandPairs) * 120)}px`,
                   }}
                 />
-                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                <span className="text-xs font-medium text-ink-soft">
                   {band.label}
                 </span>
               </button>
@@ -364,15 +333,15 @@ export default function ReliabilityPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section className={`${dashboardPanel} space-y-3 p-4`}>
           <h3 className="text-sm font-semibold">Vehicle issue concentration</h3>
-          <p className="text-xs text-zinc-500">
-            Share of scoped issues — not a vehicle failure rate. Distinct from vehicle+IMEI chronic
+          <p className="text-xs text-ink-muted">
+            Share of selected issues — not a vehicle failure rate. Distinct from vehicle+IMEI chronic
             pairs.
           </p>
           <ul className="space-y-2 text-sm">
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                className="text-left text-accent underline-offset-2 hover:underline"
                 onClick={() => openDrill(metrics.vehicleConcentration.top5Drill)}
               >
                 Top 5 vehicles = {metrics.vehicleConcentration.top5Share}% of issues →
@@ -381,7 +350,7 @@ export default function ReliabilityPage() {
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                className="text-left text-accent underline-offset-2 hover:underline"
                 onClick={() => openDrill(metrics.vehicleConcentration.top10Drill)}
               >
                 Top 10 vehicles = {metrics.vehicleConcentration.top10Share}% of issues →
@@ -391,14 +360,14 @@ export default function ReliabilityPage() {
         </section>
         <section className={`${dashboardPanel} space-y-3 p-4`}>
           <h3 className="text-sm font-semibold">IMEI issue concentration</h3>
-          <p className="text-xs text-zinc-500">
-            Share of scoped issues by device IMEI — volume concentration only.
+          <p className="text-xs text-ink-muted">
+            Share of selected issues by device IMEI only by number of visits.
           </p>
           <ul className="space-y-2 text-sm">
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                className="text-left text-accent underline-offset-2 hover:underline"
                 onClick={() => openDrill(metrics.imeiConcentration.top5Drill)}
               >
                 Top 5 IMEIs = {metrics.imeiConcentration.top5Share}% of issues →
@@ -407,7 +376,7 @@ export default function ReliabilityPage() {
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                className="text-left text-accent underline-offset-2 hover:underline"
                 onClick={() => openDrill(metrics.imeiConcentration.top10Drill)}
               >
                 Top 10 IMEIs = {metrics.imeiConcentration.top10Share}% of issues →
@@ -418,16 +387,16 @@ export default function ReliabilityPage() {
       </div>
 
       <section className={`${dashboardPanel} overflow-hidden`}>
-        <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div className="border-b border-line px-4 py-3">
           <h3 className="text-sm font-semibold">Chronic pair ranking</h3>
-          <p className="mt-1 text-xs text-zinc-500">
-            Top pairs with repeat_count ≥ {CHRONIC_REPEAT_THRESHOLD}. Select a row for pair
+          <p className="mt-1 text-xs text-ink-muted">
+            Pairs with {CHRONIC_REPEAT_THRESHOLD} or more visits. Select a row for pair
             breakdown and trend.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900/50">
+            <thead className="bg-subtle text-xs text-ink-muted">
               <tr>
                 <th className="px-3 py-2">#</th>
                 <th className="px-3 py-2">Vehicle</th>
@@ -448,7 +417,7 @@ export default function ReliabilityPage() {
             <tbody>
               {metrics.chronicRanking.length === 0 ? (
                 <tr>
-                  <td colSpan={14} className="px-3 py-6 text-center text-zinc-500">
+                  <td colSpan={14} className="px-3 py-6 text-center text-ink-muted">
                     No chronic pairs in this scope.
                   </td>
                 </tr>
@@ -457,8 +426,8 @@ export default function ReliabilityPage() {
                   <tr
                     key={row.key}
                     className={[
-                      "cursor-pointer border-t border-zinc-100 dark:border-zinc-800/80",
-                      selectedPairKey === row.key ? "bg-zinc-100 dark:bg-zinc-800/60" : "hover:bg-zinc-50 dark:hover:bg-zinc-900/40",
+                      "cursor-pointer border-t border-line",
+                      selectedPairKey === row.key ? "bg-hover" : "hover:bg-subtle",
                     ].join(" ")}
                     onClick={() => setSelectedPairKey(row.key)}
                   >
@@ -491,8 +460,8 @@ export default function ReliabilityPage() {
               <h3 className="text-base font-semibold">
                 Pair analysis — {selectedPair.vehicleNumber} / {selectedPair.deviceImei}
               </h3>
-              <p className="mt-1 text-xs text-zinc-500">
-                Issues in scope: {selectedPair.issueCountInScope} · repeat_count:{" "}
+              <p className="mt-1 text-xs text-ink-muted">
+                Selected issues: {selectedPair.issueCountInScope} · repeat count:{" "}
                 {selectedPair.repeatCount} · band: {selectedPair.bandLabel} · active span:{" "}
                 {selectedPair.activeDays != null ? `${selectedPair.activeDays} days` : "—"} (
                 {fmtDate(selectedPair.firstCreatedAt)} → {fmtDate(selectedPair.lastCreatedAt)})
@@ -500,7 +469,7 @@ export default function ReliabilityPage() {
             </div>
             <button
               type="button"
-              className="text-sm font-medium text-blue-700 dark:text-blue-300"
+              className="text-sm font-medium text-accent"
               onClick={() => openDrill(selectedPair.drills.issues)}
             >
               Open all pair issues →
@@ -519,9 +488,9 @@ export default function ReliabilityPage() {
                 key={label}
                 type="button"
                 onClick={() => openDrill(d)}
-                className="rounded-lg border border-zinc-200 p-3 text-left hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
               >
-                <div className="text-xs text-zinc-500">{label}</div>
+                <div className="text-xs text-ink-muted">{label}</div>
                 <div className="text-xl font-semibold tabular-nums">{count}</div>
               </button>
             ))}
@@ -541,10 +510,10 @@ export default function ReliabilityPage() {
                     title={`${pt.label}: ${pt.count}`}
                   >
                     <div
-                      className="w-full rounded-t bg-emerald-700 dark:bg-emerald-500"
+                      className="w-full rounded-t bg-accent"
                       style={{ height: `${Math.max(4, (pt.count / max) * 96)}px` }}
                     />
-                    <span className="truncate text-[10px] text-zinc-500">{pt.label.split(" ")[0]}</span>
+                    <span className="truncate text-xs text-ink-muted">{pt.label.split(" ")[0]}</span>
                   </button>
                 );
               })}
@@ -554,11 +523,11 @@ export default function ReliabilityPage() {
       ) : null}
 
       <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <h3 className="text-sm font-semibold">Category × chronic matrix</h3>
+        <h3 className="text-sm font-semibold">Chronic pairs by failure category</h3>
         <div className="overflow-x-auto">
           <table className="min-w-[28rem] text-sm">
             <thead>
-              <tr className="border-b border-zinc-200 text-left text-xs uppercase text-zinc-500">
+              <tr className="border-b border-line text-left text-xs uppercase text-ink-muted">
                 <th className="py-2 pr-4">Category</th>
                 <th className="py-2 pr-4 text-right">All issues</th>
                 <th className="py-2 pr-4 text-right">Chronic-pair issues</th>
@@ -567,12 +536,12 @@ export default function ReliabilityPage() {
             </thead>
             <tbody>
               {metrics.categoryChronicMatrix.map((row) => (
-                <tr key={row.field} className="border-b border-zinc-100 dark:border-zinc-800">
+                <tr key={row.field} className="border-b border-line">
                   <td className="py-2 pr-4 font-medium">{row.shortLabel}</td>
                   <td className="py-2 pr-4 text-right">
                     <button
                       type="button"
-                      className="tabular-nums text-blue-700 hover:underline dark:text-blue-300"
+                      className="tabular-nums text-accent hover:underline"
                       onClick={() => openDrill(row.drillAll)}
                     >
                       {row.allIssues}
@@ -581,7 +550,7 @@ export default function ReliabilityPage() {
                   <td className="py-2 pr-4 text-right">
                     <button
                       type="button"
-                      className="tabular-nums text-blue-700 hover:underline dark:text-blue-300"
+                      className="tabular-nums text-accent hover:underline"
                       onClick={() => openDrill(row.drillChronic)}
                     >
                       {row.chronicPairIssues}
@@ -597,12 +566,12 @@ export default function ReliabilityPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section className={`${dashboardPanel} space-y-3 p-4`}>
-          <h3 className="text-sm font-semibold">Jordan × chronic</h3>
+          <h3 className="text-sm font-semibold">Chronic pairs and Jordan</h3>
           <ul className="space-y-2 text-sm">
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 hover:underline dark:text-blue-300"
+                className="text-left text-accent hover:underline"
                 onClick={() => openDrill(metrics.jordan.drillChronicJordanIssues)}
               >
                 Chronic-pair issues reported to Jordan: {metrics.jordan.chronicIssuesJordan} →
@@ -614,7 +583,7 @@ export default function ReliabilityPage() {
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 hover:underline dark:text-blue-300"
+                className="text-left text-accent hover:underline"
                 onClick={() => openDrill(metrics.jordan.drillChronicPairsWithJordan)}
               >
                 Chronic pairs with Jordan activity: {metrics.jordan.chronicPairsWithJordan} →
@@ -624,37 +593,37 @@ export default function ReliabilityPage() {
         </section>
         <section className={`${dashboardPanel} space-y-3 p-4`}>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold">Replacement × chronic</h3>
+            <h3 className="text-sm font-semibold">Chronic pairs and replacements</h3>
             <AnalyticsTrustBadge trust="caveat" note={metrics.replacement.trustNote} />
           </div>
           <ul className="space-y-2 text-sm">
             <li>
               <button
                 type="button"
-                className="text-left text-blue-700 hover:underline dark:text-blue-300"
+                className="text-left text-accent hover:underline"
                 onClick={() => openDrill(metrics.replacement.drillLinked)}
               >
-                Chronic-pair issues with replacement snapshot:{" "}
+                Chronic-pair issues with a replacement:{" "}
                 {metrics.replacement.chronicIssuesLinked} →
               </button>
             </li>
-            <li>NEW (SSD/MB snapshot): {metrics.replacement.chronicIssuesNew}</li>
-            <li>USED (SSD/MB snapshot): {metrics.replacement.chronicIssuesUsed}</li>
+            <li>New SSD or motherboard: {metrics.replacement.chronicIssuesNew}</li>
+            <li>Used SSD or motherboard: {metrics.replacement.chronicIssuesUsed}</li>
           </ul>
-          <p className="text-xs text-zinc-500">{metrics.replacement.trustNote}</p>
+          <p className="text-xs text-ink-muted">{metrics.replacement.trustNote}</p>
         </section>
       </div>
 
       <section className={`${dashboardPanel} space-y-2 p-4`}>
-        <h3 className="text-sm font-semibold">Data trust</h3>
-        <ul className="list-inside list-disc space-y-1 text-xs text-zinc-600 dark:text-zinc-300">
+        <h3 className="text-sm font-semibold">Data notes</h3>
+        <ul className="list-inside list-disc space-y-1 text-xs text-ink-soft">
           {metrics.trustNotes.map((n) => (
             <li key={n}>{n}</li>
           ))}
         </ul>
       </section>
 
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

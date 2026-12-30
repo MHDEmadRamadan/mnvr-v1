@@ -32,7 +32,7 @@ export function FilterValueControl({
     return (
       <div className="flex flex-wrap items-end gap-2">
         <label className="block min-w-[8rem] flex-1">
-          <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Date range</span>
+          <span className="mb-1 block text-xs font-medium text-ink-soft">Date range</span>
           <select
             autoFocus={autoFocus}
             data-filter-field={fieldId}
@@ -50,7 +50,7 @@ export function FilterValueControl({
         {state.dateMode === "range" ? (
           <>
             <label className="block min-w-[8rem]">
-              <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">From</span>
+              <span className="mb-1 block text-xs font-medium text-ink-soft">From</span>
               <input
                 type="date"
                 value={state.fromDate}
@@ -59,7 +59,7 @@ export function FilterValueControl({
               />
             </label>
             <label className="block min-w-[8rem]">
-              <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">To</span>
+              <span className="mb-1 block text-xs font-medium text-ink-soft">To</span>
               <input
                 type="date"
                 value={state.toDate}
@@ -77,7 +77,7 @@ export function FilterValueControl({
     const key = field.stateKeys[0] as keyof IssuesFilterState;
     return (
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
+        <span className="mb-1 block text-xs font-medium text-ink-soft">{field.label}</span>
         <select
           autoFocus={autoFocus}
           data-filter-field={fieldId}
@@ -98,7 +98,7 @@ export function FilterValueControl({
     const key = field.stateKeys[0] as keyof IssuesFilterState;
     return (
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
+        <span className="mb-1 block text-xs font-medium text-ink-soft">{field.label}</span>
         <select
           autoFocus={autoFocus}
           data-filter-field={fieldId}
@@ -131,7 +131,7 @@ export function FilterValueControl({
     return (
       <div className="space-y-2">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
+          <span className="mb-1 block text-xs font-medium text-ink-soft">{field.label}</span>
           <select
             autoFocus={autoFocus && mode !== "custom"}
             data-filter-field={fieldId}
@@ -170,7 +170,7 @@ export function FilterValueControl({
     return (
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
+          <span className="mb-1 block text-xs font-medium text-ink-soft">
             {field.label} min
           </span>
           <input
@@ -183,7 +183,7 @@ export function FilterValueControl({
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
+          <span className="mb-1 block text-xs font-medium text-ink-soft">
             {field.label} max
           </span>
           <input
@@ -202,7 +202,7 @@ export function FilterValueControl({
     const values = (state[key] as string[]) ?? [];
     return (
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
+        <span className="mb-1 block text-xs font-medium text-ink-soft">{field.label}</span>
         <MultiSelectFilter
           values={values}
           onChange={(next) => setKey(key, next)}
@@ -220,7 +220,7 @@ export function FilterValueControl({
   const key = field.stateKeys[0] as keyof IssuesFilterState;
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{field.label}</span>
+      <span className="mb-1 block text-xs font-medium text-ink-soft">{field.label}</span>
       <input
         autoFocus={autoFocus}
         data-filter-field={fieldId}

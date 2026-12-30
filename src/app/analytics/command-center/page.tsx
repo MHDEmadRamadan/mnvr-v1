@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AnalyticsKpiCard, CommandCenterMetrics, FailureCategoryBreakdown } from "@/types/analytics";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   defaultFilterState,
-  describeFilterState,
   toIssueQueryFilters,
   type IssuesFilterState,
 } from "@/lib/issue-filters";
@@ -15,11 +15,9 @@ import {
   analyticsResultsHref,
   fetchCommandCenterMetrics,
 } from "@/lib/analytics/analytics-client";
-import { describeIssueQueryFilters } from "@/lib/analytics/analytics-filters";
-import { IssueFilters } from "@/components/IssueFilters";
+import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsKpiGrid } from "@/components/analytics/AnalyticsKpiGrid";
 import { FailureCategoryBreakdownPanel } from "@/components/analytics/FailureCategoryBreakdown";
-import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
 const FILTER_DEBOUNCE_MS = 300;
 
@@ -49,11 +47,6 @@ export default function CommandCenterPage() {
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
 
-  const filterSummary = useMemo(() => {
-    const ui = describeFilterState(debouncedFilters);
-    return ui.length > 0 ? ui : describeIssueQueryFilters(appliedFilters);
-  }, [debouncedFilters, appliedFilters]);
-
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
@@ -67,7 +60,7 @@ export default function CommandCenterPage() {
         if (!cancelled) setMetrics(result);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load metrics");
+          setError(toUserMessage(e, "Failed to load metrics"));
           setMetrics(EMPTY);
         }
       } finally {
@@ -102,45 +95,15 @@ export default function CommandCenterPage() {
 
   return (
     <div className="space-y-6">
-      <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Command Center</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Executive KPIs over the same Issues filter engine as Investigation, Reliability, and
-              Jordan.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="analytics-no-print rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"
-            onClick={() => setFilters(defaultFilterState())}
-          >
-            Reset
-          </button>
-        </div>
-        <div className="analytics-no-print">
-          <IssueFilters value={filters} onChange={setFilters} />
-        </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Filters apply live. Soft-deleted issues are excluded. Every KPI uses this filtered dataset —
-          including This Month / custom date ranges.
-          {metrics.truncated
-            ? ` Result set truncated at scan cap (${metrics.scannedIssues.toLocaleString()} rows).`
-            : null}
-        </p>
-        {filterSummary.length > 0 ? (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Active scope: {filterSummary.join(" · ")}
-          </p>
-        ) : null}
-      </section>
-
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </div>
-      ) : null}
+      <AnalyticsFilterPanel
+        title="Overview"
+        description="The main numbers for the records you select. Open any number to see the records behind it."
+        filters={filters}
+        onChange={setFilters}
+        scannedIssues={metrics.scannedIssues}
+        truncated={metrics.truncated}
+        error={error}
+      />
 
       <AnalyticsKpiGrid kpis={metrics.kpis} loading={loading} onSelect={onKpi} />
 

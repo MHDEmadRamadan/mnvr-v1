@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState, useSyncExternalStore, type FormEvent } f
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { AUTH_LOGOUT_MESSAGE_KEY } from "@/lib/auth-permissions";
+import { safeNextPath } from "@/lib/safe-next";
+import { BrandMark } from "@/components/layout/Brand";
 import { validateLoginFields } from "@/lib/auth-validation";
 import { TextField } from "@/components/form/TextField";
 import { useFormFieldErrors } from "@/hooks/useFormFieldErrors";
@@ -30,7 +32,7 @@ function LoginForm() {
   const { signIn, loading: authLoading, isAuthenticated } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/issues";
+  const next = safeNextPath(searchParams.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,15 +77,15 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
-      <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="w-full max-w-md rounded-lg border border-line bg-surface p-6 sm:p-8">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-lg bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
-            IM
+          <div className="mb-4 flex justify-center">
+            <BrandMark className="h-12 w-12" />
           </div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Sign in</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            MNVR device maintenance dashboard
+          <h1 className="text-xl font-semibold text-ink">Sign in</h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            MNVR DevicePulse, device maintenance records
           </p>
         </div>
 
@@ -122,7 +124,7 @@ function LoginForm() {
 
           {notice ? (
             <p
-              className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+              className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn"
               role="status"
             >
               {notice}
@@ -131,7 +133,7 @@ function LoginForm() {
 
           {apiError ? (
             <p
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-md bg-bad-soft px-3 py-2 text-sm text-bad"
               role="alert"
             >
               {apiError}
@@ -143,8 +145,8 @@ function LoginForm() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-400">
-          Accounts are created by administrators only.
+        <p className="mt-6 text-center text-xs text-ink-muted">
+          No account yet, or forgot your password? Ask an Admin.
         </p>
       </div>
     </div>
@@ -153,7 +155,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-gray-500">Loading…</div>}>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-ink-muted">Loading…</div>}>
       <LoginForm />
     </Suspense>
   );

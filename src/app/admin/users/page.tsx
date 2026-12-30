@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { CreateUserInput, Profile, UserRole } from "@/types/auth";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   validateCreateUserFields,
@@ -16,12 +17,17 @@ import {
   resetAdminUserPassword,
   updateAdminUser,
 } from "@/lib/users-api";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 type ConfirmAction =
@@ -34,10 +40,12 @@ const RESET_PASSWORD_FIELD_ORDER = ["password", "confirmPassword"] as const;
 const USER_ROLES = ["user", "admin"] as const;
 
 export default function AdminUsersPage() {
-  const { getAccessToken, isAdmin } = useAuth();
+  const { getAccessToken, isAdmin, profile } = useAuth();
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Shown inside the open dialog, next to what caused it. */
+  const [dialogError, setDialogError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -89,7 +97,7 @@ export default function AdminUsersPage() {
       const rows = await fetchAdminUsers(getAccessToken);
       setUsers(rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load users");
+      setError(toUserMessage(e, "Failed to load users"));
     } finally {
       setLoading(false);
     }
@@ -106,7 +114,7 @@ export default function AdminUsersPage() {
         const rows = await fetchAdminUsers(getAccessToken);
         if (!cancelled) setUsers(rows);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load users");
+        if (!cancelled) setError(toUserMessage(e, "Failed to load users"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -119,7 +127,7 @@ export default function AdminUsersPage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setDialogError(null);
     setSuccess(null);
     clearCreateErrors();
 
@@ -138,7 +146,7 @@ export default function AdminUsersPage() {
       setSuccess("User created.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create user");
+      setDialogError(toUserMessage(err, "Failed to create user"));
     } finally {
       setSaving(false);
     }
@@ -147,7 +155,7 @@ export default function AdminUsersPage() {
   async function applyConfirmAction() {
     if (!confirmAction) return;
     setSaving(true);
-    setError(null);
+    setDialogError(null);
     setSuccess(null);
 
     try {
@@ -179,14 +187,7 @@ export default function AdminUsersPage() {
       setConfirmAction(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update user");
-      if (confirmAction.type === "role") {
-        setPendingRoleByUserId((prev) => {
-          const next = { ...prev };
-          delete next[confirmAction.user.id];
-          return next;
-        });
-      }
+      setDialogError(toUserMessage(err, "Failed to update user"));
     } finally {
       setSaving(false);
     }
@@ -210,14 +211,14 @@ export default function AdminUsersPage() {
     setResetStep("form");
     clearResetErrors();
     setShowResetErrors(false);
-    setError(null);
+    setDialogError(null);
     setSuccess(null);
   }
 
   async function submitResetPassword() {
     if (!resetTarget) return;
 
-    setError(null);
+    setDialogError(null);
     clearResetErrors();
 
     const fieldErrors = validateResetPasswordFields(resetPassword, resetConfirm);
@@ -233,7 +234,7 @@ export default function AdminUsersPage() {
     }
 
     setSaving(true);
-    setError(null);
+    setDialogError(null);
     setSuccess(null);
 
     try {
@@ -244,7 +245,7 @@ export default function AdminUsersPage() {
       setResetTarget(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reset password");
+      setDialogError(toUserMessage(err, "Failed to reset password"));
     } finally {
       setSaving(false);
     }
@@ -253,140 +254,192 @@ export default function AdminUsersPage() {
   if (!isAdmin) {
     return (
       <div className={dashboardPanel}>
-        <p className="text-sm text-gray-600 dark:text-gray-300">Admin access required.</p>
+        <p className="text-sm text-ink-soft">Admin access required.</p>
       </div>
     );
   }
 
+  const closeReset = () => {
+    setResetTarget(null);
+    setResetStep("form");
+    setDialogError(null);
+  };
+  const closeAdd = () => {
+    setShowAdd(false);
+    setForm({ email: "", password: "", fullName: "", role: "user" });
+    clearCreateErrors();
+    setShowCreateErrors(false);
+    setDialogError(null);
+  };
+  const dialogProblem = dialogError ? <Alert>{dialogError}</Alert> : null;
+  const confirmText = !confirmAction
+    ? null
+    : confirmAction.type === "role"
+      ? {
+          title: `Make this person ${confirmAction.nextRole === "admin" ? "an Admin" : "a User"}?`,
+          effect:
+            confirmAction.nextRole === "admin"
+              ? "Admins can see and change every record, delete records and manage accounts."
+              : "Users can add records and edit their own. They lose access to Analytics, Users and the Recycle Bin.",
+          button: "Change role",
+        }
+      : confirmAction.type === "disable"
+        ? { title: "Disable this account?", effect: "The person can no longer sign in. Their records stay.", button: "Disable account" }
+        : { title: "Enable this account?", effect: "The person can sign in again with their current password.", button: "Enable account" };
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Users</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Manage accounts, roles, and passwords</p>
-        </div>
-        <Button type="button" onClick={() => setShowAdd((v) => !v)}>
-          {showAdd ? "Cancel" : "Add User"}
-        </Button>
-      </div>
-
-      {error && (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
-          <p className="min-w-0 flex-1">{error}</p>
-          <Button type="button" variant="secondary" disabled={loading || saving} onClick={() => void load()}>
-            Retry
+    <div className="space-y-4">
+      <PageHeader
+        title="Users"
+        description="Who can sign in, and what they can do."
+        actions={
+          <Button
+            onClick={() => {
+              setDialogError(null);
+              setSuccess(null);
+              setShowAdd(true);
+            }}
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            Add user
           </Button>
-        </div>
-      )}
+        }
+      />
 
-      {success && (
-        <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300">
-          {success}
-        </p>
-      )}
-
-      {confirmAction && (
-        <div className={`${dashboardPanel} space-y-4 p-4`}>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Confirm change</h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            {confirmAction.type === "role" ? (
-              <>
-                Change <strong>{confirmAction.user.email}</strong> role to{" "}
-                <strong className="capitalize">{confirmAction.nextRole}</strong>? This will immediately sign
-                the user out on all devices.
-              </>
-            ) : confirmAction.type === "disable" ? (
-              <>
-                Disable <strong>{confirmAction.user.email}</strong>? This will immediately sign the user out on
-                all devices.
-              </>
-            ) : (
-              <>Enable <strong>{confirmAction.user.email}</strong>?</>
-            )}
-          </p>
-          <div className="flex gap-2">
-            <Button type="button" disabled={saving} onClick={() => void applyConfirmAction()}>
-              {saving ? "Applying…" : "Confirm"}
+      {error ? (
+        <Alert
+          title="Users could not be loaded"
+          action={
+            <Button variant="secondary" size="sm" disabled={loading || saving} onClick={() => void load()}>
+              Try again
             </Button>
-            <Button type="button" variant="secondary" onClick={cancelConfirmAction}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
+          }
+        >
+          {error}
+        </Alert>
+      ) : null}
+      {success ? <Alert tone="ok">{success}</Alert> : null}
 
-      {resetTarget && (
-        <div className={`${dashboardPanel} space-y-4 p-4`}>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            Reset password — {resetTarget.email}
-          </h3>
-          {resetStep === "form" ? (
+      <Dialog
+        open={!!confirmAction}
+        onClose={saving ? () => {} : cancelConfirmAction}
+        title={confirmText?.title ?? ""}
+        description={
+          confirmAction ? (
             <>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Set a new password. The user will be signed out on all devices immediately.
-              </p>
-              <TextField
-                label="New password"
-                type="password"
-                fieldKey="password"
-                variant="auth"
-                required
-                value={resetPassword}
-                onChange={(value) => {
-                  setResetPassword(value);
-                  syncResetPasswordErrors(value, resetConfirm);
-                }}
-                error={resetErrors.password}
-                disabled={saving}
-              />
-              <TextField
-                label="Confirm new password"
-                type="password"
-                fieldKey="confirmPassword"
-                variant="auth"
-                required
-                value={resetConfirm}
-                onChange={(value) => {
-                  setResetConfirm(value);
-                  syncResetPasswordErrors(resetPassword, value);
-                }}
-                error={resetErrors.confirmPassword}
-                disabled={saving}
-              />
+              <strong className="block text-ink">{confirmAction.user.fullName || confirmAction.user.email}</strong>
+              {confirmText?.effect}
+              {confirmAction.type === "enable" ? null : " They are signed out on all devices right away."}
             </>
-          ) : (
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Apply password reset for <strong>{resetTarget.email}</strong>? All active sessions will be
-              revoked immediately.
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button type="button" disabled={saving} onClick={() => void submitResetPassword()}>
-              {saving ? "Resetting…" : resetStep === "form" ? "Continue" : "Reset password"}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setResetTarget(null);
-                setResetStep("form");
-              }}
-            >
-              Cancel
-            </Button>
+          ) : null
+        }
+        footer={
+          <div className="space-y-3">
+            {dialogProblem}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" disabled={saving} onClick={cancelConfirmAction}>
+                Cancel
+              </Button>
+              <Button
+                variant={confirmAction?.type === "disable" ? "destructive" : "default"}
+                disabled={saving}
+                onClick={() => void applyConfirmAction()}
+              >
+                {saving ? "Saving…" : confirmText?.button}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        }
+      />
 
-      {showAdd && (
-        <form onSubmit={handleCreate} className={`${dashboardPanel} p-4 grid grid-cols-1 gap-4 md:grid-cols-2`} noValidate>
+      <Dialog
+        open={!!resetTarget}
+        onClose={saving ? () => {} : closeReset}
+        title="Reset password"
+        description={
+          <>
+            <strong className="block break-all text-ink">{resetTarget?.email}</strong>
+            {resetStep === "form"
+              ? "Choose a new password and give it to the person yourself."
+              : "The new password works right away, and the person is signed out on all devices."}
+          </>
+        }
+        footer={
+          <div className="space-y-3">
+            {dialogProblem}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" disabled={saving} onClick={closeReset}>
+                Cancel
+              </Button>
+              <Button disabled={saving} onClick={() => void submitResetPassword()}>
+                {saving ? "Resetting…" : resetStep === "form" ? "Continue" : "Reset password"}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        {resetStep === "form" ? (
+          <div className="space-y-4">
+            <TextField
+              label="New password"
+              type="password"
+              fieldKey="password"
+              variant="auth"
+              required
+              autoComplete="new-password"
+              value={resetPassword}
+              onChange={(value) => {
+                setResetPassword(value);
+                syncResetPasswordErrors(value, resetConfirm);
+              }}
+              error={resetErrors.password}
+              disabled={saving}
+            />
+            <TextField
+              label="Confirm new password"
+              type="password"
+              fieldKey="confirmPassword"
+              variant="auth"
+              required
+              autoComplete="new-password"
+              value={resetConfirm}
+              onChange={(value) => {
+                setResetConfirm(value);
+                syncResetPasswordErrors(resetPassword, value);
+              }}
+              error={resetErrors.confirmPassword}
+              disabled={saving}
+            />
+          </div>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={showAdd}
+        onClose={saving ? () => {} : closeAdd}
+        title="Add user"
+        description="The person signs in with this email and password. They can change the password in their profile."
+        footer={
+          <div className="space-y-3">
+            {dialogProblem}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" disabled={saving} onClick={closeAdd}>
+                Cancel
+              </Button>
+              <Button type="submit" form="add-user" disabled={saving}>
+                {saving ? "Creating…" : "Create user"}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <form id="add-user" onSubmit={handleCreate} className="space-y-4" noValidate>
           <TextField
             label="Full name"
             fieldKey="fullName"
             variant="auth"
             value={form.fullName}
             onChange={(value) => setForm((f) => ({ ...f, fullName: value }))}
-            className="text-sm"
           />
           <TextField
             label="Email"
@@ -394,15 +447,13 @@ export default function AdminUsersPage() {
             fieldKey="email"
             variant="auth"
             required
+            autoComplete="off"
             value={form.email}
             onChange={(value) => {
               setForm((f) => ({ ...f, email: value }));
-              if (showCreateErrors) {
-                reconcileCreateField("email", validateCreateUserFields(value, form.password));
-              }
+              if (showCreateErrors) reconcileCreateField("email", validateCreateUserFields(value, form.password));
             }}
             error={createErrors.email}
-            className="text-sm"
           />
           <TextField
             label="Password"
@@ -410,15 +461,13 @@ export default function AdminUsersPage() {
             fieldKey="password"
             variant="auth"
             required
+            autoComplete="new-password"
             value={form.password}
             onChange={(value) => {
               setForm((f) => ({ ...f, password: value }));
-              if (showCreateErrors) {
-                reconcileCreateField("password", validateCreateUserFields(form.email, value));
-              }
+              if (showCreateErrors) reconcileCreateField("password", validateCreateUserFields(form.email, value));
             }}
             error={createErrors.password}
-            className="text-sm"
           />
           <EnumField
             label="Role"
@@ -427,107 +476,93 @@ export default function AdminUsersPage() {
             value={form.role}
             options={USER_ROLES}
             onChange={(value) => setForm((f) => ({ ...f, role: value }))}
-            className="text-sm"
           />
-          <div className="md:col-span-2">
-            <Button type="submit" disabled={saving}>
-              {saving ? "Creating…" : "Create user"}
-            </Button>
-          </div>
         </form>
-      )}
+      </Dialog>
 
-      <div className={dashboardPanel}>
-        {loading ? (
-          <div className="space-y-2 p-4" role="status" aria-live="polite">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Loading users…</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Fetching accounts from the admin API.
-            </p>
-          </div>
-        ) : error && users.length === 0 ? (
-          <div className="space-y-3 p-4">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              Could not load users. Use Retry above after checking production environment variables.
-            </p>
-            <Button type="button" variant="secondary" disabled={saving} onClick={() => void load()}>
-              Retry
-            </Button>
+      <div className={`${dashboardPanel} overflow-hidden`}>
+        {loading && users.length === 0 ? (
+          <div className="space-y-3 p-4" role="status" aria-label="Loading users">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="h-10 animate-pulse rounded bg-hover" />
+            ))}
           </div>
         ) : users.length === 0 ? (
-          <p className="p-4 text-sm text-gray-500">No users found.</p>
+          <p className="p-6 text-center text-sm text-ink-muted">{error ? "No accounts to show right now." : "No users yet."}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800">
-                  <th className="px-3 py-2">Name</th>
-                  <th className="px-3 py-2">Email</th>
-                  <th className="px-3 py-2">Role</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Created</th>
-                  <th className="px-3 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id} className="border-b border-gray-100 dark:border-gray-800">
-                    <td className="px-3 py-3">{user.fullName || "—"}</td>
-                    <td className="px-3 py-3">{user.email ?? "—"}</td>
-                    <td className="px-3 py-3">
-                      <select
-                        value={pendingRoleByUserId[user.id] ?? user.role}
-                        disabled={saving && confirmAction?.type === "role" && confirmAction.user.id === user.id}
-                        onChange={(e) => {
-                          const nextRole = e.target.value as UserRole;
-                          if (nextRole === user.role) {
-                            setPendingRoleByUserId((prev) => {
-                              const next = { ...prev };
-                              delete next[user.id];
-                              return next;
-                            });
-                            return;
-                          }
-                          setPendingRoleByUserId((prev) => ({ ...prev, [user.id]: nextRole }));
-                          setConfirmAction({ type: "role", user, nextRole });
-                        }}
-                        className="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-950"
-                      >
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </td>
-                    <td className="px-3 py-3">{user.disabledAt ? "Disabled" : "Active"}</td>
-                    <td className="px-3 py-3">{formatDate(user.createdAt)}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="whitespace-nowrap"
-                          onClick={() => openResetPassword(user)}
-                        >
-                          Reset password
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() =>
-                            setConfirmAction({
-                              type: user.disabledAt ? "enable" : "disable",
-                              user,
-                            })
-                          }
-                        >
-                          {user.disabledAt ? "Enable" : "Disable"}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
+          <table className="block w-full text-left text-sm lg:table" aria-busy={loading}>
+            <thead className="hidden bg-subtle text-xs text-ink-soft lg:table-header-group">
+              <tr>
+                {["Person", "Role", "Status", "Created", ""].map((h) => (
+                  <th key={h} scope="col" className="border-b border-line px-4 py-2.5 font-semibold">
+                    {h || <span className="sr-only">Actions</span>}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-line lg:table-row-group">
+              {users.map((user) => (
+                <tr key={user.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 lg:table-row lg:p-0">
+                  <td className="w-full min-w-0 lg:w-auto lg:px-4 lg:py-3">
+                    <span className="flex items-center gap-2 font-medium text-ink">
+                      {user.fullName || "No name"}
+                      {user.id === profile?.id ? <Badge>You</Badge> : null}
+                    </span>
+                    <span className="block break-all text-ink-muted">{user.email ?? "No email"}</span>
+                  </td>
+                  <td className="lg:px-4 lg:py-3">
+                    <select
+                      aria-label={`Role of ${user.fullName || user.email}`}
+                      value={pendingRoleByUserId[user.id] ?? user.role}
+                      disabled={saving && confirmAction?.type === "role" && confirmAction.user.id === user.id}
+                      onChange={(e) => {
+                        const nextRole = e.target.value as UserRole;
+                        if (nextRole === user.role) {
+                          setPendingRoleByUserId((prev) => {
+                            const next = { ...prev };
+                            delete next[user.id];
+                            return next;
+                          });
+                          return;
+                        }
+                        setPendingRoleByUserId((prev) => ({ ...prev, [user.id]: nextRole }));
+                        setDialogError(null);
+                        setConfirmAction({ type: "role", user, nextRole });
+                      }}
+                      className="h-9 rounded-md border border-line-strong bg-surface px-2 text-sm lg:h-8"
+                    >
+                      <option value="user">User</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </td>
+                  <td className="lg:px-4 lg:py-3">
+                    <Badge variant={user.disabledAt ? "danger" : "success"}>{user.disabledAt ? "Disabled" : "Active"}</Badge>
+                  </td>
+                  <td className="text-ink-muted lg:px-4 lg:py-3">
+                    <span className="lg:hidden">Created </span>
+                    {formatDate(user.createdAt)}
+                  </td>
+                  <td className="w-full lg:w-px lg:px-4 lg:py-3">
+                    <div className="flex gap-2 lg:justify-end">
+                      <Button variant="secondary" size="sm" onClick={() => openResetPassword(user)}>
+                        Reset password
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setDialogError(null);
+                          setConfirmAction({ type: user.disabledAt ? "enable" : "disable", user });
+                        }}
+                      >
+                        {user.disabledAt ? "Enable" : "Disable"}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
     </div>

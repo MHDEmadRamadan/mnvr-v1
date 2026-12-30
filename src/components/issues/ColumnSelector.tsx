@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { dashboardInput } from "@/components/issues/dashboard-ui";
 
@@ -21,6 +22,8 @@ type ColumnSelectorProps = {
   onReorderColumns: (fromId: string, toId: string) => void;
   onShowAll: () => void;
   onHideAll: () => void;
+  /** Shows a short set of the most used columns. */
+  onShowEssential?: () => void;
   onResetVisibility: () => void;
   onResetColumnOrder: () => void;
   isColumnLocked?: (key: string) => boolean;
@@ -34,6 +37,7 @@ export function ColumnSelector({
   onReorderColumns,
   onShowAll,
   onHideAll,
+  onShowEssential,
   onResetVisibility,
   onResetColumnOrder,
   isColumnLocked,
@@ -41,6 +45,13 @@ export function ColumnSelector({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   const byKey = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
 
@@ -64,9 +75,9 @@ export function ColumnSelector({
 
   return (
     <div className="relative">
-      <Button variant="secondary" size="sm" onClick={() => setOpen((o) => !o)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         Columns
-        <span className="text-zinc-500 dark:text-zinc-400" suppressHydrationWarning>
+        <span className="text-ink-muted" suppressHydrationWarning>
           ({visibleCount})
         </span>
       </Button>
@@ -80,12 +91,12 @@ export function ColumnSelector({
             onClick={() => setOpen(false)}
           />
           <div
-            className="absolute right-0 z-40 mt-2 flex max-h-[min(24rem,70vh)] w-80 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-950"
+            className="absolute right-0 z-40 mt-2 flex max-h-[min(28rem,70vh)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="shrink-0 border-b border-zinc-200/80 bg-white p-3 dark:border-zinc-800/80 dark:bg-zinc-950">
+            <div className="shrink-0 border-b border-line bg-surface p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Columns</span>
+                <span className="text-xs font-semibold text-ink">Columns</span>
                 <Button variant="ghost" size="xs" onClick={() => setOpen(false)}>
                   Close
                 </Button>
@@ -95,10 +106,16 @@ export function ColumnSelector({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search columns…"
+                aria-label="Search columns"
                 className={dashboardInput}
               />
 
               <div className="mt-2 flex flex-wrap gap-1">
+                {onShowEssential ? (
+                  <Button variant="outline" size="xs" onClick={onShowEssential}>
+                    Essential only
+                  </Button>
+                ) : null}
                 <Button variant="outline" size="xs" onClick={onShowAll}>
                   Show all
                 </Button>
@@ -116,7 +133,7 @@ export function ColumnSelector({
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
               {orderedColumns.length === 0 ? (
-                <p className="px-2 py-4 text-center text-sm text-zinc-500">No columns match</p>
+                <p className="px-2 py-4 text-center text-sm text-ink-muted">No columns match</p>
               ) : (
                 <ul className="space-y-0.5" role="list">
                   {orderedColumns.map((c) => {
@@ -144,17 +161,17 @@ export function ColumnSelector({
                             setDraggingId(null);
                           }}
                           className={[
-                            "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm",
+                            "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
                             isDragging ? "opacity-50" : "",
-                            "hover:bg-zinc-50 dark:hover:bg-zinc-900",
+                            "hover:bg-subtle",
                           ].join(" ")}
                         >
                           <span
-                            className="cursor-grab select-none text-zinc-400 active:cursor-grabbing dark:text-zinc-600"
+                            className="cursor-grab select-none text-ink-faint active:cursor-grabbing"
                             title="Drag to reorder"
                             aria-hidden
                           >
-                            ☰
+                            <Icon name="drag" className="h-4 w-4" />
                           </span>
                           <button
                             type="button"
@@ -168,7 +185,7 @@ export function ColumnSelector({
                             ].join(" ")}
                           >
                             <Checkbox checked={checked} disabled={locked} readOnly tabIndex={-1} aria-hidden />
-                            <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-100">
+                            <span className="min-w-0 truncate text-ink">
                               {c.label}
                               {locked ? " · required" : ""}
                             </span>

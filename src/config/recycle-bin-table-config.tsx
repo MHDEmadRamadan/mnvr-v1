@@ -51,7 +51,7 @@ export const RECYCLE_BIN_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         hideable: false,
         sortValue: (r) => r.deviceImei ?? "",
         render: (r) => (
-          <span className="font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200">
+          <span className="font-mono text-xs font-medium text-ink">
             {sanitizeText(r.deviceImei)}
           </span>
         ),

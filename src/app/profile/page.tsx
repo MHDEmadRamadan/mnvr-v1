@@ -78,45 +78,45 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading profile…</p>
+      <div className="rounded-lg border border-line bg-surface p-6">
+        <p className="text-sm text-ink-muted">Loading profile…</p>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">My Profile</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <div className="rounded-lg border border-line bg-surface p-6">
+        <h1 className="text-xl font-semibold text-ink">My profile</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           View your account details and update your password.
         </p>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Full name
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{profile.fullName || "—"}</dd>
+            <dd className="mt-1 text-sm text-ink">{profile.fullName || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Email
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{profile.email ?? "—"}</dd>
+            <dd className="mt-1 text-sm text-ink">{profile.email ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Role
             </dt>
-            <dd className="mt-1 text-sm capitalize text-gray-900 dark:text-gray-100">{profile.role}</dd>
+            <dd className="mt-1 text-sm capitalize text-ink">{profile.role}</dd>
           </div>
         </dl>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Change password</h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <div className="rounded-lg border border-line bg-surface p-6">
+        <h2 className="text-sm font-semibold text-ink">Change password</h2>
+        <p className="mt-1 text-sm text-ink-muted">
           Enter your current password to set a new one.
         </p>
 
@@ -171,7 +171,7 @@ export default function ProfilePage() {
 
           {apiError ? (
             <p
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-md bg-bad-soft px-3 py-2 text-sm text-bad"
               role="alert"
             >
               {apiError}
@@ -180,7 +180,7 @@ export default function ProfilePage() {
 
           {success ? (
             <p
-              className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300"
+              className="rounded-md bg-ok-soft px-3 py-2 text-sm text-ok"
               role="status"
             >
               {success}

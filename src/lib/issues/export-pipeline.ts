@@ -4,11 +4,11 @@
  * Excel presentation (styles) lives in export-xlsx.ts — same IssueExportTable as CSV.
  */
 
-import * as XLSX from "xlsx";
 import type { Issue, ReadingSection } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
+import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 import type { IssueExcelMeta } from "@/lib/issues/export-xlsx";
 
 export type { IssueExcelMeta };
@@ -16,51 +16,6 @@ export type { IssueExcelMeta };
 export type IssueExportFormat = "csv" | "xlsx";
 
 export type IssueExportScope = "selected" | "filtered";
-
-/** Professional CSV/Excel headers keyed by table column id. */
-export const ISSUE_EXPORT_HEADERS: Record<string, string> = {
-  vehicleNumber: "Vehicle",
-  deviceImei: "IMEI",
-  repeatCount: "Repeat Count",
-  deviceTickets: "Tickets",
-  softwareVersion: "Software Version",
-  flespiStatus: "Flespi Status",
-  screenStatus: "Screen Status",
-  dotMatrixStatus: "Dotmatrix Status",
-  sshStatus: "SSH Status",
-  pmmSoftware: "PMM Software",
-  issueType: "Issue Type",
-  motherboardIssue: "Motherboard Issue",
-  pmmIssue: "PMM Issue",
-  ssdIssue: "SSD Issue",
-  otherIssue: "Other Issue",
-  motherboardType: "Motherboard Type",
-  pmmType: "PMM Type",
-  ssdType: "SSD Type",
-  diskHealth: "Disk Health",
-  powerOnHours: "Power On Hours",
-  powerCycles: "Power Cycles",
-  powerOffCount: "Power Off Count",
-  lifetime: "Lifetime",
-  summarySsd: "SSD Summary",
-  ssd: "SSD Replacement",
-  motherboard: "Motherboard Replacement",
-  sataCable: "SATA Cable",
-  imeiChanged: "IMEI Changed",
-  simChanged: "SIM Changed",
-  deviceChanged: "Device Changed",
-  pmmReplaced: "PMM Replaced",
-  createdByName: "Created By",
-  editedByName: "Edited By",
-  editedAt: "Edited At",
-  createdAt: "Created At",
-  description: "Description",
-  jordanReported: "Reported to Jordan",
-  jordanReviewedBy: "Jordan Reviewed By",
-  jordanReportedAt: "Jordan Report Date",
-  jordanReportNote: "Jordan Report Note",
-  jordanReportUrl: "Jordan Report URL",
-};
 
 const INTERNAL_COLUMN_IDS = new Set(["_rowNum"]);
 
@@ -246,9 +201,14 @@ export function buildIssueExportTable(
   return { headers, columnIds, rows: dataRows };
 }
 
+/** Excel runs a CSV cell that starts like a formula. A leading apostrophe makes it plain text; real numbers are left alone. */
+function defuseFormula(s: string): string {
+  return /^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-]?[\d.,\s]*$/.test(s)) ? `'${s}` : s;
+}
+
 /** RFC 4180 escaping; wraps fields containing commas, quotes, or newlines. */
 export function escapeCsvField(value: string | number): string {
-  const s = value == null ? "" : String(value);
+  const s = value == null ? "" : typeof value === "number" ? String(value) : defuseFormula(value);
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -264,36 +224,6 @@ export function buildIssueCsvBlob(table: IssueExportTable): Blob {
   const csv = buildIssueCsvString(table);
   const bom = "\uFEFF";
   return new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
-}
-
-function autoColumnWidths(table: IssueExportTable): { wch: number }[] {
-  return table.headers.map((header, colIndex) => {
-    let max = header.length;
-    for (const row of table.rows) {
-      const cell = row[colIndex];
-      const len = cell == null ? 0 : String(cell).length;
-      if (len > max) max = len;
-    }
-    return { wch: Math.min(48, Math.max(10, max + 2)) };
-  });
-}
-
-/**
- * Plain Excel (standard `xlsx`) — same IssueExportTable values as CSV, no styling.
- * Used for parity verification; production download uses the ExcelJS presentation layer.
- */
-export function buildPlainIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
-  const sheetData = [table.headers, ...table.rows.map((row) => row.map((cell) => cell))];
-  const sheet = XLSX.utils.aoa_to_sheet(sheetData);
-  sheet["!cols"] = autoColumnWidths(table);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "Issues");
-  return XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
-}
-
-/** @deprecated Prefer buildPlainIssueXlsxArrayBuffer — kept for call sites/tests. */
-export function buildIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
-  return buildPlainIssueXlsxArrayBuffer(table);
 }
 
 export async function buildIssueXlsxBlob(

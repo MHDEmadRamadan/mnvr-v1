@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildPlainIssueXlsxArrayBuffer } from "@/lib/issues/export-plain-xlsx";
 import { describe, it } from "node:test";
 import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
@@ -7,7 +8,6 @@ import type { DataTableColumn } from "@/components/data-table/types";
 import {
   buildIssueCsvString,
   buildIssueExportTable,
-  buildPlainIssueXlsxArrayBuffer,
 } from "@/lib/issues/export-pipeline";
 import {
   buildIssueXlsxArrayBuffer,

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 const variants = {
-  default: "bg-zinc-500/10 text-zinc-700 ring-zinc-500/15 dark:text-zinc-300",
-  success: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-300",
-  warning: "bg-amber-500/10 text-amber-800 ring-amber-500/20 dark:text-amber-300",
-  danger: "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-300",
-  outline: "bg-transparent text-zinc-600 ring-zinc-300 dark:text-zinc-400 dark:ring-zinc-600",
+  default: "bg-hover text-ink-soft ring-line-strong",
+  success: "bg-ok-soft text-ok ring-ok-line",
+  warning: "bg-warn-soft text-warn ring-warn-line",
+  danger: "bg-bad-soft text-bad ring-bad-line",
+  outline: "bg-transparent text-ink-soft ring-line-strong",
 } as const;
 
 export function Badge({

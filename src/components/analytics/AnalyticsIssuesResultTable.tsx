@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type { Issue } from "@/types/issue";
+import { IssueCard } from "@/components/issues/IssueCard";
 import { DataTable } from "@/components/data-table/DataTable";
 import { TableActionButton, TableRowActions } from "@/components/data-table/TableRowActions";
 import type { SortState } from "@/components/data-table/types";
@@ -59,9 +60,8 @@ export function AnalyticsIssuesResultTable({
     <div className="space-y-2">
       {hideColumnControls ? null : (
         <div className="analytics-no-print flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Columns match Issues Manager. Drag headers or use Columns to reorder — preferences are
-            saved for Analytics only.
+          <p className="text-xs text-ink-muted">
+            Column choices here are kept separate from the Issues page.
           </p>
           <ColumnSelector
             columns={ISSUES_COLUMN_OPTIONS}
@@ -92,8 +92,10 @@ export function AnalyticsIssuesResultTable({
         page={page}
         pageSize={pageSize}
         enableSelection={false}
-        emptyTitle="No issues in this result set"
-        emptyDescription="Try a different Analytics drill or widen the date range."
+        renderCard={(row) => <IssueCard issue={row} />}
+        emptyTitle="No records here"
+        emptyDescription="Choose another number or widen the date range."
+        narrowActions
         renderActions={(row) => (
           <TableRowActions>
             <TableActionButton variant="secondary" onClick={() => onView(row)}>

@@ -16,10 +16,9 @@ export function FailureCategoryBreakdownPanel({ categories, loading, onSelect }:
     <section className={`${dashboardPanel} p-4`}>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Failure Categories</h2>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Issues with a non-empty value in each component field. Click a count to open the result set.
-          </p>
+          <h2 className="text-sm font-semibold text-ink">Failure Categories</h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            One issue can count in more than one category. Choose a category to see its records.</p>
         </div>
       </div>
 
@@ -32,18 +31,18 @@ export function FailureCategoryBreakdownPanel({ categories, loading, onSelect }:
                 type="button"
                 onClick={() => onSelect(row)}
                 disabled={loading}
-                className="group flex w-full items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-zinc-50 disabled:opacity-60 dark:hover:bg-zinc-800/40"
+                className="group flex w-full items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-subtle disabled:opacity-60"
               >
-                <span className="w-14 shrink-0 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                <span className="w-14 shrink-0 text-sm font-semibold text-ink">
                   {row.label}
                 </span>
-                <span className="relative h-8 min-w-0 flex-1 overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
+                <span className="relative h-8 min-w-0 flex-1 overflow-hidden rounded-md bg-hover">
                   <span
-                    className="absolute inset-y-0 left-0 bg-zinc-900/80 transition-all group-hover:bg-zinc-900 dark:bg-zinc-100/80 dark:group-hover:bg-zinc-100"
+                    className="absolute inset-y-0 left-0 bg-accent transition-all group-hover:bg-accent-strong"
                     style={{ width: `${width}%` }}
                   />
                 </span>
-                <span className="w-16 shrink-0 text-right text-lg font-semibold tabular-nums text-blue-700 underline-offset-2 group-hover:underline dark:text-blue-300">
+                <span className="w-16 shrink-0 text-right text-lg font-semibold tabular-nums text-accent underline-offset-2 group-hover:underline">
                   {loading ? "…" : row.count.toLocaleString()}
                 </span>
               </button>

@@ -118,7 +118,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
       {
         id: "repeatCount",
-        label: "Repeat Count",
+        label: "Repeat count",
         className: "min-w-[6.5rem] w-[100px]",
         sortValue: (r) => r.repeatCount,
         render: (r) => <RepeatCountBadge count={r.repeatCount} />,
@@ -142,42 +142,42 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     columns: [
       {
         id: "softwareVersion",
-        label: "software_version",
+        label: "Software",
         className: "min-w-[7.5rem] w-[120px]",
         sortValue: (r) => r.softwareVersion ?? "",
         render: (r) => reading(r.softwareVersion),
       },
       {
         id: "flespiStatus",
-        label: "flespi_status",
+        label: "Flespi",
         className: "w-[100px]",
         sortValue: (r) => r.flespiStatus ?? "",
         render: (r) => flespi(r.flespiStatus),
       },
       {
         id: "screenStatus",
-        label: "screen_status",
+        label: "Screen",
         className: "w-[100px]",
         sortValue: (r) => r.screenStatus ?? "",
         render: (r) => screen(r.screenStatus),
       },
       {
         id: "dotMatrixStatus",
-        label: "dotmatrix_status",
+        label: "Dot matrix",
         className: "w-[110px]",
         sortValue: (r) => r.dotMatrixStatus ?? "",
         render: (r) => dotmatrix(r.dotMatrixStatus),
       },
       {
         id: "sshStatus",
-        label: "ssh_status",
+        label: "SSH",
         className: "w-[88px]",
         sortValue: (r) => r.sshStatus ?? null,
         render: (r) => bool(r.sshStatus),
       },
       {
         id: "pmmSoftware",
-        label: "pmm_software",
+        label: "PMM software",
         className: "w-[90px]",
         sortable: false,
         render: (r) => reading(r.pmmSoftware),
@@ -190,7 +190,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     columns: [
       {
         id: "issueType",
-        label: "Type",
+        label: "Issue type",
         className: "w-[110px]",
         sortValue: (r) => r.issueType,
         render: (r) => issueType(r.issueType),
@@ -231,14 +231,14 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     columns: [
       {
         id: "motherboardType",
-        label: "MB Type",
+        label: "Motherboard type",
         className: "min-w-[7.5rem] w-[120px]",
         sortValue: (r) => r.motherboardType ?? "",
         render: (r) => reading(r.motherboardType),
       },
       {
         id: "pmmType",
-        label: "PMM Type",
+        label: "PMM type",
         className: "w-[110px]",
         sortValue: (r) => r.pmmType ?? "",
         render: (r) => reading(r.pmmType),
@@ -251,35 +251,35 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
     columns: [
       {
         id: "ssdType",
-        label: "SSD Type",
+        label: "SSD type",
         className: "w-[110px]",
         sortValue: (r) => r.ssdType ?? "",
         render: (r) => reading(r.ssdType),
       },
       {
         id: "diskHealth",
-        label: "Disk Health",
+        label: "Disk health",
         className: "w-[100px]",
         sortValue: (r) => r.diskHealth ?? null,
         render: (r) => diskHealth(r.diskHealth),
       },
       {
         id: "powerOnHours",
-        label: "POH",
+        label: "Power-on hours",
         className: "w-[90px]",
         sortable: false,
         render: (r) => count(r.powerOnHours),
       },
       {
         id: "powerCycles",
-        label: "Cycles",
+        label: "Power cycles",
         className: "w-[90px]",
         sortable: false,
         render: (r) => count(r.powerCycles),
       },
       {
         id: "powerOffCount",
-        label: "Power Off",
+        label: "Power-offs",
         className: "w-[90px]",
         sortable: false,
         render: (r) => count(r.powerOffCount),
@@ -293,7 +293,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
       {
         id: "summarySsd",
-        label: "SSD Summary",
+        label: "SSD summary",
         className: "min-w-[140px]",
         sortable: false,
         render: (r) => reading(r.summarySsd),
@@ -307,42 +307,42 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       { id: "ssd", label: "SSD", className: "w-[88px]", sortable: false, render: (r) => replacement(r.ssd) },
       {
         id: "motherboard",
-        label: "MB Repl.",
+        label: "Motherboard",
         className: "w-[88px]",
         sortable: false,
         render: (r) => replacement(r.motherboard),
       },
       {
         id: "pmmReplaced",
-        label: "PMM Repl.",
+        label: "PMM",
         className: "w-[88px]",
         sortable: false,
         render: (r) => bool(r.pmmReplaced),
       },
       {
         id: "sataCable",
-        label: "SATA",
+        label: "SATA cable",
         className: "w-[80px]",
         sortable: false,
         render: (r) => replacement(r.sataCable),
       },
       {
         id: "imeiChanged",
-        label: "IMEI Δ",
+        label: "IMEI changed",
         className: "w-[88px]",
         sortable: false,
         render: (r) => replacementDbValue(r.imeiChanged),
       },
       {
         id: "simChanged",
-        label: "SIM Δ",
+        label: "SIM changed",
         className: "w-[80px]",
         sortable: false,
         render: (r) => replacementDbValue(r.simChanged),
       },
       {
         id: "deviceChanged",
-        label: "Device Δ",
+        label: "Device changed",
         className: "w-[88px]",
         sortable: false,
         render: (r) => bool(r.deviceChanged),
@@ -351,7 +351,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
   }),
   {
     id: "meta",
-    label: "Meta",
+    label: "Record",
     columns: [
       {
         id: "jordanReported",
@@ -369,7 +369,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
       {
         id: "jordanReportUrl",
-        label: "Jordan Report",
+        label: "Jordan report",
         className: "w-[120px]",
         sortable: false,
         render: (r) => (
@@ -396,7 +396,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         className: "w-[150px]",
         sortValue: (r) => r.editedAt ?? "",
         render: (r) => (
-          <span className="whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+          <span className="whitespace-nowrap text-xs text-ink-soft">
             {r.editedAt ? formatDisplayDate(r.editedAt) : "—"}
           </span>
         ),
@@ -407,7 +407,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         className: "w-[150px]",
         sortValue: (r) => r.createdAt,
         render: (r) => (
-          <span className="whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+          <span className="whitespace-nowrap text-xs text-ink-soft">
             {formatDisplayDate(r.createdAt)}
           </span>
         ),
@@ -433,8 +433,23 @@ export function getDefaultIssueColumnOrder(): string[] {
 export const ISSUES_COLUMN_OPTIONS = ISSUES_TABLE_GROUPS.flatMap((g) =>
   g.columns.map((c) => ({
     key: c.id,
-    label: c.label,
+    // "SSD" alone is both a fault and a replacement; the menu has no group headings, so say which.
+    label: g.id === "replacements" && !/changed|cable/.test(c.label) ? `${c.label} replacement` : g.id === "issues" && c.id !== "issueType" ? `${c.label} fault` : c.label,
     group: g.label,
     locked: c.hideable === false,
   })),
 );
+
+/** The columns most people need at a glance. Offered as a one-click view; the default stays "all columns". */
+export const ESSENTIAL_ISSUE_COLUMNS = [
+  "_rowNum",
+  "vehicleNumber",
+  "deviceImei",
+  "repeatCount",
+  "deviceTickets",
+  "issueType",
+  "description",
+  "jordanReported",
+  "createdByName",
+  "createdAt",
+];

@@ -65,11 +65,10 @@ export const MAINTENANCE_FORM_SECTIONS: {
 }[] = [
   { id: "vehicle", title: "Vehicle", gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2" },
   { id: "device", title: "Device", gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2" },
-  { id: "deviceStatus", title: "Device Status", gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2" },
+  { id: "deviceStatus", title: "Device status", gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2" },
   {
     id: "issue",
-    title: "Issue Information",
-    description: "Issue description",
+    title: "Issue",
     gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2",
   },
   { id: "hardware", title: "Hardware", gridClassName: "grid grid-cols-1 gap-4 md:grid-cols-2" },

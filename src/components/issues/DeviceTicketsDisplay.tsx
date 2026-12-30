@@ -11,25 +11,22 @@ const ticketBadgeBase =
 
 const ticketBadgeLink = [
   ticketBadgeBase,
-  "bg-blue-500/10 text-blue-700 ring-1 ring-blue-500/20",
-  "hover:bg-blue-500/15 hover:ring-blue-500/30",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1",
-  "dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30",
-  "dark:hover:bg-blue-500/25 dark:focus-visible:ring-offset-zinc-950",
+  "bg-accent-soft text-accent ring-1 ring-accent/30",
+  "hover:bg-accent-soft hover:ring-accent/30",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-1",
   "no-underline",
 ].join(" ");
 
 const ticketBadgePlain = [
   ticketBadgeBase,
-  "bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/15",
-  "dark:bg-zinc-500/15 dark:text-zinc-300 dark:ring-zinc-500/25",
+  "bg-hover text-ink-soft ring-1 ring-line-strong",
 ].join(" ");
 
 /** Renders a Jira ticket number as a compact badge link when configured, or plain badge for legacy values. */
 export function DeviceTicketsDisplay({ value, className }: DeviceTicketsDisplayProps) {
   const raw = value?.trim() ?? "";
   if (!raw) {
-    return <span className={["text-zinc-400", className ?? ""].join(" ")}>—</span>;
+    return <span className={["text-ink-faint", className ?? ""].join(" ")}>—</span>;
   }
 
   const ticketId = parseJiraTicketId(raw);

@@ -36,7 +36,7 @@ function inRange(iso: string | null | undefined, from: string, to: string): bool
   return iso >= from && iso <= to;
 }
 
-/** MoM %; null when previous month is 0 (no fake +100%). */
+/** Change; null when previous month is 0 (no fake +100%). */
 export function monthOverMonthChange(thisMonth: number, previousMonth: number): number | null {
   if (previousMonth === 0) return null;
   return Math.round(((thisMonth - previousMonth) / previousMonth) * 1000) / 10;
@@ -78,8 +78,8 @@ function employeeDrill(
     requireEmptyCreatedBy: assigned ? undefined : true,
     trust: "trusted",
     trustNote: assigned
-      ? "Employee ownership is issues.created_by (the creator is the resolver)."
-      : "Issues with no created_by value.",
+      ? "Counted for the person who created the record."
+      : "Issues saved without a recorded creator.",
   });
 }
 
@@ -235,13 +235,13 @@ export function computeEmployeeMetrics(
     `Issues — ${months.labelThis}`,
     [...breadcrumbRoot, months.labelThis],
     { ...baseFilters, createdFrom: months.thisFrom, createdTo: months.thisTo },
-    { trustNote: "Calendar month uses issue created_at (UTC)." },
+    { trustNote: "Calendar month by creation date, in UTC." },
   );
   const previousMonthDrill = drill(
     `Issues — ${months.labelPrev}`,
     [...breadcrumbRoot, months.labelPrev],
     { ...baseFilters, createdFrom: months.prevFrom, createdTo: months.prevTo },
-    { trustNote: "Calendar month uses issue created_at (UTC)." },
+    { trustNote: "Calendar month by creation date, in UTC." },
   );
 
   const kpis: AnalyticsKpiCard[] = [
@@ -251,7 +251,7 @@ export function computeEmployeeMetrics(
       value: totalIssues,
       format: "count",
       trust: "trusted",
-      subtitle: "Scoped issues owned via created_by",
+      subtitle: "Selected issues",
       drill: allIssues,
     },
     {
@@ -269,7 +269,7 @@ export function computeEmployeeMetrics(
       value: ranking.length,
       format: "count",
       trust: "trusted",
-      subtitle: ranking.length === 1 ? "Distinct created_by value" : "Distinct created_by values",
+      subtitle: ranking.length === 1 ? "Person who created these issues" : "People who created these issues",
       drill: allIssues,
     },
     {
@@ -278,10 +278,10 @@ export function computeEmployeeMetrics(
       value: topResolver?.allTime ?? 0,
       format: "count",
       trust: "trusted",
-      trustNote: "Highest all-time count in the current filter scope (created_by).",
+      trustNote: "Highest count among the selected issues.",
       subtitle: topResolver
         ? `${topResolver.name} · ${topResolver.thisMonth} this month (${months.labelThis})`
-        : "No issues in scope",
+        : "No issues selected",
       drill: topResolver
         ? employeeDrill(
             baseFilters,
@@ -298,7 +298,7 @@ export function computeEmployeeMetrics(
       value: topResolverThisMonth?.thisMonth ?? 0,
       format: "count",
       trust: "trusted",
-      trustNote: "Highest created_at count in the current UTC calendar month — not the all-time leader.",
+      trustNote: "Highest count this calendar month (UTC). This can differ from the overall leader.",
       subtitle: topResolverThisMonth
         ? `${topResolverThisMonth.name} · ${topResolverThisMonth.allTime} all-time in scope`
         : `No issues in ${months.labelThis}`,
@@ -338,10 +338,10 @@ export function computeEmployeeMetrics(
       previousMonth: previousMonthDrill,
     },
     trustNotes: [
-      "Employee ownership is issues.created_by only — the creator is treated as the resolver.",
-      "Soft-deleted issues are excluded (same as Issues / other Analytics modules).",
-      "All-time, this month, and previous month are computed from the active filter scope. A This Month date filter means previous-month counts in that scan will be zero.",
-      "This Month / Previous Month use UTC calendar months on issue created_at.",
+      "An issue counts for the person who created the record. That person is treated as the one who resolved it.",
+      "Issues in the Recycle Bin are not counted.",
+      "All columns follow the filters. With the date set to this month, the previous month shows zero.",
+      "Months follow the creation date in UTC.",
       "Month-over-month is n/a when the previous month has zero issues (no fake +100%).",
     ],
   };

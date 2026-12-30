@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import type { MaintenanceRecordFormValues } from "@/types/maintenance-record";
+import { emptyMaintenanceRecordForm, type MaintenanceRecordFormValues } from "@/types/maintenance-record";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import {
   MAINTENANCE_FIELD_SECTION_MAP,
   MAINTENANCE_FORM_SECTIONS,
@@ -35,6 +37,11 @@ function countSectionErrors(
   return fieldsForSection(sectionId).filter((field) => errors[field.key]).length;
 }
 
+const EMPTY = emptyMaintenanceRecordForm();
+/** Sections someone has to fill in start open, so nothing required is out of sight. */
+const REQUIRED_SECTIONS = MAINTENANCE_FORM_SECTIONS.map((s) => s.id).filter((id) => fieldsForSection(id).some((f) => f.required));
+const ALL_SECTIONS = MAINTENANCE_FORM_SECTIONS.map((s) => s.id);
+
 export function MaintenanceRecordForm({
   values,
   errors,
@@ -48,7 +55,7 @@ export function MaintenanceRecordForm({
 }: MaintenanceRecordFormProps) {
   const baseId = useId();
   const [openSections, setOpenSections] = useState<Set<MaintenanceFormSectionId>>(
-    () => new Set(["vehicle"]),
+    () => new Set(REQUIRED_SECTIONS),
   );
 
   const toggleSection = useCallback((id: MaintenanceFormSectionId) => {
@@ -93,7 +100,7 @@ export function MaintenanceRecordForm({
       {errorCount > 0 ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+          className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm text-bad"
         >
           {errorCount === 1
             ? "1 field needs your attention before saving."
@@ -102,17 +109,28 @@ export function MaintenanceRecordForm({
       ) : null}
 
       {suggestionsLoading ? (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400" role="status">
+        <p className="text-xs text-ink-muted" role="status">
           Loading field suggestions…
         </p>
       ) : null}
       {suggestionsError ? (
-        <p className="text-xs text-amber-600 dark:text-amber-400" role="status">
+        <p className="text-xs text-warn" role="status">
           Suggestions unavailable: {suggestionsError}. You can still type custom values.
         </p>
       ) : null}
 
+      <div className="flex justify-end">
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => setOpenSections(new Set(effectiveOpenSections.size === ALL_SECTIONS.length ? REQUIRED_SECTIONS : ALL_SECTIONS))}
+        >
+          {effectiveOpenSections.size === ALL_SECTIONS.length ? "Show required sections only" : "Open all sections"}
+        </Button>
+      </div>
+
       {MAINTENANCE_FORM_SECTIONS.map((section) => {
+        const filled = fieldsForSection(section.id).filter((f) => values[f.key] !== EMPTY[f.key]).length;
         const open = effectiveOpenSections.has(section.id);
         const panelId = `${baseId}-${section.id}`;
         const fields = fieldsForSection(section.id);
@@ -129,20 +147,21 @@ export function MaintenanceRecordForm({
               className={[
                 "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold transition-colors",
                 sectionErrorCount > 0
-                  ? "text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/20"
-                  : "text-zinc-900 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-zinc-800/60",
+                  ? "text-bad hover:bg-bad-soft"
+                  : "text-ink hover:bg-subtle",
               ].join(" ")}
             >
               <span className="flex items-center gap-2">
                 {section.title}
                 {sectionErrorCount > 0 ? (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                  <span className="rounded-full bg-bad-soft px-2 py-0.5 text-xs font-medium text-bad">
                     {sectionErrorCount} {sectionErrorCount === 1 ? "error" : "errors"}
                   </span>
                 ) : null}
               </span>
-              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                {open ? "Hide" : "Show"}
+              <span className="flex items-center gap-2 text-xs font-normal text-ink-muted">
+                {filled > 0 ? `${filled} filled` : section.id === "jordan" || REQUIRED_SECTIONS.includes(section.id) ? "" : "Optional"}
+                <Icon name="down" className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
               </span>
             </button>
             {open ? (
@@ -150,10 +169,10 @@ export function MaintenanceRecordForm({
                 id={panelId}
                 role="region"
                 aria-labelledby={`${panelId}-trigger`}
-                className="border-t border-zinc-200/80 px-4 py-4 dark:border-zinc-800"
+                className="border-t border-line px-4 py-4"
               >
                 {section.description ? (
-                  <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{section.description}</p>
+                  <p className="mb-4 text-sm text-ink-muted">{section.description}</p>
                 ) : null}
                 <div className={section.gridClassName}>
                   {fields

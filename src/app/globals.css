@@ -2,12 +2,126 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * MNVR DevicePulse design tokens. Every colour in the app comes from here; components never use raw palette classes.
+ * Neutrals carry structure, one accent carries actions and links, four status colours carry meaning.
+ *   ok = resolved / healthy, warn = monitoring / needs attention, bad = destructive / failed, info = Jordan and neutral notes
+ */
 :root {
   color-scheme: light;
+  --c-canvas: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-subtle: #f7f9fa;
+  --c-hover: #ebeff2;
+  --c-line: #dde3e8;
+  --c-line-strong: #b4bfc9;
+  --c-ink: #14202b;
+  --c-ink-soft: #3a4855;
+  --c-ink-muted: #566472;
+  --c-ink-faint: #606d7a;
+  --c-accent: #0f5f7f;
+  --c-accent-strong: #0b4a64;
+  --c-accent-soft: #e3f0f5;
+  --c-accent-line: #a9cddb;
+  --c-on-accent: #ffffff;
+  --c-ok: #17653b;
+  --c-ok-soft: #e6f4ec;
+  --c-ok-line: #a9d6bc;
+  --c-warn: #865108;
+  --c-warn-soft: #fdf3dd;
+  --c-warn-line: #ebcf94;
+  --c-bad: #a82a25;
+  --c-bad-soft: #fcebea;
+  --c-bad-line: #efb9b5;
+  --c-info: #3d4f91;
+  --c-info-soft: #ebeef9;
+  --c-info-line: #bcc6e8;
+  --c-scrim: rgb(12 20 28 / 0.5);
 }
 
 .dark {
   color-scheme: dark;
+  --c-canvas: #0e141a;
+  --c-surface: #161e26;
+  --c-subtle: #1b2530;
+  --c-hover: #24303c;
+  --c-line: #2b3844;
+  --c-line-strong: #4b5b6a;
+  --c-ink: #edf2f6;
+  --c-ink-soft: #c6d0d9;
+  --c-ink-muted: #9dabb8;
+  --c-ink-faint: #8796a4;
+  --c-accent: #6fc3df;
+  --c-accent-strong: #93d4ea;
+  --c-accent-soft: #15394a;
+  --c-accent-line: #2b6179;
+  --c-on-accent: #08222e;
+  --c-ok: #7fd3a2;
+  --c-ok-soft: #143526;
+  --c-ok-line: #27593f;
+  --c-warn: #efc36d;
+  --c-warn-soft: #3a2c10;
+  --c-warn-line: #64501f;
+  --c-bad: #f5a09a;
+  --c-bad-soft: #421f1f;
+  --c-bad-line: #713634;
+  --c-info: #afbdf0;
+  --c-info-soft: #252d4d;
+  --c-info-line: #414d7d;
+  --c-scrim: rgb(0 0 0 / 0.65);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-subtle: var(--c-subtle);
+  --color-hover: var(--c-hover);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-ink-muted: var(--c-ink-muted);
+  --color-ink-faint: var(--c-ink-faint);
+  --color-accent: var(--c-accent);
+  --color-accent-strong: var(--c-accent-strong);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-line: var(--c-accent-line);
+  --color-on-accent: var(--c-on-accent);
+  --color-ok: var(--c-ok);
+  --color-ok-soft: var(--c-ok-soft);
+  --color-ok-line: var(--c-ok-line);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-warn-line: var(--c-warn-line);
+  --color-bad: var(--c-bad);
+  --color-bad-soft: var(--c-bad-soft);
+  --color-bad-line: var(--c-bad-line);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-info-line: var(--c-info-line);
+  --color-scrim: var(--c-scrim);
+}
+
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Analytics Investigation / Result Workspace print report */
