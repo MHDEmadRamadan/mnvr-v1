@@ -1,0 +1,6 @@
+# Replaces Semgrep's own list, which skips tests/.
+node_modules/
+.next/
+test-results/
+*.png
+package-lock.json

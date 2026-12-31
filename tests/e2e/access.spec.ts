@@ -1,6 +1,6 @@
 import { ADMIN, ADMIN_ONLY, EVERYONE, expect, FORWARDED, open, TECHNICIAN, test } from "./pages";
 
-const ADMIN_API = ["/api/admin/users", "/api/analytics/command-center", "/api/analytics/employees", "/api/analytics/jordan"];
+const ADMIN_API = ["/api/admin/users", ...["command-center", "employees", "export", "investigation", "jordan", "query", "reliability"].map((name) => `/api/analytics/${name}`)];
 
 test.describe("a visitor who is not signed in", () => {
   for (const path of [...EVERYONE, ...ADMIN_ONLY, ...FORWARDED]) {

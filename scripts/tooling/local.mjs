@@ -18,7 +18,9 @@ if (tool === "visual") {
   const { version } = createRequire(import.meta.url)("@playwright/test/package.json");
   mkdirSync(`${ROOT}/test-results`, { recursive: true });
   const pass = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "TEST_PASSWORD", "APP_URL", "CI"].flatMap((k) => ["-e", k]);
-  run("docker", ["run", "--rm", "--init", "--ipc=host", "--network=host", "-v", `${ROOT}:/work`, "-w", "/work", ...pass, `mcr.microsoft.com/playwright:v${version}-noble`,
+  // On Linux, files the container writes should belong to the person running it, not to root.
+  const user = process.platform === "linux" && process.getuid() !== 0 ? ["--user", `${process.getuid()}:${process.getgid()}`, "-e", "HOME=/tmp"] : [];
+  run("docker", ["run", "--rm", ...user, "--init", "--ipc=host", "--network=host", "-v", `${ROOT}:/work`, "-w", "/work", ...pass, `mcr.microsoft.com/playwright:v${version}-noble`,
     "node", "node_modules/@playwright/test/cli.js", "test", "--project=visual-desktop", "--project=visual-phone", ...args]);
 }
 console.error(`Unknown tool "${tool}". The app address for tests is ${APP_URL}.`);
