@@ -71,8 +71,8 @@ describe("issues export pipeline", () => {
     const table = buildIssueExportTable(
       [sampleIssue({ jordanReported: true, jordanReportUrl: url })],
       [
-        { id: "jordanReported", label: "Jordan", render: () => null },
-        { id: "jordanReportUrl", label: "Jordan Report", render: () => null },
+        { id: "jordanReported", label: "Jordan" },
+        { id: "jordanReportUrl", label: "Jordan Report" },
       ],
     );
     assert.deepEqual(table.headers, ["Reported to Jordan", "Jordan Report URL"]);
