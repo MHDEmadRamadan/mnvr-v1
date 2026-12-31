@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented token in a unit test"
+condition = "AND"
+paths = ['''^src/lib/auth-token\.test\.ts$''']
+regexes = ['''eyJ''']
