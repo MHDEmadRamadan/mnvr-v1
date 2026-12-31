@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  turbopack: {
+    // unzipper (inside exceljs) can read from Amazon S3 if this package is installed. This app never does.
+    resolveAlias: { "@aws-sdk/client-s3": "./src/lib/issues/no-s3.ts" },
+  },
   async headers() {
     return [
       {

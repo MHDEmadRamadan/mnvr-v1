@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { buildPlainIssueXlsxArrayBuffer } from "@/lib/issues/export-plain-xlsx";
+import { buildPlainIssueXlsxArrayBuffer, cellAddress, readPlainIssueXlsx } from "@/lib/issues/export-plain-xlsx";
 import { describe, it } from "node:test";
 import ExcelJS from "exceljs";
-import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import {
@@ -120,7 +119,7 @@ describe("issues excel presentation (ExcelJS)", () => {
     assert.equal(sheet.getCell(dataStart + 3, 1).value, null);
   });
 
-  it("plain Excel (xlsx) values equal CSV / IssueExportTable", () => {
+  it("plain Excel (xlsx) values equal CSV / IssueExportTable", async () => {
     const issues = [
       sampleIssue({ vehicleNumber: "V1", deviceImei: "111111111111111", repeatCount: 1 }),
       sampleIssue({ vehicleNumber: "V2", deviceImei: "222222222222222", repeatCount: 5 }),
@@ -129,11 +128,11 @@ describe("issues excel presentation (ExcelJS)", () => {
     const csvLines = buildIssueCsvString(table).split("\r\n");
     assert.equal(csvLines.length - 1, table.rows.length);
 
-    const sheet = XLSX.read(buildPlainIssueXlsxArrayBuffer(table), { type: "array" }).Sheets.Issues;
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
     for (let r = 0; r < table.rows.length; r++) {
       for (let c = 0; c < table.columnIds.length; c++) {
-        const ref = XLSX.utils.encode_cell({ r: r + 1, c });
-        assert.equal(sheet[ref]?.v, table.rows[r][c], `mismatch at ${ref}`);
+        const ref = cellAddress(r + 1, c);
+        assert.equal(sheet[ref], table.rows[r][c], `mismatch at ${ref}`);
       }
     }
   });

@@ -4,6 +4,11 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+
+## Checks
+
+Run `npm run verify` before every push, and `npm run verify:full` before a pull request. `docs/DEVELOPMENT.md` lists every command. `npm run db:start` builds the whole local database from `supabase/migrations`, so the manual schema and grant steps below are only needed without the project's own Supabase CLI. Tests and scripts use the local Supabase only, never a hosted project.
+
 ## Cursor Cloud specific instructions
 
 This is a Next.js 16 (App Router, Turbopack) issues dashboard backed by Supabase. The app is 100% env-var driven against a Supabase instance and has no server without one. The VM image ships with Docker and the Supabase CLI preinstalled; the update script only refreshes npm deps (`npm ci`). Everything below is per-session run setup, not part of the update script.

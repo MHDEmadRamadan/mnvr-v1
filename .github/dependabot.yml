@@ -1,0 +1,24 @@
+# Opens pull requests for package updates. It never merges anything.
+# GitHub reads this file from the main branch only, so it does nothing until it is merged there.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: sunday }
+    # A new version waits a week, because harmful releases are usually found and removed within days.
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      small-updates: { update-types: [minor, patch] }
+    ignore:
+      # Next.js, React and Playwright move together and by hand (Playwright also changes the reference pictures).
+      - { dependency-name: next }
+      - { dependency-name: eslint-config-next }
+      - { dependency-name: react }
+      - { dependency-name: react-dom }
+      - { dependency-name: "@playwright/test" }
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
