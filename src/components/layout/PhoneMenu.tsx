@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useModalFocus } from "@/hooks/useModalFocus";
@@ -11,6 +11,15 @@ export function PhoneMenu() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const ref = useModalFocus<HTMLDivElement>(open, close);
+
+  // Turned to landscape, the side menu takes over: close this one, or it would keep the page from scrolling unseen.
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onChange = () => { if (wide.matches) setOpen(false); };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, [open]);
 
   return (
     <div className="md:hidden">

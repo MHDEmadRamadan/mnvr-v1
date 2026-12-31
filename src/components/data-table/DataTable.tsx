@@ -33,7 +33,7 @@ import { useIsCompact } from "@/hooks/useIsCompact";
 import { Checkbox } from "@/components/ui/checkbox";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
-function SelectAllHeaderCheckbox<T>({ table }: { table: Table<T> }) {
+function SelectAllHeaderCheckbox<T>({ table, className }: { table: Table<T>; className?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const allPageSelected = table.getIsAllPageRowsSelected();
   const somePageSelected = table.getIsSomePageRowsSelected();
@@ -47,6 +47,7 @@ function SelectAllHeaderCheckbox<T>({ table }: { table: Table<T> }) {
   return (
     <Checkbox
       ref={ref}
+      className={className}
       checked={allPageSelected}
       onChange={table.getToggleAllPageRowsSelectedHandler()}
       aria-label="Select all rows on this page"
@@ -220,8 +221,16 @@ export function DataTable<T>({
   if (isCompact && renderCard) {
     return (
       <div className={shellClass} aria-busy={loading}>
-        {cardSorts && rows.length > 0 ? (
-          <label className="flex items-center gap-2 border-b border-line px-3 py-2 text-sm text-ink-muted">
+        {rows.length > 0 && (enableSelection || cardSorts) ? (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-3 py-2 text-sm text-ink-muted">
+          {enableSelection ? (
+            <label className="flex items-center gap-3">
+              <SelectAllHeaderCheckbox table={table} className="h-5 w-5" />
+              Select page
+            </label>
+          ) : null}
+          {cardSorts ? (
+          <label className="flex items-center gap-2">
             Sort
             <select
               className="h-9 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink"
@@ -241,6 +250,8 @@ export function DataTable<T>({
               ))}
             </select>
           </label>
+          ) : null}
+          </div>
         ) : null}
         {loading && rows.length === 0 ? (
           <div className="space-y-3 p-3" role="status" aria-label="Loading records">
