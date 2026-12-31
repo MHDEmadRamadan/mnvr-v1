@@ -3,6 +3,7 @@ import { requireAdminServiceConfigured } from "@/lib/admin-api";
 import { adminRpcErrorResponse, adminUpdateUser } from "@/lib/admin-user-rpc";
 import { invalidateAllUserSessions } from "@/lib/auth-admin";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import { mapProfileRow, mapProfileToApi, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { UpdateUserInput } from "@/types/auth";
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const configError = requireAdminServiceConfigured();
+  const configError = requireAdminServiceConfigured(request);
   if (configError) return configError;
 
   const { id } = await context.params;
@@ -59,6 +60,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         ban_duration: banDuration,
       });
       if (authError) {
+        reportServerError("users.update-sign-in", authError, request);
         return NextResponse.json({ error: authError.message }, { status: 500 });
       }
     }
@@ -67,6 +69,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       try {
         await invalidateAllUserSessions(id);
       } catch (invalidateError) {
+        reportServerError("users.end-sessions", invalidateError, request);
         const message =
           invalidateError instanceof Error ? invalidateError.message : "Failed to revoke sessions";
         return NextResponse.json({ error: message }, { status: 500 });
@@ -80,6 +83,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       .maybeSingle();
 
     if (refreshError) {
+      reportServerError("users.update-reload", refreshError, request);
       return NextResponse.json({ error: refreshError.message }, { status: 500 });
     }
 
@@ -94,6 +98,6 @@ export async function PATCH(request: Request, context: RouteContext) {
         : undefined,
     });
   } catch (error) {
-    return adminRpcErrorResponse(error, "Failed to update user");
+    return adminRpcErrorResponse(error, "Failed to update user", "users.update", request);
   }
 }

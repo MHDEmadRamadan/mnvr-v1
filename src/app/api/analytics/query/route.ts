@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseClientForUser, getBearerToken, requireAdmin } from "@/lib/auth-server";
 import { parseDrill } from "@/lib/analytics/analytics-core";
 import { queryAnalyticsDrill } from "@/lib/analytics/analytics-service";
+import { reportServerError } from "@/lib/monitoring/report-server";
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request);
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Analytics query failed";
-    console.error("[analytics:api:query]", message);
+    reportServerError("analytics.query", error, request);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

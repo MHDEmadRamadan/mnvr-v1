@@ -1,3 +1,5 @@
+import { reportBrowserError } from "@/lib/monitoring/report-browser";
+
 /**
  * Turns whatever was thrown into a sentence a technician can act on.
  * Messages the database wrote for people (validation, permission reasons) pass through unchanged.
@@ -10,6 +12,9 @@ const RULES: [RegExp, string][] = [
   [/duplicate key value/i, "A record with these details already exists."],
 ];
 
+/** A person cannot fix these: they mean a mistake in the app or a slow database. */
+const WORTH_REPORTING = /row-level security|permission denied for|statement timeout|canceling statement/i;
+
 const TECHNICAL =
   /violates .*constraint|syntax error|(relation|column|function) .* does not exist|schema cache|invalid input syntax|unexpected token|cannot read propert|is not a function|supabase/i;
 
@@ -17,6 +22,7 @@ export function toUserMessage(error: unknown, fallback = "Something went wrong. 
   const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const message = raw.trim();
   if (!message) return fallback;
+  if (WORTH_REPORTING.test(message) || TECHNICAL.test(message)) reportBrowserError("browser.handled", error);
   for (const [pattern, text] of RULES) if (pattern.test(message)) return text;
   return TECHNICAL.test(message) ? fallback : message;
 }

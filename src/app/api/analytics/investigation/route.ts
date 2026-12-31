@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseClientForUser, getBearerToken, requireAdmin } from "@/lib/auth-server";
 import { parseAnalyticsFilters } from "@/lib/analytics/analytics-filters";
 import { loadInvestigationMetrics } from "@/lib/analytics/analytics-service";
+import { reportServerError } from "@/lib/monitoring/report-server";
 
 export async function GET(request: Request) {
   const admin = await requireAdmin(request);
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
     return NextResponse.json(metrics);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Investigation metrics failed";
-    console.error("[analytics:api:investigation]", message);
+    reportServerError("analytics.investigation", error, request);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -19,6 +19,7 @@ import {
 } from "@/lib/issues/export-pipeline";
 import { ANALYTICS_EXPORT_COLUMNS } from "@/lib/issues/export-columns";
 import { ISSUES_MAX_EXPORT_ROWS } from "@/lib/issues-query";
+import { reportServerError } from "@/lib/monitoring/report-server";
 
 function stamp(): string {
   return new Date().toISOString().slice(0, 10);
@@ -119,7 +120,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Analytics export failed";
-    console.error("[analytics:api:export]", message);
+    reportServerError("analytics.export", error, request);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

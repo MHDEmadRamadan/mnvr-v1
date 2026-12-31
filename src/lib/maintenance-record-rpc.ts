@@ -3,6 +3,7 @@
  * All create_maintenance_record / update_maintenance_record calls MUST go through safeMaintenanceRpcCall().
  */
 
+import { scrubText } from "@/lib/monitoring/scrub";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MaintenanceRpcIssueRow, MaintenanceRpcResult } from "@/types/maintenance-rpc";
 import { coerceDbBoolean } from "@/lib/coerce-db-boolean";
@@ -401,7 +402,6 @@ export async function safeMaintenanceRpcCall(
         operation,
         fieldPath: error.fieldPath,
         message: error.message,
-        rawPayload,
       });
     }
     throw error;
@@ -414,8 +414,7 @@ export async function safeMaintenanceRpcCall(
   if (error) {
     console.error("[maintenance:rpc:supabase-error]", {
       operation,
-      message: error.message,
-      payload,
+      message: scrubText(error.message),
     });
     throw toMaintenanceRpcError(error);
   }

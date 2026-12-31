@@ -27,6 +27,12 @@ rules:
     message: Raw HTML skips React's escaping. Use plain text, or explain why the value can never come from a user.
     pattern: <$T dangerouslySetInnerHTML={...} />
     paths: { include: [src/], exclude: [src/components/ThemeInit.tsx] }
+  - id: plain-console-on-the-server
+    languages: [typescript]
+    severity: ERROR
+    message: Error messages can hold an IMEI or an email. Use reportServerError or logEvent from src/lib/monitoring, which remove them.
+    pattern: console.$LEVEL(...)
+    paths: { include: [src/app/api/, src/lib/monitoring/], exclude: [src/lib/monitoring/log.ts, "*.test.ts"] }
   - id: production-project-in-code
     languages: [generic]
     severity: ERROR

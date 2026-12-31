@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Fixed at build time, so logs and error reports say which version and which environment they come from.
+  env: {
+    APP_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+    APP_ENVIRONMENT: process.env.VERCEL_ENV ?? "local",
+  },
   async headers() {
     return [
       {

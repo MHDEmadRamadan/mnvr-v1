@@ -1,3 +1,11 @@
+import type { Instrumentation } from "next";
+
+/** Errors in pages and routes that nobody caught. */
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  const { reportUncaughtError } = await import("./lib/monitoring/report-server");
+  await reportUncaughtError(error, context.routePath, request.method);
+};
+
 /**
  * Next.js instrumentation — optional maintenance RPC E2E tests on dev server start.
  * Set MAINTENANCE_RPC_TEST_MODE=true in .env.local

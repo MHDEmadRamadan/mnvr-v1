@@ -4,6 +4,7 @@ import { adminRecordPasswordReset, adminRpcErrorResponse } from "@/lib/admin-use
 import { resetUserPasswordAndInvalidateSessions } from "@/lib/auth-admin";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
 import { validatePasswordStrength } from "@/lib/auth-validation";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import { mapProfileRow, mapProfileToApi, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { ResetUserPasswordInput } from "@/types/auth";
@@ -21,7 +22,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const configError = requireAdminServiceConfigured();
+  const configError = requireAdminServiceConfigured(request);
   if (configError) return configError;
 
   const { id } = await context.params;
@@ -59,6 +60,7 @@ export async function POST(request: Request, context: RouteContext) {
       .maybeSingle();
 
     if (refreshError) {
+      reportServerError("users.reset-password-reload", refreshError, request);
       return NextResponse.json({ error: refreshError.message }, { status: 500 });
     }
 
@@ -67,6 +69,6 @@ export async function POST(request: Request, context: RouteContext) {
       message: "Password reset. All active sessions for this user have been revoked.",
     });
   } catch (error) {
-    return adminRpcErrorResponse(error, "Failed to reset password");
+    return adminRpcErrorResponse(error, "Failed to reset password", "users.reset-password", request);
   }
 }

@@ -45,6 +45,8 @@ Test accounts, in the local database only: `test.admin@`, `test.tech1@` and `tes
 - `db:fresh` stops if the local database holds devices that are not test data. `-- --force` erases them anyway.
 - Never add `--remote` to a Supabase command in a script.
 
+Health check, server log and error reports: see [MONITORING.md](MONITORING.md).
+
 ## Adding a migration
 
 1. Add `supabase/migrations/<14 digits>_<name>.sql` and `supabase/rollbacks/<same name>.rollback.sql`.

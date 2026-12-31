@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseClientForUser } from "@/lib/auth-server";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import type { ProfileRow } from "@/lib/profile-mapper";
 
 /**
@@ -31,7 +32,9 @@ export function mapAdminRpcError(error: RpcError): AdminRpcError {
   return new AdminRpcError(raw, 500);
 }
 
-export function adminRpcErrorResponse(error: unknown, fallback: string): NextResponse {
+/** Refusals (4xx) are part of normal use. Only real failures are logged and reported. */
+export function adminRpcErrorResponse(error: unknown, fallback: string, event: string, request: Request): NextResponse {
+  if (!(error instanceof AdminRpcError) || error.status >= 500) reportServerError(event, error, request);
   if (error instanceof AdminRpcError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }

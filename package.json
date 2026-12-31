@@ -32,6 +32,8 @@
     "verify:full": "node scripts/tooling/verify.mjs --full"
   },
   "dependencies": {
+    "@sentry/browser": "11.28.0",
+    "@sentry/core": "11.28.0",
     "@supabase/supabase-js": "^2.105.4",
     "@tanstack/react-table": "^8.21.3",
     "exceljs": "^4.4.0",
