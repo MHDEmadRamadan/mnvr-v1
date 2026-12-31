@@ -38,7 +38,7 @@ function IssuePaginationComponent({
     <nav aria-label="Table pagination" className={shellClass}>
       <p className="text-sm text-ink-soft">
         {total === 0 ? (
-          <span>No matching records</span>
+          <span>0 records</span>
         ) : (
           <>
             Showing{" "}
