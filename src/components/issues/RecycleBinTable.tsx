@@ -4,7 +4,7 @@ import { memo, useCallback } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
 import { Button } from "@/components/ui/button";
-import { IssueCard } from "@/components/issues/IssueCard";
+import { IssueCard, RECYCLE_BIN_CARD_SORTS } from "@/components/issues/IssueCard";
 import { DataTable } from "@/components/data-table/DataTable";
 import { TableActionButton, TableRowActions } from "@/components/data-table/TableRowActions";
 import type { SortState } from "@/components/data-table/types";
@@ -83,6 +83,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
       skeletonRows={pageSize}
       embedded
       renderCard={(row) => <IssueCard issue={row} />}
+      cardSorts={RECYCLE_BIN_CARD_SORTS}
       emptyTitle={filtered ? "No deleted issues match these filters" : "Recycle Bin is empty"}
       emptyAction={
         filtered ? (

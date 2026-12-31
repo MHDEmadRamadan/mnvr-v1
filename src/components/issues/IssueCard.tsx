@@ -1,4 +1,5 @@
 import type { Issue } from "@/types/issue";
+import { describeRecycleBinDaysRemaining, recycleBinDaysRemaining } from "@/lib/issues/recycle-bin-retention";
 import { formatDisplayDate, RepeatCountBadge, sanitizeText, StatusPill } from "@/components/data-table/cells";
 
 /** One record on a phone or upright tablet: which vehicle and device, what is wrong, who and when. "View" has the rest. */
@@ -7,7 +8,6 @@ export function IssueCard({ issue }: { issue: Issue }) {
     .map(sanitizeText)
     .filter((v) => v !== "—" && v.toLowerCase() !== "no issue");
   const description = sanitizeText(issue.description);
-  const at = issue.deletedAt ? `Deleted ${formatDisplayDate(issue.deletedAt)}` : formatDisplayDate(issue.createdAt);
 
   return (
     <div className="space-y-1.5 text-sm">
@@ -23,9 +23,17 @@ export function IssueCard({ issue }: { issue: Issue }) {
       {faults.length > 0 ? <p className="break-words font-medium text-ink">{faults.join(" · ")}</p> : null}
       {description !== "—" ? <p className="line-clamp-2 break-words text-ink-soft">{description}</p> : null}
       <p className="text-xs text-ink-muted">
-        {at}
+        {issue.deletedAt ? "Created " : ""}
+        {formatDisplayDate(issue.createdAt)}
         {issue.createdByName ? `, by ${issue.createdByName}` : ""}
       </p>
+      {issue.deletedAt ? (
+        <p className="text-xs text-ink-muted">
+          Deleted {formatDisplayDate(issue.deletedAt)}
+          {issue.deletedByName ? `, by ${issue.deletedByName}` : ""}
+          <span className="whitespace-nowrap font-medium text-warn"> · {describeRecycleBinDaysRemaining(recycleBinDaysRemaining(issue.deletedAt, new Date()))}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -35,4 +43,11 @@ export const ISSUE_CARD_SORTS = [
   { label: "Oldest first", sort: { key: "createdAt", direction: "asc" as const } },
   { label: "Vehicle A to Z", sort: { key: "vehicleNumber", direction: "asc" as const } },
   { label: "Most repeats first", sort: { key: "repeatCount", direction: "desc" as const } },
+];
+
+/** Records leave the bin 30 days after deletion, so the oldest deletion is the next to go. */
+export const RECYCLE_BIN_CARD_SORTS = [
+  { label: "Last deleted first", sort: { key: "deletedAt", direction: "desc" as const } },
+  { label: "Removed soonest first", sort: { key: "deletedAt", direction: "asc" as const } },
+  { label: "Vehicle A to Z", sort: { key: "vehicleNumber", direction: "asc" as const } },
 ];
