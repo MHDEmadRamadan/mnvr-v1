@@ -41,7 +41,7 @@ export default function NewVisitPage() {
       } else {
         setError(e instanceof Error ? e.message : String(e));
       }
-    } finally {
+      // Only after a refusal: once saved, the button stays off until the visit opens, so a second press can't record it twice.
       setBusy(false);
     }
   }
@@ -76,7 +76,10 @@ export default function NewVisitPage() {
         </div>
       )}
       {lookups ? (
-        <VisitForm mode="create" initial={emptyVisitForm()} lookups={lookups} busy={busy} onSubmit={submit} onCancel={() => router.push("/visits")} />
+        // Locked while the new-device question is open, so what is saved is what is on the screen.
+        <fieldset disabled={!!pending} className="contents">
+          <VisitForm mode="create" initial={emptyVisitForm()} lookups={lookups} busy={busy} onSubmit={submit} onCancel={() => router.push("/visits")} />
+        </fieldset>
       ) : (
         !error && <p className="text-sm text-ink-muted">Loading…</p>
       )}

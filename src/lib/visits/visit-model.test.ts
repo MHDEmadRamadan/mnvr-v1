@@ -148,3 +148,14 @@ test("saved visit round-trips into the same payload", () => {
   assert.deepEqual(p.actions, [{ action: "other", other_text: "x" }]);
   assert.deepEqual(p.repaired_components, ["motherboard"]);
 });
+
+test("the V3 storage choice is dropped once the platform is not V3", () => {
+  const f = emptyVisitForm();
+  f.imei = "TEST-1";
+  f.isJordan = "no";
+  f.snapshot.platform = "V3";
+  f.snapshot.v3_storage_config = "emmc_ssd";
+  assert.equal((buildVisitPayload(f, "create").snapshot as Record<string, unknown>).v3_storage_config, "emmc_ssd");
+  f.snapshot.platform = "V1";
+  assert.equal("v3_storage_config" in (buildVisitPayload(f, "create").snapshot as Record<string, unknown>), false);
+});

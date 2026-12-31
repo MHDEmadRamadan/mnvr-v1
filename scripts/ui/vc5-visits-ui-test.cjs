@@ -66,6 +66,7 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
   const box = await dlg.boundingBox();
   rec("V3b", "the confirmation is scrolled into view, clear of the page header, after Save", !!box && box.y >= 56 && box.y < 900, box ? `y=${Math.round(box.y)}` : "no box");
   await t.screenshot({ path: shots + "/vc5-create-new-device.jpg", type: "jpeg", quality: 70 });
+  rec("V3c", "the form is locked while the question is open", await t.getByLabel("Device IMEI *").isDisabled());
   await dlg.getByRole("button", { name: "Create New Device" }).click();
   await t.waitForURL(/\/visits\/[0-9a-f-]{36}$/, { timeout: 15000 }).catch(() => {});
   const newId = (t.url().match(/[0-9a-f-]{36}$/) || [""])[0];
@@ -79,6 +80,9 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
   await t.getByRole("button", { name: "Save" }).click();
   await t.getByText("Saved. Status and timers are unchanged.").waitFor({ timeout: 10000 }).catch(() => {});
   const after = sql(`select general_note||'|'||status||'|'||(edit_window_ends_at = first_saved_at + interval '24 hours') from visits where id='${newId}'`);
+  await t.getByRole("button", { name: "Edit" }).click();
+  rec("V5b", "editing again straight after a save starts from the saved values", (await t.getByLabel("General note").inputValue()) === "VC-5 UI test visit (edited)");
+  await t.getByRole("button", { name: "Cancel" }).click();
   rec("V5", "technician edits own visit; status and 24 h deadline unchanged", after === "VC-5 UI test visit (edited)|resolved|true", after);
 
   // Another technician's visit: no Edit button, and the screen says why.

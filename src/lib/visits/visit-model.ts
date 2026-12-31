@@ -221,6 +221,8 @@ export function buildVisitPayload(form: VisitFormState, mode: "create" | "update
   if (mode === "create" && form.isJordan === "") throw new VisitFormError("Answer “Jordan Team informed” (Yes or No).");
 
   const snapshot = stripNulls(Object.fromEntries(Object.entries(form.snapshot).map(([k, v]) => [k, txt(v)])));
+  // The form only switches this choice off when the platform is no longer V3.
+  if (snapshot.platform !== "V3") delete snapshot.v3_storage_config;
 
   const storage = (["os", "recording"] as DriveRole[])
     .map((role) => {

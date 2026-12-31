@@ -71,6 +71,8 @@ export default function VisitDetailPage() {
   const [lookups, setLookups] = useState<VisitLookups | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
@@ -82,17 +84,26 @@ export default function VisitDetailPage() {
     if (notice || error) topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [notice, error]);
 
-  const load = useCallback(() => {
-    getVisitDetail(id)
-      .then((r) => (setD(r), setError(null)))
-      .catch((e: Error) => setError(e.message));
-  }, [id]);
+  const load = useCallback(
+    () =>
+      getVisitDetail(id)
+        .then((r) => (setD(r), setStale(false), setError(null)))
+        .catch((e: Error) => (setStale(true), setError(e.message))),
+    [id],
+  );
+  const loadLists = useCallback(
+    () =>
+      loadLookups()
+        .then((r) => (setLookups(r), setListError(null)))
+        .catch((e: Error) => setListError(e.message)),
+    [],
+  );
 
   useEffect(() => {
     if (!enabled) return;
-    load();
-    loadLookups().then(setLookups).catch((e: Error) => setError(e.message));
-  }, [enabled, load]);
+    void load();
+    void loadLists();
+  }, [enabled, load, loadLists]);
 
   if (!enabled) return <VisitsSwitchedOff />;
   if (!d) return <div><ErrorNote text={error} onRetry={load} />{!error && <p className="text-sm text-ink-muted">Loading visit…</p>}</div>;
@@ -107,7 +118,7 @@ export default function VisitDetailPage() {
     try {
       await fn();
       setNotice(label);
-      load();
+      await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,6 +136,8 @@ export default function VisitDetailPage() {
     }
     void run("Saved. Status and timers are unchanged.", async () => {
       await updateVisit(v.id, payload);
+      // Fresh values first: the next Edit must not start from the ones just replaced.
+      await load();
       setEditing(false);
     });
   }
@@ -147,12 +160,13 @@ export default function VisitDetailPage() {
           </div>
         </div>
         {!editing && access.canEdit && (
-          <Button onClick={() => setEditing(true)} disabled={!lookups}>Edit</Button>
+          <Button onClick={() => setEditing(true)} disabled={!lookups || stale || busy}>Edit</Button>
         )}
       </div>
       {!access.canEdit && !isDeleted && <p className="text-xs text-ink-muted">{access.reason}</p>}
       <div ref={topRef} className="scroll-mt-20" />
-      <ErrorNote text={error} />
+      <ErrorNote text={error} onRetry={stale ? () => void load() : undefined} />
+      <ErrorNote text={listError && `The choices for the edit form could not be loaded. ${listError}`} onRetry={() => void loadLists()} />
       {notice && <Alert tone="ok">{notice}</Alert>}
 
       {editing && lookups ? (

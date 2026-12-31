@@ -12,11 +12,15 @@ import { ErrorNote, StatusBadge, VisitsSwitchedOff, formatDateTime } from "@/com
 import { isVisitsV2Enabled } from "@/lib/visits/visit-model";
 import { listVisits, restoreVisits, type VisitListRow } from "@/lib/visits/visits-api";
 
+const PAGE = 100;
+
 export default function VisitsPage() {
   const enabled = isVisitsV2Enabled();
   const { isAdmin } = useAuth();
   const compact = useIsCompact();
   const [restoring, setRestoring] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [more, setMore] = useState(false);
   const [bin, setBin] = useState(false);
   const [rows, setRows] = useState<VisitListRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +29,14 @@ export default function VisitsPage() {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    listVisits({ inRecycleBin: bin })
-      .then((r) => !cancelled && (setRows(r), setError(null)))
+    // One more than shown tells whether there are older visits.
+    listVisits({ inRecycleBin: bin, limit: limit + 1 })
+      .then((r) => !cancelled && (setRows(r.slice(0, limit)), setMore(r.length > limit), setError(null)))
       .catch((e: Error) => !cancelled && setError(e.message));
     return () => {
       cancelled = true;
     };
-  }, [enabled, bin, reload]);
+  }, [enabled, bin, reload, limit]);
 
   if (!enabled) return <VisitsSwitchedOff />;
 
@@ -62,7 +67,7 @@ export default function VisitsPage() {
         actions={
           <>
             {isAdmin && (
-              <Button variant="secondary" onClick={() => (setRows(null), setBin((b) => !b))}>
+              <Button variant="secondary" onClick={() => (setRows(null), setLimit(PAGE), setBin((b) => !b))}>
                 {bin ? "Back to visits" : "Recycle bin"}
               </Button>
             )}
@@ -128,6 +133,12 @@ export default function VisitsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {rows && rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
+          <p>{more ? `Showing the newest ${rows.length} visits.` : `Showing all ${rows.length} visits.`}</p>
+          {more && <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + PAGE)}>Show older visits</Button>}
         </div>
       )}
     </div>
