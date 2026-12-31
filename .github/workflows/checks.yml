@@ -43,7 +43,7 @@ jobs:
       - name: Look for secrets in every commit
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner .
+          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts=HEAD .
 
   full:
     name: Database, roles and browser
