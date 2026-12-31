@@ -6,3 +6,13 @@ description = "Invented token in a unit test"
 condition = "AND"
 paths = ['''^src/lib/auth-token\.test\.ts$''']
 regexes = ['''eyJ''']
+
+[[allowlists]]
+description = "The three invented tokens that the scrubbing test must remove, by their exact text"
+condition = "AND"
+paths = ['''^src/lib/monitoring/scrub\.test\.ts$''']
+regexes = [
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ4In0\.c2lnbmF0dXJl''',
+  '''sb_secret_abcDEF123_456''',
+  '''sntrys_abcDEF123==''',
+]
