@@ -26,7 +26,7 @@ Test accounts, in the local database only: `test.admin@`, `test.tech1@` and `tes
 | `npm run check:unused` | Unused files and packages | |
 | `npm run db:check` | Migration names, rollback files, unsafe statements. Add `-- --all` for the older ones | |
 | `npm run security:deps` | Known vulnerabilities. Accepted ones have a reason and a review date in `scripts/tooling/audit.mjs` | internet |
-| `npm run security:secrets` | Secrets in every commit | gitleaks |
+| `npm run security:secrets` | Secrets in every commit of the current branch | gitleaks |
 | `npm run security:code` | This project's own code rules, in `.semgrep/` | Semgrep |
 | `npm run db:start`, `db:stop` | Start or stop the local Supabase | Docker |
 | `npm run db:fresh` | Rebuild the local database. Loads records before the last migrations, to prove they work on existing data | db |
