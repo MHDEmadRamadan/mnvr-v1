@@ -3,10 +3,10 @@ import { describe, it } from "node:test";
 import { previewProblems } from "../../scripts/tooling/check-deploy-env.mjs";
 
 const TEST = "lrtwncgxqtblagfttqgo";
-const jwt = (ref: string) => `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ ref })).toString("base64url")}.x`;
+const jwt = (ref: string, role = "service_role") => `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ ref, role })).toString("base64url")}.x`;
 const good = {
   NEXT_PUBLIC_SUPABASE_URL: `https://${TEST}.supabase.co`,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt(TEST),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt(TEST, "anon"),
   SUPABASE_SERVICE_ROLE_KEY: jwt(TEST),
 };
 const refuse = async () => false;
@@ -27,6 +27,13 @@ describe("preview build check", () => {
       assert.equal((await previewProblems({ ...good, NEXT_PUBLIC_SUPABASE_URL: url }, refuse)).length, 1);
     }
     assert.equal((await previewProblems({ ...good, NEXT_PUBLIC_SUPABASE_ANON_KEY: undefined }, refuse)).length, 1);
+  });
+
+  it("stops a secret key in the place of the public key", async () => {
+    for (const key of [jwt(TEST), "sb_secret_invented"]) {
+      const problems = await previewProblems({ ...good, NEXT_PUBLIC_SUPABASE_ANON_KEY: key }, async () => true);
+      assert.deepEqual(problems, ["NEXT_PUBLIC_SUPABASE_ANON_KEY is not a public key"]);
+    }
   });
 
   it("asks only the Test project about new-style keys", async () => {

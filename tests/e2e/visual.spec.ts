@@ -7,7 +7,7 @@ async function picture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, {
     // These two change with the calendar.
-    mask: [page.getByText("This month", { exact: true }).locator(".."), page.getByText(/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)],
+    mask: [page.getByText("This month", { exact: true }).locator(".."), page.getByText(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)],
   });
 }
 

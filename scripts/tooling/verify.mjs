@@ -24,6 +24,12 @@ function run(name, command, extra = {}) {
       const total = text.match(/^\s*(\d+\/\d+ passed|\d+ passed.*|(?:# |ℹ )pass \d+|passed[:=] ?\d+.*)$/im)?.[0].trim() ?? "";
       rows.push([ok ? "PASS" : "FAIL", name, `${Math.round((Date.now() - started) / 1000)} s`, total]);
       console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${total}`);
+      if (!ok && process.env.CI) {
+        // The logs of a GitHub run are a separate download, so show the reason here too.
+        const lines = text.split("\n");
+        const wrong = lines.filter((l) => /^\s*(FAIL|✗|✘|not ok|Error)/.test(l)).slice(0, 20);
+        console.log([...wrong, "...", ...lines.slice(-40)].map((l) => `    ${l}`).join("\n"));
+      }
       done(ok);
     });
   });

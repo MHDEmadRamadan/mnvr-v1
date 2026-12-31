@@ -4,11 +4,11 @@ import { pathToFileURL } from "node:url";
 
 const TEST_REF = "lrtwncgxqtblagfttqgo";
 
-function jwtRef(key) {
+function claims(key) {
   try {
-    return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).ref ?? null;
+    return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")) ?? {};
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -29,8 +29,13 @@ export async function previewProblems(env, probe) {
       if (name === "NEXT_PUBLIC_SUPABASE_ANON_KEY") problems.push(`${name} is missing`);
       continue;
     }
+    // The public key is built into the browser code, so a secret key must never be in its place.
+    if (name === "NEXT_PUBLIC_SUPABASE_ANON_KEY" && (key.startsWith("sb_secret_") || (key.startsWith("eyJ") && claims(key).role !== "anon"))) {
+      problems.push(`${name} is not a public key`);
+      continue;
+    }
     // Only "eyJ" keys name their project. Others are sent to the Test project alone, which refuses another project's key.
-    const ok = key.startsWith("eyJ") ? jwtRef(key) === TEST_REF : await probe(`https://${testHost}`, key);
+    const ok = key.startsWith("eyJ") ? claims(key).ref === TEST_REF : await probe(`https://${testHost}`, key);
     if (!ok) problems.push(`${name} does not belong to the Test project`);
   }
   return problems;
