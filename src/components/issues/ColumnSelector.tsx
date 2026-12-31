@@ -87,11 +87,11 @@ export function ColumnSelector({
           <button
             type="button"
             aria-label="Close columns menu"
-            className="fixed inset-0 z-30"
+            className="fixed inset-0 z-40"
             onClick={() => setOpen(false)}
           />
           <div
-            className="absolute right-0 z-40 mt-2 flex max-h-[min(28rem,70vh)] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xl"
+            className="absolute right-0 z-50 mt-2 flex max-h-[min(28rem,70vh)] w-80 max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:mt-0 max-sm:w-auto flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="shrink-0 border-b border-line bg-surface p-3">

@@ -55,6 +55,8 @@ if (full) {
       for (let i = 0; i < 60; i++) { if (await fetch(`${env.APP_URL}/login`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); }
       await run("browser: every workflow", `node scripts/phase1/ui-test.cjs test-results/verify/workflows`, env);
       await run("browser: layout on three sizes", `node scripts/phase1/layout-check.cjs test-results/verify/layout`, env);
+      // The workflow suite changes the older records that the rules suite looks at, so that one starts from a fresh database.
+      await run("fresh database for the rules", "npm run db:fresh");
       await run(...suite("maintenance rules", "scripts/phase1/rules-test.mjs"));
       await run(...suite("security stage 1", "scripts/security/stage1-security-test.mjs"));
       await run(...suite("security stage 2", "scripts/security/stage2-security-test.mjs"));

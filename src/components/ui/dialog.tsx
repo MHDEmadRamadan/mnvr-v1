@@ -23,7 +23,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   const form = size === "form";
 
   return (
-    <div className={`fixed inset-0 z-50 flex justify-center ${form ? "sm:p-6" : "items-center p-4"}`}>
+    <div className={`fixed inset-0 z-50 m-0 flex justify-center ${form ? "sm:p-6" : "items-center p-4"}`}>
       <div className="absolute inset-0 bg-scrim" onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}

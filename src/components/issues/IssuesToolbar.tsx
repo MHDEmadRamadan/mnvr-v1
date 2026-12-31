@@ -77,7 +77,7 @@ export function IssuesToolbar({
           {open ? (
             <div
               role="menu"
-              className="absolute right-0 z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-xl"
+              className="absolute right-0 z-40 mt-2 w-72 max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:mt-0 max-sm:w-auto overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-xl"
             >
               <div className="border-b border-line px-3 py-2">
                 <p className="text-xs font-medium text-ink-muted">

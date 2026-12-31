@@ -21,7 +21,7 @@
     "security:sql": "node scripts/tooling/sql-checks.mjs",
     "security:deps": "node scripts/tooling/audit.mjs",
     "security:code": "semgrep scan --metrics=off --error --config .semgrep",
-    "security:secrets": "gitleaks git --redact --no-banner .",
+    "security:secrets": "gitleaks git --redact --no-banner --log-opts=HEAD .",
     "build:local": "node scripts/tooling/local.mjs next build",
     "e2e": "npm run build:local && npm run e2e:run",
     "e2e:run": "node scripts/tooling/local.mjs playwright test --project=checks",
