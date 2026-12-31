@@ -55,4 +55,8 @@ Health check, server log and error reports: see [MONITORING.md](MONITORING.md).
 
 ## Automatic checks on GitHub
 
-`.github/workflows/checks.yml` runs the same commands. It has no automatic trigger yet; the file says how to switch it on. It holds no secrets and cannot deploy.
+`.github/workflows/checks.yml` runs the same commands. It runs on every pull request whose branch contains the file, and on `main`. It holds no secrets and cannot deploy. `.github/workflows/codeql.yml` runs CodeQL, GitHub's own code scanner.
+
+## Vercel previews
+
+A preview may only use the Test database. `scripts/tooling/check-deploy-env.mjs` runs before each build and stops a preview whose Supabase address or keys belong to another project. It does nothing for local and Production builds.

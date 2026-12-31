@@ -19,6 +19,8 @@ const RULES: [RegExp, string][] = [
   // Everything after the opening mark goes, because a value can hold brackets and quotes itself.
   [/(\)=|row contains )\([\s\S]*/g, "$1([removed])"],
   [/:\s*"[\s\S]*/g, ': "[removed]"'],
+  // JavaScript repeats the start of a text that is not JSON.
+  [/(Unexpected (?:token|non-whitespace|string|identifier)\b)[\s\S]*/g, "$1"],
   [/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi, "[id]"],
   // IMEI, SIM, phone, ticket and vehicle numbers, also with separators and in Arabic digits.
   [/\p{Nd}(?:[\s.\-/()_]{0,3}\p{Nd}){3,}/gu, "[number]"],

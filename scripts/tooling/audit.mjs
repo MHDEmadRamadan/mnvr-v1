@@ -3,11 +3,8 @@
 import { spawnSync } from "node:child_process";
 import { ROOT } from "./local-env.mjs";
 
-const ACCEPTED = {
-  "GHSA-2756-j7rr-9464": { until: "2027-03-31", why: "unzipper inside exceljs: only used to read files from disk; the app only writes Excel files, in the browser" },
-  "GHSA-4r6h-8v6p-xvw6": { until: "2027-03-31", why: "xlsx: only the unit tests use it, to compare files they made themselves" },
-  "GHSA-5pgg-2g8v-p4x9": { until: "2027-03-31", why: "xlsx: only the unit tests use it, to compare files they made themselves" },
-};
+// Example: "GHSA-xxxx-xxxx-xxxx": { until: "2027-03-31", why: "only used by the tests" }
+const ACCEPTED = {};
 
 const r = spawnSync("npm audit --json", { cwd: ROOT, encoding: "utf8", shell: true, maxBuffer: 50e6 });
 let report;

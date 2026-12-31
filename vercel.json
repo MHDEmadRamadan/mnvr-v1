@@ -2,7 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "claude/project-thread-b12dnm": false,
       "claude/project-thread-7eb765": false
     }
   }

@@ -38,6 +38,12 @@ test("removes stored values that PostgreSQL quotes, also when they hold brackets
   assert.equal(scrubText('invalid input syntax for type uuid: "Sample Person"'), 'invalid input syntax for type uuid: "[removed]"');
 });
 
+test("removes the text that JavaScript repeats when it is not JSON", () => {
+  let message = "";
+  try { JSON.parse("Sample Person"); } catch (error) { message = scrubText((error as Error).message); }
+  assert.equal(message, "Unexpected token");
+});
+
 test("removes passwords and the sign-in part and search part of addresses", () => {
   assert.ok(!scrubText("password=Hunter-two!").includes("Hunter"));
   assert.ok(!scrubText('{"password": "Two words"}').includes("words"));

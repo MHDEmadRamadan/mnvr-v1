@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     APP_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
     APP_ENVIRONMENT: process.env.VERCEL_ENV ?? "local",
   },
+  turbopack: {
+    // unzipper (inside exceljs) can read from Amazon S3 if this package is installed. This app never does.
+    resolveAlias: { "@aws-sdk/client-s3": "./src/lib/issues/no-s3.ts" },
+  },
   async headers() {
     return [
       {
