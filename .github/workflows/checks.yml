@@ -1,0 +1,70 @@
+# Checks only: this workflow cannot deploy, merge or reach a hosted database. It uses no secrets, and the
+# database it tests is a throwaway Supabase on the runner, filled with invented records.
+#
+# NOT SWITCHED ON YET. It has no automatic trigger until that is approved. To switch it on, replace "on:" with:
+#   on:
+#     pull_request:
+#     push:
+#       branches: [main]
+name: Checks
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quick:
+    name: Code, unit tests and packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run test:coverage
+
+  security:
+    name: Secrets and unsafe code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Look for secrets in every commit
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner .
+      # General rules (OWASP) are CodeQL's job: Settings > Advanced Security > CodeQL > Default.
+      - name: Check this project's own code rules
+        run: |
+          pipx install semgrep==1.190.0
+          npm run security:code
+
+  full:
+    name: Database, roles and browser
+    needs: quick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:start
+      - run: npm run verify:full
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: test-results, path: test-results, retention-days: 7 }

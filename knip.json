@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/**/*.{mjs,cjs,js,ts}", "tests/e2e/*.{spec,setup}.ts", "src/**/*.test.ts"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{mjs,cjs,js,ts}", "tests/**/*.ts"],
+  "ignoreDependencies": ["tailwindcss", "playwright", "squawk-cli"],
+  "ignoreBinaries": ["psql", "semgrep", "gitleaks"],
+  "rules": { "exports": "off", "types": "off" }
+}
