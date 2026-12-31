@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/ui/icon";
+import { isVisitsV2Enabled } from "@/lib/visits/visit-model";
 
 export type NavItem = { href: string; label: string; icon: IconName; adminOnly?: boolean; exact?: boolean; section?: string };
 
@@ -7,6 +8,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     title: "Maintenance",
     items: [
       { href: "/issues", label: "Issues", icon: "issues", exact: true },
+      ...(isVisitsV2Enabled() ? [{ href: "/visits", label: "Visits (new)", icon: "visits" as const }] : []),
       { href: "/analytics/command-center", label: "Analytics", icon: "chart", adminOnly: true, section: "/analytics" },
     ],
   },
