@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { requireAdminServiceConfigured } from "@/lib/admin-api";
 import {
@@ -94,6 +95,12 @@ export async function POST(request: Request) {
       email_confirm: true,
       user_metadata: { full_name: fullName },
     });
+
+    // The sign-in service itself failed. Refusals, such as an address that is already used, come after this.
+    if (isAuthRetryableFetchError(error) || (error?.status ?? 0) >= 500) {
+      reportServerError("users.create", error, request);
+      return NextResponse.json({ error: "The sign-in service did not answer. Try again." }, { status: 503 });
+    }
 
     if (error || !data.user) {
       return NextResponse.json({ error: error?.message ?? "Failed to create user" }, { status: 400 });

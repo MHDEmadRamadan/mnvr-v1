@@ -10,6 +10,11 @@ test("a log line is one line of JSON without personal values", () => {
   assert.ok(!Number.isNaN(Date.parse(parsed.time)));
 });
 
+test("a database code stays readable, anything else in its place does not", () => {
+  assert.equal(JSON.parse(formatLog("error", "x", { code: "57014" })).code, "57014");
+  assert.equal(JSON.parse(formatLog("error", "x", { code: "356938035643809" })).code, undefined);
+});
+
 test("a field cannot replace the event, level or time", () => {
   assert.equal(JSON.parse(formatLog("error", "real", { event: "fake", level: "info" })).event, "real");
 });

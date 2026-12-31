@@ -1,4 +1,4 @@
-import { createStackParser, createTransport, dedupeIntegration, linkedErrorsIntegration, Scope } from "@sentry/core";
+import { createStackParser, createTransport, linkedErrorsIntegration, Scope } from "@sentry/core";
 import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
 import { sentryOptions } from "@/lib/monitoring/sentry-options";
 
@@ -13,7 +13,8 @@ function getClient(): ServerRuntimeClient {
   client = new ServerRuntimeClient({
     ...sentryOptions(),
     platform: "node",
-    integrations: [linkedErrorsIntegration(), dedupeIntegration()],
+    // No removal of duplicates: it would hide the same timeout in a second route. The hourly limit caps the number.
+    integrations: [linkedErrorsIntegration()],
     stackParser: createStackParser(nodeStackLineParser()),
     transport: (options) =>
       createTransport(options, async ({ body }) => {

@@ -34,7 +34,7 @@ In a route handler, use `reportServerError(event, error, request)`. Never write 
 
 ## What is removed
 
-- **From every message:** IMEI, SIM, phone, ticket and vehicle numbers (any number of four digits or more), email addresses, record ids, tokens, keys, passwords, the search part of addresses, and stored values that PostgreSQL repeats in an error.
+- **From every message:** IMEI, SIM, phone, ticket and vehicle numbers (any number of four digits or more), email addresses, record ids, tokens, keys, passwords, the search part of addresses, and stored values that PostgreSQL repeats in an error. It removes too much on purpose: the end of such a message goes too.
 - **From Sentry reports:** each report is rebuilt from a short list of fields: error type, cleaned message, file names and line numbers, version, environment, and five labels. User, IP address, cookies, headers, page address, clicks, request contents, variables and console output are never on that list. There is no session recording and no performance tracking.
 
 One gap remains in Vercel's log. When nobody catches an error, Next.js prints its original message there next to the cleaned line, and that cannot be switched off. So every route handler must catch its own errors, as all of them do today.

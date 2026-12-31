@@ -15,6 +15,7 @@ export class AdminRpcError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -29,7 +30,7 @@ export function mapAdminRpcError(error: RpcError): AdminRpcError {
   if (prefix === "FORBIDDEN" || error?.code === "42501") return new AdminRpcError("Forbidden", 403);
   if (prefix === "NOT_FOUND") return new AdminRpcError(detail, 404);
   if (prefix === "VALIDATION") return new AdminRpcError(detail, 400);
-  return new AdminRpcError(raw, 500);
+  return new AdminRpcError(raw, 500, error?.code);
 }
 
 /** Refusals (4xx) are part of normal use. Only real failures are logged and reported. */

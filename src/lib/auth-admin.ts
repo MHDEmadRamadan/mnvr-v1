@@ -9,7 +9,7 @@ export async function invalidateAllUserSessions(userId: string): Promise<void> {
   const { error } = await supabase.rpc("revoke_user_sessions", {
     target_user_id: userId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 }
 
 /**
@@ -25,7 +25,7 @@ export async function resetUserPasswordAndInvalidateSessions(
   const { error: passwordError } = await supabase.auth.admin.updateUserById(userId, {
     password,
   });
-  if (passwordError) throw new Error(passwordError.message);
+  if (passwordError) throw new Error(passwordError.message, { cause: passwordError });
 
   await invalidateAllUserSessions(userId);
 }

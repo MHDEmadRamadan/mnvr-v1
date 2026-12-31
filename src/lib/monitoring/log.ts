@@ -1,4 +1,4 @@
-import { scrubText } from "@/lib/monitoring/scrub";
+import { errorCode, scrubText } from "@/lib/monitoring/scrub";
 
 type Level = "info" | "warn" | "error";
 type Fields = Record<string, string | number | boolean | undefined>;
@@ -19,7 +19,7 @@ export function requestId(request: Request | undefined): string | undefined {
 }
 
 export function formatLog(level: Level, event: string, fields: Fields = {}, id?: string): string {
-  const safe = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, safeValue(value)]));
+  const safe = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, key === "code" ? errorCode({ code: value }) : safeValue(value)]));
   return JSON.stringify({
     ...safe,
     time: new Date().toISOString(),

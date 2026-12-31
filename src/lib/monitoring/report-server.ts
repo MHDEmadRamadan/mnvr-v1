@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { logEvent } from "@/lib/monitoring/log";
-import { errorCode, errorMessage } from "@/lib/monitoring/scrub";
+import { errorCode, errorMessage, toError } from "@/lib/monitoring/scrub";
 import { SENTRY_DSN } from "@/lib/monitoring/sentry-options";
 
 type Tags = Record<string, string | undefined>;
@@ -19,7 +19,9 @@ async function send(error: unknown, tags: Tags): Promise<void> {
 export function reportServerError(event: string, error: unknown, request: Request): void {
   const code = errorCode(error);
   logEvent("error", event, { message: errorMessage(error), code, method: request.method }, request);
-  if (SENTRY_DSN) after(() => send(error, { event, code, method: request.method }));
+  if (!SENTRY_DSN) return;
+  const failure = toError(error); // made here, while the stack still shows the caller
+  after(() => send(failure, { event, code, method: request.method }));
 }
 
 /** For errors nobody caught. Next.js passes the route pattern, never the address with its search text. */

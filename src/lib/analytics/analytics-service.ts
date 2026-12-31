@@ -51,7 +51,7 @@ async function pageIds(
     p_sort_key: sortKey,
     p_sort_asc: ascending,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
   const rows = (data ?? []) as PageRow[];
   return {
     ids: rows.map((r) => r.id),
@@ -65,7 +65,7 @@ async function fetchByIds(supabase: SupabaseClient, ids: string[]): Promise<Issu
   for (let i = 0; i < ids.length; i += ISSUES_FETCH_CHUNK) {
     const chunk = ids.slice(i, i + ISSUES_FETCH_CHUNK);
     const { data, error } = await supabase.from("issues").select(ISSUES_ENRICHED_SELECT).in("id", chunk);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message, { cause: error });
     for (const row of ((data ?? []) as unknown as IssueRowWithRelations[]).map(mapIssueFromRow)) {
       byId.set(row.id, row);
     }

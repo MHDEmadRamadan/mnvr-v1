@@ -16,12 +16,12 @@ const RULES: [RegExp, string][] = [
   [/((?:[a-z][a-z\d+.-]*:\/)?\/[^\s?#"'<>]*)[?#][^\s"'<>]*/gi, "$1"],
   [/[^\s@"'<>()=:,;/]+(?:@|%40)[^\s@"'<>(),;/]+/gi, "[email]"],
   // PostgreSQL repeats stored values: Key (imei)=(…), Failing row contains (…), or type uuid: "…".
-  // Up to the last bracket, because a value can hold brackets itself.
-  [/(\)=|row contains )\([\s\S]*\)/g, "$1([removed])"],
-  [/:\s*"[^"]*"?/g, ': "[removed]"'],
+  // Everything after the opening mark goes, because a value can hold brackets and quotes itself.
+  [/(\)=|row contains )\([\s\S]*/g, "$1([removed])"],
+  [/:\s*"[\s\S]*/g, ': "[removed]"'],
   [/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi, "[id]"],
   // IMEI, SIM, phone, ticket and vehicle numbers, also with separators and in Arabic digits.
-  [/\p{Nd}(?:[ .\-/]?\p{Nd}){3,}/gu, "[number]"],
+  [/\p{Nd}(?:[\s.\-/()_]{0,3}\p{Nd}){3,}/gu, "[number]"],
 ];
 
 export function scrubText(value: string): string {
@@ -38,12 +38,19 @@ export function withoutQuery(address: string): string {
 
 /** PostgreSQL and PostgREST codes such as 42501 or PGRST202. Anything else is not a code. */
 export function errorCode(error: unknown): string | undefined {
-  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
-  return typeof code === "string" && /^(?:[\dA-Z]{5}|PGRST[\dA-Z]{1,3})$/.test(code) ? code : undefined;
+  if (typeof error !== "object" || error === null) return undefined;
+  const code = "code" in error ? error.code : undefined;
+  if (typeof code === "string" && /^(?:[\dA-Z]{5}|PGRST[\dA-Z]{1,3})$/.test(code)) return code;
+  return "cause" in error && error.cause !== error ? errorCode(error.cause) : undefined;
 }
 
 export function errorMessage(error: unknown): string {
   if (typeof error === "string") return error;
   if (typeof error === "object" && error !== null && "message" in error) return String(error.message);
   return "Unknown error";
+}
+
+/** Supabase answers with plain objects. As an Error they show where in the app the failure was noticed. */
+export function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(errorMessage(error), { cause: error });
 }

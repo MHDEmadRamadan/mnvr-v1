@@ -9,6 +9,9 @@ const SECRETS = {
   "imei in Arabic digits": "٣٥٦٩٣٨٠٣٥٦٤٣٨٠٩",
   sim: "8996277000000012345",
   phone: "+962 79 555 1234",
+  "phone in brackets": "(079) 555-1234",
+  "phone with wide spaces": "79  555  1234",
+  "imei with underscores": "356_938_035_643_809",
   "vehicle number": "12-34567",
   email: "test.person@example.invalid",
   "encoded email": "test.person%40example.invalid",
@@ -29,8 +32,9 @@ for (const [name, value] of Object.entries(SECRETS)) {
 test("removes stored values that PostgreSQL quotes, also when they hold brackets or names", () => {
   const conflict = scrubText("duplicate key value: Key (full_name)=(Sample (Test) Person) already exists.");
   assert.ok(!/Sample|Test|Person/.test(conflict), conflict);
-  assert.match(conflict, /Key \(full_name\).*already exists/);
-  assert.equal(scrubText("Failing row contains (1, Sample Person, null)."), "Failing row contains ([removed]).");
+  assert.match(conflict, /duplicate key value: Key \(full_name\)/);
+  assert.ok(!scrubText(`Key (full_name)=(Sample ${"x".repeat(3000)}`).includes("Sample"), "also when the end was cut off");
+  assert.equal(scrubText("Failing row contains (1, Sample Person, null)."), "Failing row contains ([removed])");
   assert.equal(scrubText('invalid input syntax for type uuid: "Sample Person"'), 'invalid input syntax for type uuid: "[removed]"');
 });
 
@@ -59,6 +63,7 @@ test("shortens long text quickly", () => {
 test("only real database codes count as codes", () => {
   assert.equal(errorCode({ code: "42501" }), "42501");
   assert.equal(errorCode({ code: "PGRST202" }), "PGRST202");
+  assert.equal(errorCode(new Error("wrapped", { cause: { code: "57014" } })), "57014");
   for (const code of [SECRETS.imei, "some text", 42501, undefined]) assert.equal(errorCode({ code }), undefined);
   assert.equal(errorCode(null), undefined);
 });
