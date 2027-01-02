@@ -2,6 +2,8 @@
 -- delete who confirmed, closed or reopened a visit. Roll the application back first: it reads these columns.
 -- To switch it on again, do not run the migration again (the columns exist). Run only its three "create trigger"
 -- statements, its "add constraint issues_visit_status_check", its "grant execute on function public.issue_lifecycle_action" and its "cron.schedule" line.
+-- If 20261229140000 was undone and applied again in between, also run its "create or replace function tg_issues_touch_edited_at"
+-- and its last "do" block, which adds the status filter to the list.
 begin;
 select cron.unschedule('close-expired-issues') where exists (select 1 from cron.job where jobname = 'close-expired-issues');
 drop trigger if exists issue_lifecycle_start on public.issues;
