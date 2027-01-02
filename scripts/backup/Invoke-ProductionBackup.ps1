@@ -30,7 +30,8 @@ param(
   [int]$DbPort        = 5432,
   [string]$CaFile     = '',
   [Security.SecureString]$SelfTestToken,
-  [scriptblock]$SelfTestRemoveAccess
+  [scriptblock]$SelfTestRemoveAccess,
+  [string]$SelfTestPassphrase
 )
 . "$PSScriptRoot\BackupLib.ps1"
 $ErrorActionPreference = 'Stop'
@@ -77,7 +78,7 @@ try {
 
   # ---------- 2. secrets ----------
   New-IsolatedGpgHome $GH 3600
-  if ($selfTest) { $pass = New-RandomSecret; $tok = $SelfTestToken }
+  if ($selfTest) { $pass = if ($SelfTestPassphrase) { $SelfTestPassphrase } else { New-RandomSecret }; $tok = $SelfTestToken }
   else {
     Write-Host "`nThe backup passphrase is typed ONLY into GPG's own window: 6 times while encrypting (3 files x passphrase + confirm)," -ForegroundColor Yellow
     Write-Host "then 3 more times while verifying. Use the SAME passphrase every time; save it in your password manager first." -ForegroundColor Yellow
@@ -105,6 +106,9 @@ try {
   $hostedFpLines = Invoke-SessionQuery $sess (Get-Content "$SQLDIR\public-fingerprint-lines.sql" -Raw)
   $hostedFpLines | Set-Content "$OUT\hosted-fingerprint-lines.txt" -Encoding utf8
   Note "Hosted: $($hostedCounts.Count) tables counted; public security fingerprint (lines|md5) $hostedFp"
+  $hostedSig = Invoke-SessionQuery $sess (Get-Content "$SQLDIR\managed-schema-signature.sql" -Raw)
+  $hostedSig | Set-Content "$OUT\managed-schema-signature.txt" -Encoding utf8
+  Note "Managed schemas and extras: $($hostedSig -join '; ')"
 
   # ---------- 4. dumps -> GPG ----------
   $files = [ordered]@{
@@ -166,7 +170,7 @@ try {
   $rolesText = $rr.ReaderResult
   if ($rr.GpgExit -ne 0 -or $rolesText -notmatch 'PostgreSQL database cluster dump complete') { Stop-Run 'roles.sql.gpg did not decrypt or is incomplete' }
   if ($rolesText -match "(?i)PASSWORD '|SCRAM-SHA-256\$|md5[0-9a-f]{32}") { Stop-Run 'roles dump contains password material' }
-  Note ('roles.sql.gpg: decrypts; CREATE ROLE {0}, memberships {1}, role settings {2}; no passwords' -f ([regex]::Matches($rolesText, '(?m)^CREATE ROLE ')).Count, ([regex]::Matches($rolesText, '(?m)^GRANT ')).Count, ([regex]::Matches($rolesText, '(?m)^ALTER ROLE \S+ SET ')).Count)
+  Note ('roles.sql.gpg: decrypts; CREATE ROLE {0}, memberships {1}, parameter grants {3}, role settings {2}; no passwords' -f ([regex]::Matches($rolesText, '(?m)^CREATE ROLE ')).Count, ([regex]::Matches($rolesText, '(?m)^GRANT (?!.* ON PARAMETER )')).Count, ([regex]::Matches($rolesText, '(?m)^ALTER ROLE \S+ SET ')).Count, ([regex]::Matches($rolesText, '(?m)^GRANT .* ON PARAMETER ')).Count)
 
   # ---------- 7. isolated restore test ----------
   if ($SkipRestoreTest) { Warn 'restore test skipped (-SkipRestoreTest)' }
@@ -187,7 +191,7 @@ try {
     # Test cluster only (the backup file is unchanged): PostgreSQL 16+ refuses "GRANTED BY <role>" unless that grantor holds
     # ADMIN on the role, which the original grantors (the source's bootstrap superuser) do not here. The memberships
     # themselves are kept and counted below; only the grantor attribution is dropped.
-    $nGrant = ([regex]::Matches($rolesText, '(?m)^GRANT ')).Count
+    $nGrant = ([regex]::Matches($rolesText, '(?m)^GRANT (?!.* ON PARAMETER )')).Count
     $rolesForTest = $rolesText -replace ' GRANTED BY [^;\r\n]+;', ';'
     $bytes = [Text.Encoding]::UTF8.GetBytes($rolesForTest); $rp.P.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length); $rp.P.StandardInput.Close(); $rp.P.WaitForExit()
     $rolesForTest = $null
@@ -253,6 +257,9 @@ finally {
   Write-Host "`nSTATUS: $status   (manifest: $OUT\backup-manifest.txt)" -ForegroundColor $(if ($status -like 'PASSED*') { 'Green' } else { 'Red' })
 }
 [pscustomobject]@{ Status = $status; OutDir = $OUT }
+
+
+
 
 
 
