@@ -24,9 +24,10 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "sign-in", testMatch: /sign-in\.setup\.ts/ },
-    { name: "checks", testIgnore: /(visual|recycle-bin)\.spec\.ts|\.setup\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["sign-in"] },
+    { name: "checks", testIgnore: /(visual|recycle-bin|lifecycle)\.spec\.ts|\.setup\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["sign-in"] },
     // Changes a record, so it waits for the tests that only read. Running this project runs those as well.
     { name: "changes", testMatch: /recycle-bin\.spec\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["checks"] },
+    { name: "lifecycle", testMatch: /lifecycle\.spec\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["changes"] },
     { name: "visual-desktop", ...visual, use: { ...devices["Desktop Chrome"], viewport: { width: 1360, height: 900 }, ...as("admin") } },
     { name: "visual-phone", ...visual, use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, ...as("admin") } },
   ],

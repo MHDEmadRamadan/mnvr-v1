@@ -21,6 +21,7 @@ alter table public.issues
   add column closure_type text,
   add column closure_reason text,
   add column edit_exception_ends_at timestamptz,
+  -- Not valid only skips the scan of existing rows, whose new columns are all empty. Every later write is checked.
   add constraint issues_visit_status_check check (
     case visit_status
       when 'monitoring' then jordan_reported and monitoring_ends_at is not null and closed_at is null
@@ -30,7 +31,7 @@ alter table public.issues
         and (closure_type <> 'administrative' or btrim(coalesce(closure_reason, '')) <> '')
       else visit_status is null
     end
-  );
+  ) not valid;
 
 comment on column public.issues.visit_status is
   'monitoring, resolved or closed. Null: saved before statuses were recorded. Written only by the database.';

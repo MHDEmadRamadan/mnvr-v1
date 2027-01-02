@@ -500,6 +500,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy, refusal,
 
   return (
     <Sheet
+      key={issue.id}
       open={open}
       onClose={onClose}
       wide
@@ -531,9 +532,9 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy, refusal,
       }
     >
       <div className="space-y-4 pb-2">
-        <IssueHeroHeader issue={issue} />
-
         <VisitLifecycle key={issue.id} issue={issue} onChanged={onChanged} />
+
+        <IssueHeroHeader issue={issue} />
 
         <IssueInformationSection issue={issue} />
 

@@ -28,7 +28,7 @@ const openAll = async (p) => { const c = p.locator("button[aria-expanded=false][
 const put = async (p, k, v) => { await openAll(p); await f(p, k).fill(v); await openAll(p); await f(p, k).press("Tab"); };
 const ticks = (p) => p.getByRole("alert").locator("input[type=checkbox]");
 const agree = async (p) => { await ticks(p).first().waitFor(); for (const c of await ticks(p).all()) await c.check(); };
-const save = async (p, name, confirm = false) => { await p.getByRole("button", { name }).click(); if (confirm) { await agree(p); await p.getByRole("button", { name }).click(); } await p.getByText(/Issue (created|updated)/).first().waitFor(); };
+const save = async (p, name, confirm = false) => { await p.getByRole("button", { name }).click(); if (confirm) { await agree(p); await p.getByRole("button", { name }).click(); } await p.getByText(/Issue (created|updated)|Visit saved|Changes saved/).first().waitFor(); };
 const search = async (p, t) => { await p.getByLabel("Search", { exact: true }).first().fill(t); await p.waitForTimeout(2500); };
 (async () => {
   const b = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } } : {}); const S = Date.now().toString().slice(-6), I = "TEST-P1-IMEI-" + S, A = `TEST-P1-VEH-${S}-A`, B = `TEST-P1-VEH-${S}-B`;

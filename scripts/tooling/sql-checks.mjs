@@ -5,7 +5,7 @@ import { localEnv, ROOT } from "./local-env.mjs";
 
 const { DB_URL } = localEnv();
 let failed = 0;
-for (const file of ["schema-contract", "stage2-privilege-test", "access-hardening-test", "hosted-roles-test"]) {
+for (const file of ["schema-contract", "stage2-privilege-test", "access-hardening-test", "hosted-roles-test", "issue-lifecycle-test"]) {
   const r = spawnSync("psql", [DB_URL, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-f", `scripts/security/${file}.sql`], { cwd: ROOT, encoding: "utf8" });
   const text = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
   const count = (word) => (text.match(new RegExp(`\\b${word}\\b(?=[\\s|])`, "g")) ?? []).length;
