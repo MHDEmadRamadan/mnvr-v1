@@ -5,10 +5,17 @@ import { expect, open, test } from "./pages";
 // After a wanted design change, run `npm run e2e:visual:update` and review the new pictures in the pull request.
 async function picture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`${name}.png`, {
-    // These two change with the calendar.
-    mask: [page.getByText("This month", { exact: true }).locator(".."), page.getByText(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)],
+  // Accounts are created when the test runs. Show one fixed date: hiding the real one is not enough, because a
+  // shorter date ("Jan 2" after "Dec 31") also makes the columns beside it move.
+  await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      text.nodeValue = (text.nodeValue ?? "").replace(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/, "$1Jan 15, 2026");
+    }
   });
+  // The count for this month changes with the calendar.
+  await expect(page).toHaveScreenshot(`${name}.png`, { mask: [page.getByText("This month", { exact: true }).locator("..")] });
 }
 
 test("sign-in", async ({ browser }, info) => {
