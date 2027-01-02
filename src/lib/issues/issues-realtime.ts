@@ -16,10 +16,13 @@ export type IssueRealtimeListener = (
 ) => void;
 
 const ISSUES_CHANNEL_NAME = "issues-dashboard";
+/** Private channel on which the database sends the id of a record that went to the Recycle Bin. */
+const REMOVED_CHANNEL_NAME = "issues-removed";
 const DEBOUNCE_MS = 300;
 
 type IssuesRealtimeState = {
   channel: RealtimeChannel | null;
+  removedChannel: RealtimeChannel | null;
   listeners: Set<IssueRealtimeListener>;
   debounceTimer: ReturnType<typeof setTimeout> | null;
   pendingEvents: Set<IssueRealtimeEvent>;
@@ -27,6 +30,7 @@ type IssuesRealtimeState = {
 
 const state: IssuesRealtimeState = {
   channel: null,
+  removedChannel: null,
   listeners: new Set(),
   debounceTimer: null,
   pendingEvents: new Set(),
@@ -58,6 +62,9 @@ function flushPendingEvents(): void {
 }
 
 function scheduleNotify(event: IssueRealtimeEvent, meta?: IssueRealtimeMeta): void {
+  // Admins hear about a deletion twice, as a change to the row and as a notice. One is enough.
+  const isRemoval = (m?: IssueRealtimeMeta) => m?.deletedAt != null;
+  if (isRemoval(meta) && pendingNotifies.some((p) => p.meta?.id === meta?.id && isRemoval(p.meta))) return;
   state.pendingEvents.add(event);
   pendingNotifies.push({ event, meta });
   if (state.debounceTimer !== null) return;
@@ -101,6 +108,16 @@ function attachChannel(): void {
     .subscribe();
 
   state.channel = channel;
+
+  // Technicians cannot read a deleted record, so the row change above never reaches them.
+  // A separate channel: if it cannot be joined, the one above keeps working.
+  state.removedChannel = supabase
+    .channel(REMOVED_CHANNEL_NAME, { config: { private: true } })
+    .on("broadcast", { event: "removed" }, ({ payload }) => {
+      const id: unknown = payload?.id;
+      if (typeof id === "string") scheduleNotify("UPDATE", { id, deletedAt: new Date().toISOString() });
+    })
+    .subscribe();
 }
 
 function detachChannel(): void {
@@ -116,6 +133,8 @@ function detachChannel(): void {
   const supabase = getSupabaseClient();
   void supabase.removeChannel(state.channel);
   state.channel = null;
+  if (state.removedChannel) void supabase.removeChannel(state.removedChannel);
+  state.removedChannel = null;
 }
 
 /** Subscribe to issue INSERT/UPDATE/DELETE. Multiplexed — one Realtime channel per app instance. */

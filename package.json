@@ -24,7 +24,7 @@
     "security:secrets": "gitleaks git --redact --no-banner --log-opts=HEAD .",
     "build:local": "node scripts/tooling/local.mjs next build",
     "e2e": "npm run build:local && npm run e2e:run",
-    "e2e:run": "node scripts/tooling/local.mjs playwright test --project=checks",
+    "e2e:run": "node scripts/tooling/local.mjs playwright test --project=changes",
     "e2e:visual": "npm run build:local && npm run e2e:visual:run",
     "e2e:visual:run": "node scripts/tooling/local.mjs visual",
     "e2e:visual:update": "npm run build:local && npm run e2e:visual:run -- --update-snapshots",
