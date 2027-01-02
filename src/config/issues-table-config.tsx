@@ -19,6 +19,7 @@ import {
   VisitUnknown,
 } from "@/components/data-table/cells";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
+import { VisitStatusBadge } from "@/components/issues/VisitStatusBadge";
 import { JordanReportLink } from "@/components/issues/JordanReportLink";
 
 const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</CellWrap>;
@@ -115,6 +116,13 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
             jordanReportNote={r.jordanReportNote}
           />
         ),
+      },
+      {
+        id: "visitStatus",
+        label: "Visit status",
+        className: "min-w-[7rem] w-[110px]",
+        sortable: false,
+        render: (r) => <VisitStatusBadge status={r.visitStatus} />,
       },
       {
         id: "repeatCount",
@@ -445,6 +453,7 @@ export const ESSENTIAL_ISSUE_COLUMNS = [
   "_rowNum",
   "vehicleNumber",
   "deviceImei",
+  "visitStatus",
   "repeatCount",
   "deviceTickets",
   "issueType",

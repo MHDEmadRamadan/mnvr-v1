@@ -14,6 +14,7 @@ import type {
 } from "@/types/replacements";
 
 import type { IssueWorkflowStatus } from "@/types/auth";
+import type { IssueLifecycle } from "@/lib/issues/lifecycle";
 
 /** Groups of readings that are saved together. */
 export type ReadingSection = "deviceStatus" | "hardware" | "storage" | "replacements";
@@ -30,7 +31,7 @@ export type SharedReadings = Partial<
   >
 >;
 
-export type Issue = {
+export type Issue = Partial<IssueLifecycle> & {
   id: string;
   deviceId: string;
   issueType: string;
@@ -152,6 +153,8 @@ export type IssueQueryFilters = {
   imeiChanged?: string;
   simChanged?: string;
   jordanReported?: boolean;
+  /** monitoring, resolved, closed, or notRecorded for records without a status. */
+  visitStatus?: string;
   jordanReviewedBy?: TextFilterValue;
   createdBy?: string;
   /**

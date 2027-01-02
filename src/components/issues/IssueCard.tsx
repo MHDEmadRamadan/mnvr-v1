@@ -1,4 +1,5 @@
 import type { Issue } from "@/types/issue";
+import { VisitStatusBadge } from "@/components/issues/VisitStatusBadge";
 import { describeRecycleBinDaysRemaining, recycleBinDaysRemaining } from "@/lib/issues/recycle-bin-retention";
 import { formatDisplayDate, RepeatCountBadge, sanitizeText, StatusPill } from "@/components/data-table/cells";
 
@@ -16,6 +17,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
         <StatusPill value={sanitizeText(issue.issueType)} variant="issue" />
       </div>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-soft">
+        {issue.visitStatus ? <VisitStatusBadge status={issue.visitStatus} /> : null}
         <span className="break-all font-mono text-xs">{sanitizeText(issue.deviceImei)}</span>
         {(issue.repeatCount ?? 1) > 1 ? <RepeatCountBadge count={issue.repeatCount} /> : null}
         {issue.jordanReported ? <span className="text-xs text-info">Reported to Jordan</span> : null}

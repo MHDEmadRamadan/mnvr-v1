@@ -3,6 +3,7 @@
  */
 
 import type { FormSuggestionFieldName } from "@/lib/form-suggestions/field-map";
+import { VISIT_STATUS_LABELS, VISIT_STATUSES } from "@/lib/issues/lifecycle";
 import {
   REPLACEMENT_MOTHERBOARD_OPTIONS,
   REPLACEMENT_SATA_CABLE_OPTIONS,
@@ -60,6 +61,7 @@ export type IssueFilterFieldId =
   | "pmmIssue"
   | "ssdIssue"
   | "otherIssue"
+  | "visitStatus"
   | "jordanReported"
   | "jordanReviewedBy"
   | "createdBy"
@@ -74,6 +76,7 @@ export type IssueFilterFieldDef = {
   advanced?: boolean;
   suggestionField?: FormSuggestionFieldName;
   enumOptions?: readonly string[];
+  enumLabels?: Readonly<Record<string, string>>;
   /** Boolean readings that can also be missing. */
   allowNotRecorded?: boolean;
   stateKeys: readonly string[];
@@ -413,6 +416,16 @@ export const ISSUE_FILTER_FIELDS: readonly IssueFilterFieldDef[] = [
     advanced: true,
     suggestionField: "other_issue",
     stateKeys: ["otherIssue"],
+  },
+  {
+    id: "visitStatus",
+    label: "Visit status",
+    category: "issueInfo",
+    control: "enum",
+    advanced: true,
+    enumOptions: [...VISIT_STATUSES, "notRecorded"],
+    enumLabels: VISIT_STATUS_LABELS,
+    stateKeys: ["visitStatus"],
   },
   {
     id: "jordanReported",

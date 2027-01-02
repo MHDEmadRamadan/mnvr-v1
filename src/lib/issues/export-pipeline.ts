@@ -7,6 +7,7 @@
 import type { Issue, ReadingSection } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 import type { IssueExcelMeta } from "@/lib/issues/export-xlsx";
@@ -88,6 +89,10 @@ function formatStoredCell(row: Issue, colId: string): string | number {
       return textOrEmpty(row.vehicleNumber);
     case "deviceImei":
       return textOrEmpty(row.deviceImei);
+    case "visitStatus":
+      return visitStatusLabel(row.visitStatus);
+    case "closureReason":
+      return textOrEmpty(row.closureReason);
     case "repeatCount":
       return numberOrEmpty(row.repeatCount);
     case "deviceTickets":

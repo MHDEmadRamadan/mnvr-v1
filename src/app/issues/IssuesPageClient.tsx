@@ -29,6 +29,7 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { IssueKpiCards } from "@/components/IssueKpiCards";
 import { IssueFilters } from "@/components/IssueFilters";
+import { VisitStatusTabs } from "@/components/issues/VisitStatusTabs";
 import { IssuesToolbar } from "@/components/issues/IssuesToolbar";
 import { IssuesDashboardTable } from "@/components/issues/IssuesDashboardTable";
 import { IssueViewDrawer } from "@/components/issues/IssueViewDrawer";
@@ -250,10 +251,11 @@ export default function IssuesPageClient() {
       try {
         if (editingId) {
           await update(editingId, values as IssueUpdateInput);
-          pushToast("success", "Issue updated");
+          pushToast("success", "Changes saved");
         } else {
           await create(values as IssueCreateInput);
-          pushToast("success", "Issue created");
+          const reported = (values as IssueCreateInput).jordanReported;
+          pushToast("success", reported ? "Visit saved. It is in Monitoring for 30 days." : "Visit saved as Resolved. You can edit it for 24 hours.");
         }
         closeModal();
       } catch (e) {
@@ -288,6 +290,21 @@ export default function IssuesPageClient() {
       pushToast("error", toUserMessage(e, "Bulk delete failed"));
     }
   }, [selectedIds, removeMany, pushToast, safePage]);
+
+  // The list is the newest copy; a visit opened from a device's history may not be on this page.
+  const shownIssue = (viewIssue && items.find((item) => item.id === viewIssue.id)) || viewIssue;
+
+  const handleLifecycleChange = useCallback(
+    async (message: string) => {
+      pushToast("success", message);
+      if (viewIssue) {
+        const [fresh] = await fetchIssuesForSelectedExport([viewIssue.id]).catch(() => []);
+        if (fresh) setViewIssue((open) => (open?.id === fresh.id ? fresh : open));
+      }
+      await refetch();
+    },
+    [pushToast, refetch, viewIssue],
+  );
 
   const deleteLabel = deleteTarget
     ? [deleteTarget.issueType, deleteTarget.deviceImei, deleteTarget.vehicleNumber].filter(Boolean).join(" · ") ||
@@ -324,6 +341,7 @@ export default function IssuesPageClient() {
       ) : null}
 
       <div className={`${dashboardPanel} flex flex-col`}>
+        <VisitStatusTabs value={filters.visitStatus} onChange={(visitStatus) => handleFilterChange({ ...filters, visitStatus })} />
         <IssueFilters
           value={filters}
           onChange={handleFilterChange}
@@ -404,7 +422,10 @@ export default function IssuesPageClient() {
 
       <IssueViewDrawer
         open={!!viewIssue}
-        issue={viewIssue}
+        issue={shownIssue}
+        refusal={shownIssue ? editRefusal(shownIssue, { isAdmin, userId: profile?.id }) : null}
+        onChanged={handleLifecycleChange}
+        onOpenVisit={setViewIssue}
         onClose={() => setViewIssue(null)}
         onEdit={openEdit}
         onCopy={handleCopyRow}

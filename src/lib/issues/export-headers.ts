@@ -36,6 +36,8 @@ export const ISSUE_EXPORT_HEADERS: Record<string, string> = {
   editedAt: "Edited At",
   createdAt: "Created At",
   description: "Description",
+  visitStatus: "Visit Status",
+  closureReason: "Closure Reason",
   jordanReported: "Reported to Jordan",
   jordanReviewedBy: "Jordan Reviewed By",
   jordanReportedAt: "Jordan Report Date",
