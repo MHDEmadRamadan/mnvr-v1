@@ -13,6 +13,7 @@ import { VisitForm } from "@/components/visits/VisitForm";
 import { ErrorNote, StatusBadge, VisitsSwitchedOff, formatDateTime } from "@/components/visits/VisitsCommon";
 import {
   SNAPSHOT_FIELDS,
+  EXTRA_STORAGE_FIELDS,
   STORAGE_FIELDS,
   VisitFormError,
   buildVisitPayload,
@@ -181,7 +182,11 @@ export default function VisitDetailPage() {
                 ["First Save", formatDateTime(v.first_saved_at)],
                 [v.is_jordan ? "Monitoring ends" : "Editing window ends", formatDateTime(v.is_jordan ? v.monitoring_ends_at : v.edit_window_ends_at)],
                 ["Visit kind", v.visit_kind === "rma" ? "RMA" : v.visit_kind === "on_site" ? "On site" : null],
+                ...(v.visit_kind === "rma" ? [["Removed from vehicle (RMA)", v.rma_removed_from_vehicle] as [string, unknown]] : []),
+                ["Customer", d.customer?.name],
+                ["Location", [d.location?.name, v.location_other].filter(Boolean).join(": ")],
                 ["IMR number", v.imr_number],
+                ["Device condition", d.condition?.name],
                 ["General note", v.general_note],
                 ["Pending actions", v.pending_actions],
                 ...(v.closure_reason ? [["Closure reason", v.closure_reason] as [string, unknown]] : []),
@@ -193,7 +198,9 @@ export default function VisitDetailPage() {
           </Card>
           {(["os", "recording"] as const).map((role) => (
             <Card key={role} title={role === "os" ? "OS drive" : "Recording drive"}>
-              <Readings rows={STORAGE_FIELDS.map(([k, label]) => [label, storageByRole(role)[k]])} />
+              <Readings
+                rows={[...STORAGE_FIELDS, ...EXTRA_STORAGE_FIELDS.filter(([k]) => storageByRole(role)[k])].map(([k, label]) => [label, storageByRole(role)[k]])}
+              />
             </Card>
           ))}
           <Card title="Component issues">
@@ -209,7 +216,8 @@ export default function VisitDetailPage() {
                       {i.other_component_text ? `: ${String(i.other_component_text)}` : ""}
                     </span>{" "}
                     — {formatReading(i.issue)}
-                    {i.affected_partition ? ` · ${String(i.affected_partition)} ${formatReading(i.partition_condition)}` : ""}
+                    {i.ssd_error_detail ? ` · ${String(i.ssd_error_detail)}` : ""}
+                    {i.affected_partition || i.partition_condition ? ` · partition ${formatReading(i.affected_partition)}: ${formatReading(i.partition_condition)}` : ""}
                     {i.previous_issue_id ? <Badge variant="outline" className="ml-2">repeat of an earlier issue</Badge> : null}
                   </li>
                 ))}
@@ -221,8 +229,9 @@ export default function VisitDetailPage() {
               {d.actions.map((a) => (
                 <li key={String(a.id)}>
                   {a.action_type?.name}
-                  {a.firmware_after ? ` (${formatReading(a.firmware_before)} → ${String(a.firmware_after)})` : ""}
-                  {a.conversion_to ? ` (${formatReading(a.conversion_from)} → ${String(a.conversion_to)})` : ""}
+                  {a.firmware_before || a.firmware_after ? ` (${formatReading(a.firmware_before)} → ${formatReading(a.firmware_after)})` : ""}
+                  {a.conversion_from || a.conversion_to ? ` (${formatReading(a.conversion_from)} → ${formatReading(a.conversion_to)})` : ""}
+                  {a.conversion_details ? `: ${String(a.conversion_details)}` : ""}
                   {a.other_text ? `: ${String(a.other_text)}` : ""}
                 </li>
               ))}

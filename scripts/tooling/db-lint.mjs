@@ -5,11 +5,6 @@ import { supabase } from "./local-env.mjs";
 const FINE = [
   // The function creates this temporary table itself just before it reads it, which the checker cannot see.
   ["public.purge_recycle_bin_issues", 'relation "_maint_del_targets" does not exist'],
-  // Visits V2, already applied on Test. A declared variable that is never used, and an empty list written as '{}'.
-  // Neither changes what the function does. Clean them up in the next migration that replaces these functions.
-  ["public.create_visit", 'unused variable "r"'],
-  ["public.soft_delete_visits", "target type is different type than source type"],
-  ["public.restore_visits", "target type is different type than source type"],
 ];
 // Signed-in users are meant to call these functions; each one checks the caller's role itself (tests: scripts/security).
 const FINE_ADVICE = ["authenticated_security_definer_function_executable"];

@@ -4,7 +4,7 @@
 -- visit's or an exception's timestamps into the past with the guard triggers
 -- switched off for that one statement (test harness only, rolled back).
 -- Needs the local test users: test.tech1, test.tech2 (role user), test.admin
--- (role admin) and one disabled user.
+-- (role admin).
 -- Usage: psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -f scripts/security/vc2-visit-rpc-test.sql
 
 begin;
@@ -44,6 +44,12 @@ create function pg_temp.vid(p_k text) returns uuid language sql stable as $$ sel
 
 grant execute on function pg_temp.must_fail(text, text, text, text), pg_temp.must_pass(text, text, text),
   pg_temp.check(text, text, boolean, text), pg_temp.v(text), pg_temp.vid(text) to public;
+
+-- A disabled technician for the "valid token, disabled account" case (rolled back)
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values ('00000000-0000-4000-8000-0000000000d0', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'test.vc.disabled.tech@example.invalid', '', now(), now(), now());
+update public.profiles set disabled_at = now() where id = '00000000-0000-4000-8000-0000000000d0';
 
 create temp table fx as
 select

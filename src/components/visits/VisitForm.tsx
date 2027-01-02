@@ -15,6 +15,7 @@ import {
   type VisitFormState,
 } from "@/lib/visits/visit-model";
 
+const PLATFORMS = ["V1", "V2", "V3"];
 const input = dashboardInput;
 const area = `${dashboardInput} min-h-20`;
 
@@ -177,9 +178,7 @@ export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: 
             {k === "platform" ? (
               <select className={input} value={f.snapshot.platform} onChange={(e) => set("snapshot", { ...f.snapshot, platform: e.target.value })}>
                 <option value="">—</option>
-                <option>V1</option>
-                <option>V2</option>
-                <option>V3</option>
+                {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
               </select>
             ) : k === "v3_storage_config" ? (
               <select
@@ -286,8 +285,14 @@ export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: 
               )}
               {a.enabled && code === "platform_conversion" && (
                 <div className="mt-1 grid grid-cols-2 gap-2">
-                  <input className={input} aria-label="From (V1/V2/V3)" placeholder="From (V1/V2/V3)" value={a.conversion_from} onChange={(ev) => setAction(code, { conversion_from: ev.target.value })} />
-                  <input className={input} aria-label="To (V1/V2/V3)" placeholder="To (V1/V2/V3)" value={a.conversion_to} onChange={(ev) => setAction(code, { conversion_to: ev.target.value })} />
+                  <select className={input} aria-label="From platform" value={a.conversion_from} onChange={(ev) => setAction(code, { conversion_from: ev.target.value })}>
+                    <option value="">From…</option>
+                    {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
+                  </select>
+                  <select className={input} aria-label="To platform" value={a.conversion_to} onChange={(ev) => setAction(code, { conversion_to: ev.target.value })}>
+                    <option value="">To…</option>
+                    {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
+                  </select>
                   <input className={`${input} col-span-2`} aria-label="Details" placeholder="Details" value={a.conversion_details} onChange={(ev) => setAction(code, { conversion_details: ev.target.value })} />
                 </div>
               )}

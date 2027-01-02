@@ -3,7 +3,7 @@
 -- Runs inside one transaction and rolls everything back.
 -- Needs the local test users from the Stage 1/2 suites:
 --   test.tech1@example.invalid, test.tech2@example.invalid (role user),
---   test.admin@example.invalid (role admin), and at least one disabled user.
+--   test.admin@example.invalid (role admin).
 -- Usage: psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -f scripts/security/vc1-schema-test.sql
 
 begin;
@@ -36,6 +36,12 @@ begin
 end $$;
 
 grant execute on function pg_temp.must_fail(text, text, text), pg_temp.must_pass(text, text, text) to public;
+
+-- A disabled technician for the "valid token, disabled account" case (rolled back)
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values ('00000000-0000-4000-8000-0000000000d0', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'test.vc.disabled.tech@example.invalid', '', now(), now(), now());
+update public.profiles set disabled_at = now() where id = '00000000-0000-4000-8000-0000000000d0';
 
 -- Fixture ids
 create temp table fx as
@@ -312,8 +318,8 @@ reset role;
 -- As anonymous
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 set local role anon;
-insert into t_result select 'X12', 'anonymous reads no visits', count(*) = 0, count(*)::text from public.visits;
-insert into t_result select 'X13', 'anonymous reads no devices', count(*) = 0, count(*)::text from public.mnvr_devices;
+select pg_temp.must_fail('X12', 'anonymous cannot read visits', 'select count(*) from public.visits');
+select pg_temp.must_fail('X13', 'anonymous cannot read devices', 'select count(*) from public.mnvr_devices');
 reset role;
 
 select case when pass then 'PASS' else 'FAIL' end || '  ' || rpad(id, 4) || ' ' || description || coalesce('  [' || detail || ']', '')

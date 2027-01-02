@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisitForm } from "@/components/visits/VisitForm";
@@ -16,12 +18,16 @@ export default function NewVisitPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<{ payload: Record<string, unknown>; imei: string } | null>(null);
+  // One id for all attempts: if an answer gets lost, the next Save finds the visit instead of recording it twice.
+  const [visitId] = useState(() => crypto.randomUUID());
+  const sent = useRef<string | null>(null);
+  const [savedEarlier, setSavedEarlier] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Save sits at the bottom of a long form: bring the confirmation or error into view.
   useEffect(() => {
-    if (pending || error) topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [pending, error]);
+    if (pending || error || savedEarlier) topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [pending, error, savedEarlier]);
 
   useEffect(() => {
     if (enabled) loadLookups().then(setLookups).catch((e: Error) => setError(e.message));
@@ -33,7 +39,14 @@ export default function NewVisitPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await createVisit(payload, confirmNewDevice);
+      const before = sent.current;
+      sent.current = JSON.stringify(payload);
+      const res = await createVisit({ ...payload, visit_id: visitId }, confirmNewDevice);
+      if (res.already_saved && before !== null && before !== sent.current) {
+        setSavedEarlier(res.visit_id);
+        setBusy(false);
+        return;
+      }
       router.push(`/visits/${res.visit_id}`);
     } catch (e) {
       if (e instanceof VisitApiError && e.kind === "unknown_imei") {
@@ -59,6 +72,11 @@ export default function NewVisitPage() {
       <PageHeader title="New maintenance visit" description="Only the IMEI and “Jordan Team informed” are required. Anything left empty is shown as “Not Recorded”." />
       <div ref={topRef} className="scroll-mt-20" />
       <ErrorNote text={error} />
+      {savedEarlier && (
+        <Alert tone="warn" title="Your first attempt was saved after all">
+          What you changed after it is not saved. <Link className="font-medium underline" href={`/visits/${savedEarlier}`}>Open the saved visit</Link> and make those changes with Edit.
+        </Alert>
+      )}
       {pending && (
         <div role="dialog" aria-label="Create new device" className="space-y-3 rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-ink">
           <p>
@@ -77,7 +95,7 @@ export default function NewVisitPage() {
       )}
       {lookups ? (
         // Locked while the new-device question is open, so what is saved is what is on the screen.
-        <fieldset disabled={!!pending} className="contents">
+        <fieldset disabled={!!pending || !!savedEarlier} className="contents">
           <VisitForm mode="create" initial={emptyVisitForm()} lookups={lookups} busy={busy} onSubmit={submit} onCancel={() => router.push("/visits")} />
         </fieldset>
       ) : (

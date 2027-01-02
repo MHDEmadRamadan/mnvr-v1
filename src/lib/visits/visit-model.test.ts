@@ -112,7 +112,7 @@ test("SSD issue and partition issue are separate entries", () => {
 });
 
 const now = new Date("2026-12-25T12:00:00Z");
-const visit = { technician_id: "t1", is_jordan: false, status: "resolved" as const, edit_window_ends_at: "2026-12-25T13:00:00Z", deleted_at: null };
+const visit = { technician_id: "t1", is_jordan: false, status: "resolved" as const, edit_window_ends_at: "2026-12-25T13:00:00Z", monitoring_ends_at: null as string | null, deleted_at: null };
 
 test("edit hints follow the server rules", () => {
   assert.equal(visitEditAccess({ isAdmin: false, userId: "t1", visit, exceptions: [], now }).canEdit, true);
@@ -124,15 +124,19 @@ test("edit hints follow the server rules", () => {
   assert.equal(visitEditAccess({ isAdmin: false, userId: "t2", visit: expired, exceptions: exc, now }).canEdit, false);
   assert.equal(visitEditAccess({ isAdmin: true, userId: "a", visit: expired, exceptions: [], now }).canEdit, true);
   assert.equal(visitEditAccess({ isAdmin: true, userId: "a", visit: { ...visit, deleted_at: "x" }, exceptions: [], now }).canEdit, false);
+  const jordan = { ...visit, is_jordan: true, status: "monitoring" as const, edit_window_ends_at: null };
+  const ends = (monitoring_ends_at: string) => visitEditAccess({ isAdmin: false, userId: "t1", visit: { ...jordan, monitoring_ends_at }, exceptions: [], now }).canEdit;
+  assert.equal(ends("2026-12-25T13:00:00Z"), true);
+  assert.equal(ends("2026-12-25T11:00:00Z"), false);
 });
 
 test("saved visit round-trips into the same payload", () => {
   const f = formFromSavedVisit({
-    visit: { is_jordan: false, general_note: "n", visit_kind: "on_site" },
+    visit: { is_jordan: false, general_note: "n", visit_kind: "on_site", updated_at: "2027-01-02T06:00:00.123456+00:00" },
     device: { imei: "123" },
     vehicle: { vehicle_number: "AB-1" },
     snapshot: { motherboard_serial: "M1" },
-    storage: [{ drive_role: "os", power_on_hours: 5 }],
+    storage: [{ drive_role: "os", power_on_hours: 5, waf: "1.2", bootable: "yes" }],
     issues: [{ component: { code: "ssd_storage" }, issue_slot: "partition", affected_partition: "D:" }],
     actions: [{ action_type: { code: "other" }, other_text: "x" }],
     repaired: [{ component: { code: "motherboard" } }],
@@ -143,7 +147,9 @@ test("saved visit round-trips into the same payload", () => {
   assert.equal(p.vehicle_number, "AB-1");
   assert.equal(p.general_note, "n");
   assert.deepEqual(p.snapshot, { motherboard_serial: "M1" });
-  assert.deepEqual(p.storage, [{ drive_role: "os", power_on_hours: 5 }]);
+  // Readings without a field in the form go back unchanged.
+  assert.deepEqual(p.storage, [{ drive_role: "os", bootable: "yes", waf: "1.2", power_on_hours: 5 }]);
+  assert.equal(p.loaded_updated_at, "2027-01-02T06:00:00.123456+00:00");
   assert.deepEqual(p.issues, [{ component: "ssd_storage", issue_slot: "partition", affected_partition: "D:" }]);
   assert.deepEqual(p.actions, [{ action: "other", other_text: "x" }]);
   assert.deepEqual(p.repaired_components, ["motherboard"]);

@@ -47,10 +47,21 @@ const LIST_SELECT =
   "device:mnvr_devices!visits_device_id_fkey(imei),vehicle:fleet_vehicles!visits_vehicle_id_fkey(vehicle_number)," +
   "technician:profiles!visits_technician_id_fkey(full_name,email)";
 
-export async function listVisits(opts: { inRecycleBin?: boolean; limit?: number } = {}): Promise<VisitListRow[]> {
-  let q = getSupabaseClient().from("visits").select(LIST_SELECT).order("first_saved_at", { ascending: false }).limit(opts.limit ?? 200);
+export const VISITS_PAGE = 100;
+
+/** One page, newest first. Older pages start at the last visit already shown, so new visits never shift them. */
+export async function listVisits(opts: { inRecycleBin?: boolean; after?: VisitListRow } = {}): Promise<{ rows: VisitListRow[]; more: boolean }> {
+  let q = getSupabaseClient().from("visits").select(LIST_SELECT)
+    .order("first_saved_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(VISITS_PAGE + 1);
   q = opts.inRecycleBin ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
-  return check(await q) as unknown as VisitListRow[];
+  if (opts.after) {
+    const { first_saved_at: at, id } = opts.after;
+    q = q.or(`first_saved_at.lt."${at}",and(first_saved_at.eq."${at}",id.lt.${id})`);
+  }
+  const rows = check(await q) as unknown as VisitListRow[];
+  return { rows: rows.slice(0, VISITS_PAGE), more: rows.length > VISITS_PAGE };
 }
 
 export type Lookup = { id: string; code?: string; name: string; is_corrective?: boolean };
@@ -98,6 +109,9 @@ export type VisitDetail = {
   device: { imei: string } | null;
   vehicle: { vehicle_number: string } | null;
   technician: { full_name: string | null; email: string | null } | null;
+  customer: { name: string } | null;
+  location: { name: string } | null;
+  condition: { name: string } | null;
   snapshot: Record<string, unknown> | null;
   storage: Record<string, unknown>[];
   issues: (Record<string, unknown> & { component: { code: string; name: string } | null })[];
@@ -108,7 +122,6 @@ export type VisitDetail = {
   updates: { id: string; body: string; created_at: string; author: { full_name: string | null; email: string | null } | null }[];
   events: { id: string; from_status: string | null; to_status: string; event_kind: string; reason: string | null; occurred_at: string }[];
   exceptions: { id: string; technician_id: string; granted_at: string; expires_at: string; first_used_at: string | null; revoked_at: string | null }[];
-  profile: Record<string, unknown> | null;
 };
 
 export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
@@ -117,15 +130,16 @@ export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
     .from("visits")
     .select(
       "*,device:mnvr_devices!visits_device_id_fkey(imei),vehicle:fleet_vehicles!visits_vehicle_id_fkey(vehicle_number)," +
-        "technician:profiles!visits_technician_id_fkey(full_name,email)",
+        "technician:profiles!visits_technician_id_fkey(full_name,email),customer:customers!visits_customer_id_fkey(name)," +
+        "location:visit_locations!visits_location_id_fkey(name),condition:device_condition_types!visits_device_condition_id_fkey(name)",
     )
     .eq("id", visitId)
     .maybeSingle();
-  const row = check(visitRes) as unknown as (VisitDetail["visit"] & Pick<VisitDetail, "device" | "vehicle" | "technician">) | null;
+  const row = check(visitRes) as unknown as (VisitDetail["visit"] & Pick<VisitDetail, "device" | "vehicle" | "technician" | "customer" | "location" | "condition">) | null;
   if (!row) throw new VisitApiError("not_found", "Visit not found");
-  const { device, vehicle, technician, ...visit } = row;
+  const { device, vehicle, technician, customer, location, condition, ...visit } = row;
 
-  const [snapshot, storage, issues, actions, repaired, replacements, jordan, updates, events, exceptions, profile] = await Promise.all([
+  const [snapshot, storage, issues, actions, repaired, replacements, jordan, updates, events, exceptions] = await Promise.all([
     s.from("visit_snapshots").select("*").eq("visit_id", visitId).maybeSingle(),
     s.from("visit_storage_readings").select("*").eq("visit_id", visitId).order("drive_role"),
     s.from("visit_component_issues").select("*,component:components(code,name)").eq("visit_id", visitId),
@@ -136,7 +150,6 @@ export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
     s.from("jordan_report_updates").select("id,body,created_at,author:profiles!jordan_report_updates_author_id_fkey(full_name,email)").eq("visit_id", visitId).order("created_at"),
     s.from("visit_status_events").select("id,from_status,to_status,event_kind,reason,occurred_at").eq("visit_id", visitId).order("occurred_at"),
     s.from("edit_exceptions").select("id,technician_id,granted_at,expires_at,first_used_at,revoked_at").eq("visit_id", visitId).order("granted_at"),
-    s.from("device_profiles").select("*").eq("device_id", visit.device_id).maybeSingle(),
   ]);
 
   return {
@@ -144,6 +157,9 @@ export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
     device,
     vehicle,
     technician,
+    customer,
+    location,
+    condition,
     snapshot: check(snapshot) as Record<string, unknown> | null,
     storage: check(storage) as Record<string, unknown>[],
     issues: check(issues) as unknown as VisitDetail["issues"],
@@ -154,12 +170,11 @@ export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
     updates: check(updates) as unknown as VisitDetail["updates"],
     events: check(events) as VisitDetail["events"],
     exceptions: check(exceptions) as VisitDetail["exceptions"],
-    profile: check(profile) as Record<string, unknown> | null,
   };
 }
 
 export const createVisit = (payload: Record<string, unknown>, confirmNewDevice: boolean) =>
-  rpc<{ visit_id: string; device_created: boolean }>("create_visit", { p_payload: payload, p_confirm_new_device: confirmNewDevice });
+  rpc<{ visit_id: string; device_created: boolean; already_saved?: boolean }>("create_visit", { p_payload: payload, p_confirm_new_device: confirmNewDevice });
 export const updateVisit = (visitId: string, payload: Record<string, unknown>) =>
   rpc<{ visit_id: string; edited_via: string; profile_updated: boolean }>("update_visit", { p_visit_id: visitId, p_payload: payload });
 export const grantEditException = (visitId: string) => rpc<{ expires_at: string }>("grant_edit_exception", { p_visit_id: visitId });

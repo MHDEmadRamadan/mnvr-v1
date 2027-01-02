@@ -104,6 +104,12 @@ export const STORAGE_FIELDS = [
   ["smart_summary", "SMART summary"],
 ] as const;
 export type StorageField = (typeof STORAGE_FIELDS)[number][0];
+/** Stored readings the form has no field for. An edit sends them back unchanged, so it never erases them. */
+export const EXTRA_STORAGE_FIELDS = [
+  ["bootable", "Bootable"],
+  ["partition_size", "Partition size"],
+  ["waf", "WAF"],
+] as const;
 const NUMERIC_STORAGE_FIELDS: ReadonlySet<StorageField> = new Set(["power_on_hours", "power_cycles", "power_loss"]);
 
 export type DriveRole = "os" | "recording";
@@ -154,6 +160,10 @@ export type VisitFormState = {
   pending_actions: string;
   snapshot: Record<SnapshotField, string>;
   storage: Record<DriveRole, Record<StorageField, string>>;
+  /** Values of EXTRA_STORAGE_FIELDS as they were loaded. */
+  storageExtra?: Partial<Record<DriveRole, Record<string, string>>>;
+  /** When the loaded visit was last changed; the database refuses a save from an older copy. */
+  loadedUpdatedAt?: string;
   issues: Record<IssueSlotKey, IssueEntry>;
   actions: Record<string, ActionEntry>;
   repaired_components: string[];
@@ -227,7 +237,9 @@ export function buildVisitPayload(form: VisitFormState, mode: "create" | "update
   const storage = (["os", "recording"] as DriveRole[])
     .map((role) => {
       const fields = form.storage[role];
-      const values: Record<string, unknown> = {};
+      const values: Record<string, unknown> = stripNulls(
+        Object.fromEntries(EXTRA_STORAGE_FIELDS.map(([k]) => [k, txt(form.storageExtra?.[role]?.[k])])),
+      );
       for (const [k] of STORAGE_FIELDS) {
         const t = txt(fields[k]);
         if (t === null) continue;
@@ -309,6 +321,7 @@ export function buildVisitPayload(form: VisitFormState, mode: "create" | "update
     payload.imei = imei;
     payload.is_jordan = form.isJordan === "yes";
   }
+  if (mode === "update" && form.loadedUpdatedAt) payload.loaded_updated_at = form.loadedUpdatedAt;
   if (form.isJordan === "yes") {
     payload.jordan = stripNulls({
       report_url: txt(form.jordan.report_url),
@@ -332,6 +345,7 @@ export type VisitAccessInput = {
     is_jordan: boolean;
     status: VisitStatus;
     edit_window_ends_at: string | null;
+    monitoring_ends_at: string | null;
     deleted_at: string | null;
   };
   exceptions: { technician_id: string; expires_at: string; revoked_at: string | null }[];
@@ -347,7 +361,7 @@ export function visitEditAccess(input: VisitAccessInput): { canEdit: boolean; re
   if (!visit.is_jordan && visit.status === "resolved" && visit.edit_window_ends_at && now < Date.parse(visit.edit_window_ends_at)) {
     return { canEdit: true, reason: "Within the 24-hour editing window" };
   }
-  if (visit.is_jordan && visit.status === "monitoring") return { canEdit: true, reason: "Jordan Report in Monitoring" };
+  if (visit.is_jordan && visit.status === "monitoring" && visit.monitoring_ends_at && now < Date.parse(visit.monitoring_ends_at)) return { canEdit: true, reason: "Jordan Report in Monitoring" };
   const active = input.exceptions.some((e) => e.technician_id === userId && !e.revoked_at && now < Date.parse(e.expires_at));
   if (active) return { canEdit: true, reason: "Admin exception (24 hours from the grant)" };
   return { canEdit: false, reason: "The editing period has ended. An Admin can grant a 24-hour exception." };
@@ -375,6 +389,7 @@ const s = (v: unknown): string => (v === null || v === undefined ? "" : String(v
 
 export function formFromSavedVisit(d: SavedVisitParts): VisitFormState {
   const f = emptyVisitForm();
+  f.loadedUpdatedAt = s(d.visit.updated_at) || undefined;
   f.imei = s(d.device?.imei);
   f.isJordan = d.visit.is_jordan ? "yes" : "no";
   f.vehicle_number = s(d.vehicle?.vehicle_number);
@@ -388,6 +403,7 @@ export function formFromSavedVisit(d: SavedVisitParts): VisitFormState {
     const role = r.drive_role as DriveRole;
     if (role !== "os" && role !== "recording") continue;
     for (const [k] of STORAGE_FIELDS) f.storage[role][k] = s(r[k]);
+    (f.storageExtra ??= {})[role] = Object.fromEntries(EXTRA_STORAGE_FIELDS.map(([k]) => [k, s(r[k])]));
   }
   for (const i of d.issues) {
     if (!i.component) continue;
