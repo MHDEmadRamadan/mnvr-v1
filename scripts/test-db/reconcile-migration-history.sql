@@ -1,4 +1,5 @@
--- Test project (lrtwncgxqtblagfttqgo) only. Corrects the list of applied migrations and adds one index. Changes no app record.
+-- Test project (lrtwncgxqtblagfttqgo) only. Corrects the list of applied migrations, adds one index and
+-- restores the active-user check on one access rule (20270102060000, branch claude/pr4-review-fixes). Changes no app record.
 -- Test was built from 16 combined scripts. Its structure was proven identical to the repository's 55 migration files
 -- (51 on PR 5 plus 4 on claude/visit-centric-schema), so the list now names those files,
 -- plus the new index migration. The old list is kept in a copy. Stops by itself on any other database.
@@ -66,7 +67,11 @@ begin
   ('20261229140000','phase1_lists_and_counts'),
   ('20261229150000','phase1_restore_guard'),
   ('20261230100000','last_admin_and_visitor_access'),
-  ('20261231100000','device_profiles_source_visit_index');
+  ('20261231100000','device_profiles_source_visit_index'),
+  ('20270102060000','profiles_update_own_active_only');
   create index if not exists device_profiles_source_visit on public.device_profiles (source_visit_id);
+  alter policy profiles_update_own on public.profiles
+    using (id = (select auth.uid()) and public.is_active_user())
+    with check (id = (select auth.uid()) and public.is_active_user());
 end $r$;
 select count(*) as migrations, max(version) as newest from supabase_migrations.schema_migrations;
