@@ -35,6 +35,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+  // null would leave the profile disabled but still lift the sign-in ban below.
+  if (body?.disabled !== undefined && typeof body?.disabled !== "boolean") {
+    return NextResponse.json({ error: "disabled must be true or false" }, { status: 400 });
+  }
 
   try {
     // D-1: the profile change runs as the signed-in admin through a database
@@ -49,8 +53,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
 
     const roleChanged = result.role_changed;
-    const disabledChanged = result.disabled_changed;
-    const shouldInvalidateSessions = roleChanged || (disabledChanged && Boolean(body.disabled));
+    // Also when the user was already disabled, so a retry after a failure still ends their sessions.
+    const shouldInvalidateSessions = roleChanged || body.disabled === true;
 
     const supabase = getSupabaseAdminClient();
 

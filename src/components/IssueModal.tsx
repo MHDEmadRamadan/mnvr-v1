@@ -16,7 +16,11 @@ import {
 import { applyMaintenanceFormPatch } from "@/lib/maintenance-form-patch";
 import { getFirstErrorKey, reconcileFieldErrors } from "@/lib/form-validation";
 import { deviceExistenceHint, vehicleExistenceHint, type EntityExistenceHint } from "@/lib/form-entity-hints";
-import { VehicleConfirmationError, type VehicleConfirmationRequest } from "@/lib/maintenance-record-rpc";
+import {
+  mergeConfirmationRequests,
+  VehicleConfirmationError,
+  type VehicleConfirmationRequest,
+} from "@/lib/maintenance-record-rpc";
 import { VehicleConfirmPanel } from "@/components/issues/VehicleConfirmPanel";
 import { StoredReadingsNote } from "@/components/issues/StoredReadingsNote";
 import { useFieldSuggestions } from "@/hooks/useFieldSuggestions";
@@ -196,8 +200,9 @@ export function IssueModal({
       await refresh();
     } catch (e) {
       if (!(e instanceof VehicleConfirmationError)) throw e;
-      setConfirmRequests(e.requests);
-      setConfirmed({});
+      const next = mergeConfirmationRequests(confirmRequests, confirmed, e.requests);
+      setConfirmRequests(next.requests);
+      setConfirmed(next.confirmed);
     } finally {
       setSubmitting(false);
     }

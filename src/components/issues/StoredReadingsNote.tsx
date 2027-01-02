@@ -1,14 +1,28 @@
-import type { Issue } from "@/types/issue";
+import type { Issue, SharedReadings } from "@/types/issue";
 import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 import { formatExportCell, NOT_RECORDED } from "@/lib/issues/export-pipeline";
+
+const NOTES = [
+  { key: "deviceStatusDescription", label: "Device status note" },
+  { key: "hardwareDescription", label: "Hardware note" },
+  { key: "storageDescription", label: "Storage note" },
+  { key: "replacementsDescription", label: "Replacements note" },
+] as const;
+
+/** Notes that were typed with readings of an unknown visit. */
+export function storedNotes(readings: SharedReadings): { label: string; value: string }[] {
+  return NOTES.flatMap(({ key, label }) => (readings[key] ? [{ label, value: readings[key] }] : []));
+}
 
 /** Edit form: stored readings of an unknown visit, for reference. They are never copied into the fields. */
 export function StoredReadingsNote({ issue }: { issue: Issue }) {
   if (!issue.unknownSections?.length || !issue.sharedReadings) return null;
   const stored = { ...issue, ...issue.sharedReadings, unknownSections: [] };
-  const values = Object.keys(issue.sharedReadings)
+  const readings = Object.keys(issue.sharedReadings)
+    .filter((key) => !NOTES.some((note) => note.key === key))
     .map((key) => ({ label: ISSUE_EXPORT_HEADERS[key] ?? key, value: String(formatExportCell(stored, key)) }))
     .filter(({ value }) => value !== "" && value !== NOT_RECORDED);
+  const values = [...readings, ...storedNotes(issue.sharedReadings)];
   return (
     <section
       aria-label="Stored readings, visit unknown"
