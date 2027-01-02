@@ -24,7 +24,7 @@ const edit = (u, id, x = {}) => rpc(u, "update_maintenance_record", { p: { ...NE
 const asks = (r, ...k) => { const g = r.status >= 400 && /^CONFIRM:/.test(r.json.message) ? JSON.parse(r.json.details).map((x) => x.kind).sort().join() : `no question (${r.status} ${r.json?.message ?? ""})`; return [g === k.sort().join(), g]; };
 const refused = (r, re) => [r.status >= 400 && re.test(r.json.message), `${r.status} ${r.json?.message ?? ""}`];
 const seeded = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const psqlFails = (q, re) => { try { execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-At", "-c", q], { encoding: "utf8", stdio: "pipe" }); return [false, "accepted"]; } catch (e) { const m = String(e.stderr).split("\n")[0]; return [re.test(m), m.slice(0, 170)]; } };
+const psqlFails = (q, re) => { try { execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-At", "-c", q], { encoding: "utf8", stdio: "pipe" }); return [false, "accepted"]; } catch (e) { const m = String(e.stderr).split("\n").find((x) => /ERROR/.test(x)) ?? ""; return [re.test(m), m.slice(0, 170)]; } };
 const PROT = /PROTECTED/;
 const full = { software_version: "1.0", flespi_status: "Online", ssh_status: true, motherboard_type: "V2", ssd_type: "Kingston", disk_health: false, power_on_hours: 41000, power_cycles: 5, power_off: 0, lifetime: 9, ssd: "NEW" };
 
