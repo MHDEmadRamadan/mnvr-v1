@@ -1,6 +1,7 @@
 /** One line-icon set, drawn on a 24 grid. Decorative by default; give the button or link the accessible name. */
 const paths = {
   issues: "M9 5h6M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",
+  visits: "M7 3v4M17 3v4M4 9h16M5 5h14v15H5zM9 14l2 2 4-4",
   bin: "M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3",
   chart: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
