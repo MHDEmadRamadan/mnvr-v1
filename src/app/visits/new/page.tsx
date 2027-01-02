@@ -69,7 +69,7 @@ export default function NewVisitPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader title="New maintenance visit" description="Only the IMEI and “Jordan Team informed” are required. Anything left empty is shown as “Not Recorded”." />
+      <PageHeader title="New maintenance visit" description="Only the IMEI and “Jordan Team informed” are required. Anything left empty is shown as “Not Recorded”. Save completes the visit, so save when the device is working." />
       <div ref={topRef} className="scroll-mt-20" />
       <ErrorNote text={error} />
       {savedEarlier && (
