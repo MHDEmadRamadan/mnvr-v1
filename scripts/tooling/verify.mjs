@@ -62,6 +62,9 @@ if (full) {
       await run(...suite("security stage 2", "scripts/security/stage2-security-test.mjs"));
       await run(...suite("admin user management", "scripts/security/d1-admin-user-test.mjs"));
     } finally { app.kill(); }
+    // Adds records, so it comes after everything that counts them. Starts the app itself.
+    await run("fresh database for the lifecycle", "npm run db:fresh");
+    await run("browser: visit lifecycle", "npm run e2e:lifecycle");
   }
 }
 
