@@ -3,6 +3,8 @@
 import { memo, useCallback } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { Issue } from "@/types/issue";
+import { Button } from "@/components/ui/button";
+import { IssueCard, RECYCLE_BIN_CARD_SORTS } from "@/components/issues/IssueCard";
 import { DataTable } from "@/components/data-table/DataTable";
 import { TableActionButton, TableRowActions } from "@/components/data-table/TableRowActions";
 import type { SortState } from "@/components/data-table/types";
@@ -21,6 +23,10 @@ type RecycleBinTableProps = {
   onSortChange: (next: SortState) => void;
   onRestore: (issue: Issue) => void;
   onPermanentDelete: (issue: Issue) => void;
+  /** The list could not be loaded, so an empty table does not mean an empty bin. */
+  failed: boolean;
+  filtered: boolean;
+  onClearFilters: () => void;
 };
 
 export const RecycleBinTable = memo(function RecycleBinTable({
@@ -34,6 +40,9 @@ export const RecycleBinTable = memo(function RecycleBinTable({
   onSortChange,
   onRestore,
   onPermanentDelete,
+  failed,
+  filtered,
+  onClearFilters,
 }: RecycleBinTableProps) {
   const renderActions = useCallback(
     (row: Issue) => (
@@ -44,7 +53,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
           title={
             isRecycleBinRestoreEligible(row.deletedAt, new Date())
               ? "Restore to Issues"
-              : "Retention period ended — waiting for automatic permanent delete"
+              : "The 30 days are over. This issue will be removed automatically."
           }
           onClick={() => onRestore(row)}
         >
@@ -76,8 +85,19 @@ export const RecycleBinTable = memo(function RecycleBinTable({
       onRowSelectionChange={onRowSelectionChange}
       skeletonRows={pageSize}
       embedded
-      emptyTitle="Recycle bin is empty"
-      emptyDescription="Deleted issues appear here for 30 days, then are permanently removed."
+      renderCard={(row) => <IssueCard issue={row} />}
+      cardSorts={RECYCLE_BIN_CARD_SORTS}
+      emptyTitle={failed ? "Nothing to show yet" : filtered ? "No deleted issues match these filters" : "Recycle Bin is empty"}
+      emptyAction={
+        filtered && !failed ? (
+          <Button variant="secondary" size="sm" onClick={onClearFilters}>
+            Show all deleted issues
+          </Button>
+        ) : undefined
+      }
+      emptyDescription={
+        failed ? "Nothing was removed. Try again in a moment." : "Deleted issues appear here for 30 days, then are permanently removed."
+      }
     />
   );
 });

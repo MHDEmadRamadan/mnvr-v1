@@ -212,6 +212,10 @@ export function MultiSelectFilter({
       closeDropdown(true);
       return;
     }
+    if (event.key === "Tab") {
+      closeDropdown(true); // focus goes back to the field first, so Tab then moves on from there
+      return;
+    }
     if (event.key === "Backspace" && !query && normalizedValues.length > 0) {
       event.preventDefault();
       removeValue(normalizedValues[normalizedValues.length - 1]);
@@ -246,7 +250,7 @@ export function MultiSelectFilter({
               zIndex: 100,
               animation: "filterDropdownIn 140ms ease-out",
             }}
-            className="flex overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-950/15 dark:border-zinc-700 dark:bg-zinc-950"
+            className="flex overflow-hidden rounded-lg border border-line bg-surface shadow-2xl"
             role="dialog"
             aria-label={`${ariaLabel ?? "Filter"} options`}
           >
@@ -257,14 +261,14 @@ export function MultiSelectFilter({
               }
             `}</style>
             <div className="flex min-h-0 w-full flex-col">
-              <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
-                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
+                <span className="text-xs font-semibold text-ink-soft">
                   Selected ({normalizedValues.length})
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="text-xs font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400 dark:text-blue-400"
+                    className="text-xs font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:text-ink-faint"
                     disabled={
                       options.length === 0 ||
                       normalizedValues.length === options.length
@@ -275,7 +279,7 @@ export function MultiSelectFilter({
                   </button>
                   <button
                     type="button"
-                    className="text-xs font-medium text-zinc-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-300 dark:text-zinc-300 dark:disabled:text-zinc-700"
+                    className="text-xs font-medium text-ink-soft hover:underline disabled:cursor-not-allowed disabled:text-ink-faint"
                     disabled={normalizedValues.length === 0}
                     onClick={() => onChange([])}
                   >
@@ -283,7 +287,7 @@ export function MultiSelectFilter({
                   </button>
                 </div>
               </div>
-              <div className="border-b border-zinc-200 p-2 dark:border-zinc-800">
+              <div className="border-b border-line p-2">
                 <input
                   ref={searchRef}
                   value={query}
@@ -311,11 +315,11 @@ export function MultiSelectFilter({
                 className="min-h-0 flex-1 overflow-y-auto p-1.5 overscroll-contain"
               >
                 {loading ? (
-                  <li className="px-3 py-4 text-center text-xs text-zinc-500">
+                  <li className="px-3 py-4 text-center text-xs text-ink-muted">
                     Loading options…
                   </li>
                 ) : filtered.length === 0 ? (
-                  <li className="px-3 py-4 text-center text-xs text-zinc-500">
+                  <li className="px-3 py-4 text-center text-xs text-ink-muted">
                     No matching options
                   </li>
                 ) : (
@@ -333,8 +337,8 @@ export function MultiSelectFilter({
                           className={[
                             "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
                             highlighted
-                              ? "bg-blue-50 text-blue-950 dark:bg-blue-950/60 dark:text-blue-50"
-                              : "text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900",
+                              ? "bg-accent-soft text-accent"
+                              : "text-ink hover:bg-hover",
                           ].join(" ")}
                           onMouseEnter={() => setHighlight(index)}
                           onClick={() => toggleValue(option)}
@@ -344,7 +348,7 @@ export function MultiSelectFilter({
                             checked={checked}
                             readOnly
                             tabIndex={-1}
-                            className="h-4 w-4 shrink-0 accent-blue-600"
+                            className="h-4 w-4 shrink-0 accent-accent"
                             aria-label={option}
                           />
                           <span className="truncate">{option}</span>
@@ -371,7 +375,7 @@ export function MultiSelectFilter({
         aria-controls={open ? listId : undefined}
         aria-haspopup="listbox"
         data-filter-field={dataFilterField}
-        className={`${dashboardInput} flex h-10 cursor-text items-center gap-1.5 overflow-hidden py-1.5 outline-none focus:ring-2 focus:ring-blue-500/40`}
+        className={`${dashboardInput} flex h-10 cursor-text items-center gap-1.5 overflow-hidden py-1.5 outline-none focus:ring-2 focus:ring-accent/30`}
         onClick={() => setOpen(true)}
         onFocus={() => {
           if (autoFocus) setOpen(true);
@@ -400,12 +404,12 @@ export function MultiSelectFilter({
         {visibleChips.map((value) => (
           <span
             key={value}
-            className="inline-flex min-w-0 max-w-[8.5rem] shrink-0 items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100"
+            className="inline-flex min-w-0 max-w-[8.5rem] shrink-0 items-center gap-1 rounded-md bg-hover px-1.5 py-0.5 text-xs text-ink"
           >
             <span className="truncate">{value}</span>
             <button
               type="button"
-              className="shrink-0 text-zinc-500 hover:text-zinc-950 dark:hover:text-white"
+              className="shrink-0 text-ink-muted hover:text-ink"
               aria-label={`Remove ${value}`}
               onClick={(event) => {
                 event.stopPropagation();
@@ -417,16 +421,16 @@ export function MultiSelectFilter({
           </span>
         ))}
         {hiddenChipCount > 0 ? (
-          <span className="shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          <span className="shrink-0 rounded-md bg-hover px-1.5 py-0.5 text-xs font-medium text-ink-soft">
             +{hiddenChipCount} more
           </span>
         ) : null}
         {normalizedValues.length === 0 ? (
-          <span className="truncate text-sm text-zinc-400">
+          <span className="truncate text-sm text-ink-faint">
             {placeholder ?? "Select…"}
           </span>
         ) : null}
-        <span className="ml-auto shrink-0 text-xs text-zinc-400" aria-hidden="true">
+        <span className="ml-auto shrink-0 text-xs text-ink-faint" aria-hidden="true">
           ▾
         </span>
       </div>

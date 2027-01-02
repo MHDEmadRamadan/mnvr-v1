@@ -3,24 +3,18 @@
 import type { AnalyticsTrust } from "@/types/analytics";
 
 const LABELS: Record<AnalyticsTrust, string> = {
-  trusted: "Trusted",
-  caveat: "Trusted with caveat",
-  directional: "Directional",
+  trusted: "Exact",
+  caveat: "See note",
+  directional: "Estimate",
 };
 
 const CLASSES: Record<AnalyticsTrust, string> = {
   trusted:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200",
+    "border-ok-line bg-ok-soft text-ok",
   caveat:
-    "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
+    "border-warn-line bg-warn-soft text-warn",
   directional:
-    "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100",
-};
-
-const MARK: Record<AnalyticsTrust, string> = {
-  trusted: "✓",
-  caveat: "⚠",
-  directional: "△",
+    "border-info-line bg-info-soft text-info",
 };
 
 export function AnalyticsTrustBadge({
@@ -30,15 +24,16 @@ export function AnalyticsTrustBadge({
   trust: AnalyticsTrust;
   note?: string;
 }) {
+  // Exact numbers need no badge; only a number that has to be read with care gets one.
+  if (trust === "trusted") return null;
   return (
     <span
       className={[
-        "inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+        "inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium",
         CLASSES[trust],
       ].join(" ")}
       title={note ?? LABELS[trust]}
     >
-      <span aria-hidden>{MARK[trust]}</span>
       <span className="truncate">{LABELS[trust]}</span>
     </span>
   );

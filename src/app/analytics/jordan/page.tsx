@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Issue } from "@/types/issue";
 import type { AnalyticsDrill } from "@/types/analytics";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   defaultFilterState,
@@ -19,7 +20,10 @@ import {
 } from "@/lib/analytics/analytics-client";
 import { describeIssueQueryFilters, uniqueFilterSummaryLines } from "@/lib/analytics/analytics-filters";
 import type { JordanMetrics } from "@/lib/analytics/jordan-metrics";
-import { IssueFilters } from "@/components/IssueFilters";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
+import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import {
@@ -33,6 +37,7 @@ import { IssuePagination } from "@/components/IssuePagination";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import { Toasts } from "@/components/Toasts";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 
 const PAGE_SIZE = 25;
@@ -82,14 +87,18 @@ function JordanPageInner() {
   const [metrics, setMetrics] = useState<JordanMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
 
   const [activeDrill, setActiveDrill] = useState<AnalyticsDrill>(EMPTY_DRILL);
   const [issuePage, setIssuePage] = useState(1);
   const [issueItems, setIssueItems] = useState<Issue[]>([]);
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
-  const { toasts, pushToast } = useToasts();
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [issuesAttempt, setIssuesAttempt] = useState(0);
+  const { toasts, pushToast, dismissToast } = useToasts();
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast);
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
   const drillKey = useMemo(() => JSON.stringify(activeDrill), [activeDrill]);
@@ -103,12 +112,12 @@ function JordanPageInner() {
   const summaryLines = useMemo(() => {
     const s = metrics.summary;
     return [
-      `Scoped Issues: ${s.scopedTotal}`,
-      `Jordan Reports: ${s.jordanReports}`,
-      `Jordan Reporting Rate: ${s.jordanReportingRate}%`,
-      `Reports With Note: ${s.withNote}`,
-      `Reports With Named Handler: ${s.withNamedHandler}`,
-      `Chronic Jordan Issues: ${s.chronicJordan}`,
+      `Selected issues: ${s.scopedTotal}`,
+      `Jordan reports: ${s.jordanReports}`,
+      `Jordan reporting rate: ${s.jordanReportingRate}%`,
+      `Reports with note: ${s.withNote}`,
+      `Reports with named handler: ${s.withNamedHandler}`,
+      `Chronic Jordan issues: ${s.chronicJordan}`,
       `Active result: ${activeDrill.title}`,
       `Result rows: ${issueTotal}`,
     ];
@@ -133,7 +142,7 @@ function JordanPageInner() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load Jordan metrics");
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
           setActiveDrill(EMPTY_DRILL);
         }
@@ -144,13 +153,14 @@ function JordanPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   useEffect(() => {
-    if (!isAdmin || loading) return;
+    if (!isAdmin || loading || !ready) return;
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading issue list for active drill */
     setIssuesLoading(true);
+    setIssuesError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
@@ -159,8 +169,9 @@ function JordanPageInner() {
           setIssueItems(result.items);
           setIssueTotal(result.total);
         }
-      } catch {
+      } catch (e) {
         if (!cancelled) {
+          setIssuesError(toUserMessage(e, "Try again in a moment."));
           setIssueItems([]);
           setIssueTotal(0);
         }
@@ -171,7 +182,7 @@ function JordanPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, loading, drillKey, activeDrill, issuePage, getAccessToken]);
+  }, [isAdmin, loading, ready, issuesAttempt, drillKey, activeDrill, issuePage, getAccessToken]);
 
   const openDrill = useCallback((drill: AnalyticsDrill) => {
     setActiveDrill(drill);
@@ -186,11 +197,6 @@ function JordanPageInner() {
     },
     [router],
   );
-
-  function resetFilters() {
-    setFilters(defaultFilterState());
-    setIssuePage(1);
-  }
 
   const metricCards = useMemo(
     () =>
@@ -219,19 +225,13 @@ function JordanPageInner() {
 
   return (
     <div className="space-y-6">
-      <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Jordan Analytics
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Escalation volume, failure categories, concentration, and underlying issue records —
-              using the same filter engine as Issues.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AnalyticsPrintExportBar
+      <AnalyticsFilterPanel
+        title="Jordan reports"
+        description="Issues reported to the Jordan team: how many, for what, and which vehicles and devices."
+        filters={filters}
+        onChange={setFilters}
+        actions={
+          <AnalyticsPrintExportBar
               drill={activeDrill}
               filterSummary={uniqueFilterSummaryLines([...filterSummary, ...activeDrillSummary])}
               summaryLines={summaryLines}
@@ -240,71 +240,48 @@ function JordanPageInner() {
               onError={(msg) => pushToast("error", msg)}
               onSuccess={(msg) => pushToast("success", msg)}
             />
-            <button
-              type="button"
-              className="analytics-no-print rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"
-              onClick={resetFilters}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-        <div className="analytics-no-print">
-          <IssueFilters value={filters} onChange={setFilters} />
-        </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Filters apply live (same engine as Issues). Every KPI, category, vehicle, IMEI, and month
-          uses this filtered dataset — including This Month / custom date ranges.
-          {metrics.truncated
-            ? ` Scan capped at ${metrics.scannedIssues.toLocaleString()} rows.`
-            : null}
-        </p>
-        {filterSummary.length > 0 ? (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Active scope: {filterSummary.join(" · ")}
-          </p>
-        ) : null}
-      </section>
+        }
+        scannedIssues={metrics.scannedIssues}
+        truncated={metrics.truncated}
+        error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
 
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </div>
-      ) : null}
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <InvestigationMetricCards metrics={metricCards} loading={loading} onSelect={openDrill} />
 
       <section className={`${dashboardPanel} p-4`}>
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <h3 className="text-sm font-semibold text-ink">
           Failure categories
         </h3>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Non-exclusive counts among Jordan reports. Click a category to load Jordan + category
-          issues.
+        <p className="mt-1 text-xs text-ink-muted">
+          One report can count in more than one category. Choose a category to list its records below.
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {metrics.categories.map((row) => (
             <button
               key={row.field}
               type="button"
               disabled={loading}
               onClick={() => openDrill(row.drill)}
-              className="rounded-xl border border-zinc-200 bg-white p-4 text-left transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900"
+              className="rounded-lg border border-line bg-surface p-3 text-left transition sm:p-4 hover:bg-subtle disabled:opacity-60"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                <span className="text-sm font-semibold text-ink">
                   {row.shortLabel}
                 </span>
                 <AnalyticsTrustBadge trust="caveat" note={row.drill.trustNote} />
               </div>
-              <div className="mt-2 text-3xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+              <div className="mt-2 text-2xl font-semibold tabular-nums text-ink">
                 {loading ? "…" : row.count.toLocaleString()}
               </div>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-ink-muted">
                 {row.percentOfJordan}% of Jordan reports
               </p>
-              <p className="mt-3 text-xs font-medium text-blue-700 dark:text-blue-300">
-                View underlying records →
+              <p className="mt-2 text-xs font-medium text-accent">
+                See records
               </p>
             </button>
           ))}
@@ -314,13 +291,15 @@ function JordanPageInner() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RankedEntityTable
           title="Top vehicles"
-          description="Vehicles with the most Jordan reports in the current filter scope."
+          entityLabel="Vehicle"
+          description="Vehicles with the most Jordan reports."
           rows={metrics.topVehicles}
           onSelect={openDrill}
         />
         <RankedEntityTable
-          title="Top IMEIs"
-          description="IMEIs with the most Jordan reports in the current filter scope."
+          title="Top devices"
+          entityLabel="IMEI"
+          description="Devices with the most Jordan reports."
           rows={metrics.topImeis}
           onSelect={openDrill}
         />
@@ -334,8 +313,8 @@ function JordanPageInner() {
 
       {metrics.trustNotes.length > 0 ? (
         <section className={`${dashboardPanel} space-y-2 p-4`}>
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Data notes</h3>
-          <ul className="list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-300">
+          <h3 className="text-sm font-semibold text-ink">Data notes</h3>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-ink-soft">
             {metrics.trustNotes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -346,14 +325,14 @@ function JordanPageInner() {
       <section id="jordan-results" className={`${dashboardPanel} space-y-3 p-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-ink-muted">
               {activeDrill.breadcrumb.join(" → ")}
             </p>
-            <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+            <h3 className="mt-1 text-lg font-semibold text-ink">
               {activeDrill.title}
             </h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {issueTotal.toLocaleString()} underlying issue
+            <p className="mt-1 text-xs text-ink-muted">
+              {issueTotal.toLocaleString()} issue
               {issueTotal === 1 ? "" : "s"}
               {activeDrill.trustNote ? ` · ${activeDrill.trustNote}` : ""}
             </p>
@@ -361,18 +340,31 @@ function JordanPageInner() {
           <button
             type="button"
             onClick={() => openFullWorkspace(activeDrill)}
-            className="analytics-no-print text-sm font-medium text-blue-700 dark:text-blue-300"
+            className="analytics-no-print text-sm font-medium text-accent"
           >
-            Open full result workspace →
+            Open as a full page
           </button>
         </div>
-        <AnalyticsIssuesResultTable
-          items={issueItems}
-          loading={issuesLoading || loading}
-          page={issuePage}
-          pageSize={PAGE_SIZE}
-          onView={setViewIssue}
-        />
+        {issuesError ? (
+          <Alert
+            title="The records could not be loaded"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setIssuesAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          >
+            {issuesError}
+          </Alert>
+        ) : (
+          <AnalyticsIssuesResultTable
+            items={issueItems}
+            loading={issuesLoading || loading}
+            page={issuePage}
+            pageSize={PAGE_SIZE}
+            onView={setViewIssue}
+          />
+        )}
         <div className="analytics-no-print">
           <IssuePagination
             page={issuePage}
@@ -384,21 +376,23 @@ function JordanPageInner() {
           />
         </div>
       </section>
+      </AnalyticsBody>
 
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        onChanged={onLifecycleChange}
         onClose={() => setViewIssue(null)}
         onCopy={async (issue) => {
           try {
             await copyMaintenanceRecordToClipboard(issue);
             pushToast("success", "Copied maintenance record");
           } catch (e) {
-            pushToast("error", e instanceof Error ? e.message : "Copy failed");
+            pushToast("error", toUserMessage(e, "Copy failed"));
           }
         }}
       />
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
@@ -406,7 +400,7 @@ function JordanPageInner() {
 export default function JordanAnalyticsPage() {
   return (
     <Suspense
-      fallback={<div className={`${dashboardPanel} p-6 text-sm text-zinc-500`}>Loading…</div>}
+      fallback={<div className={`${dashboardPanel} p-6 text-sm text-ink-muted`}>Loading…</div>}
     >
       <JordanPageInner />
     </Suspense>

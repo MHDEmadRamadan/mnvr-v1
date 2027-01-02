@@ -1,4 +1,5 @@
-import type { Issue } from "@/types/issue";
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
+import type { Issue, ReadingSection } from "@/types/issue";
 import { hasReplacementChange } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
 
@@ -41,14 +42,6 @@ function formatClipboardNumber(value: number | null | undefined): string {
   return value.toLocaleString();
 }
 
-function formatClipboardStatus(value: string | null | undefined): string {
-  if (!value || value.trim() === "") return "N/A";
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "open") return "Open";
-  if (normalized === "resolved") return "Resolved";
-  return value.trim();
-}
-
 /** IMEI/SIM replacement: real values as-is; no-change / empty → N/A; legacy true → Yes. */
 function formatClipboardReplacementChange(value: unknown): string {
   if (value === null || value === undefined) return "N/A";
@@ -80,6 +73,41 @@ function formatSection(section: ClipboardSection): string {
     .map((f) => formatAlignedField(f.label, f.value, labelWidth))
     .join("\n");
   return `${title}\n${underline}\n${body}`;
+}
+
+const READING_SECTION_TITLES: Record<string, ReadingSection> = {
+  "Device Status": "deviceStatus",
+  Hardware: "hardware",
+  Storage: "storage",
+  Replacements: "replacements",
+};
+
+const NOTE_KEYS = {
+  deviceStatus: "deviceStatusDescription",
+  hardware: "hardwareDescription",
+  storage: "storageDescription",
+  replacements: "replacementsDescription",
+} as const satisfies Record<ReadingSection, string>;
+
+/** A missing reading says "Not recorded"; readings of an unknown visit say so. */
+function markMissingReadings(record: Issue, section: ClipboardSection): ClipboardSection {
+  const reading = READING_SECTION_TITLES[section.title];
+  if (!reading) return section;
+  const unknown = record.unknownSections?.includes(reading);
+  return {
+    ...section,
+    fields: section.fields.map((field) => {
+      const isNote = field.label.endsWith("Description");
+      if (unknown) {
+        const note = isNote ? record.sharedReadings?.[NOTE_KEYS[reading]] : null;
+        return { ...field, value: note ? `${formatClipboardText(note)} (visit unknown)` : "Visit unknown" };
+      }
+      const isNoChange =
+        (field.label === "IMEI Changed" && record.imeiChanged != null) ||
+        (field.label === "SIM Changed" && record.simChanged != null);
+      return field.value === "N/A" && !isNote && !isNoChange ? { ...field, value: "Not recorded" } : field;
+    }),
+  };
 }
 
 function buildClipboardSections(record: Issue): ClipboardSection[] {
@@ -167,14 +195,12 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
         { label: "SSD Issue", value: formatClipboardText(record.ssdIssue) },
         { label: "Other Issue", value: formatClipboardText(record.otherIssue) },
         { label: "Description", value: formatClipboardText(record.description) },
-        { label: "Status", value: formatClipboardStatus(record.status) },
+        { label: "Visit Status", value: visitStatusLabel(record.visitStatus) },
+        ...(record.closureReason ? [{ label: "Closure Reason", value: formatClipboardText(record.closureReason) }] : []),
         { label: "Created By", value: formatClipboardText(record.createdByName) },
         { label: "Edited By", value: formatClipboardText(record.editedByName) },
         { label: "Created At", value: formatClipboardDate(record.createdAt) },
         { label: "Updated At", value: formatClipboardDate(record.editedAt) },
-        // No separate resolved_* columns on Issue (resolved_by is Edited By)
-        { label: "Resolved By", value: "N/A" },
-        { label: "Resolved At", value: "N/A" },
       ],
     },
   ];
@@ -191,7 +217,9 @@ export function formatMaintenanceRecordForClipboard(record: Issue): string {
     "========================================",
   ].join("\n");
 
-  const sections = buildClipboardSections(record).map(formatSection).join("\n\n");
+  const sections = buildClipboardSections(record)
+    .map((section) => markMissingReadings(record, section))
+    .map(formatSection).join("\n\n");
 
   return `${banner}\n\n${sections}\n`
     .replace(/\n{3,}/g, "\n\n")

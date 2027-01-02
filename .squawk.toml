@@ -1,0 +1,4 @@
+pg_version = "17.0"
+# Supabase runs every migration in one transaction, so "concurrently" is not possible there, and the tables are small.
+# For a statement that was reviewed and is fine, put "-- squawk-ignore <rule>" on the line above it.
+excluded_rules = ["require-concurrent-index-creation", "require-timeout-settings"]

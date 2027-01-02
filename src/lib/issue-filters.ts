@@ -1,3 +1,4 @@
+import { VISIT_STATUS_LABELS, visitStatusLabel, type VisitStatus } from "@/lib/issues/lifecycle";
 import type { IssueQueryFilters, TextFilterValue } from "@/types/issue";
 import type { IssueFilterFieldId } from "@/config/issue-filter-catalog";
 import {
@@ -40,14 +41,15 @@ export type IssuesFilterState = {
   imeiChanged: string;
   simChanged: string;
   jordanReported: "" | "true" | "false";
+  visitStatus: "" | VisitStatus | "notRecorded";
   jordanReviewedBy: string[];
   createdBy: string;
   editedBy: string;
   flespiStatus: string[];
   screenStatus: string[];
   dotmatrixStatus: string[];
-  sshStatus: "" | "true" | "false";
-  diskHealth: "" | "true" | "false";
+  sshStatus: "" | "true" | "false" | "notRecorded";
+  diskHealth: "" | "true" | "false" | "notRecorded";
   powerOnHoursMin: string;
   powerOnHoursMax: string;
   powerCyclesMin: string;
@@ -98,6 +100,13 @@ function parseTriStateBool(raw: string): "" | "true" | "false" {
   return "";
 }
 
+/** Readings that can also be filtered by "Not recorded". */
+const READING_BOOL_KEYS: readonly string[] = ["sshStatus", "diskHealth"];
+
+function parseReadingFilter(raw: IssuesFilterState["sshStatus"]): boolean | "notRecorded" | undefined {
+  return raw === "notRecorded" ? raw : parseBool(raw);
+}
+
 function parseBool(raw: "" | "true" | "false"): boolean | undefined {
   if (raw === "true") return true;
   if (raw === "false") return false;
@@ -134,8 +143,10 @@ export function normalizeIssuesFilterState(state: IssuesFilterState): IssuesFilt
   }
   for (const key of BOOL_FILTER_KEYS) {
     const raw = String(next[key as keyof IssuesFilterState] ?? "");
-    Object.assign(next, { [key]: parseTriStateBool(raw) });
+    const notRecorded = raw === "notRecorded" && READING_BOOL_KEYS.includes(key);
+    Object.assign(next, { [key]: notRecorded ? raw : parseTriStateBool(raw) });
   }
+  if (!(next.visitStatus in VISIT_STATUS_LABELS)) next.visitStatus = "";
   next.globalSearch = state.globalSearch.trim();
   return next;
 }
@@ -168,6 +179,7 @@ export function defaultFilterState(): IssuesFilterState {
     imeiChanged: "",
     simChanged: "",
     jordanReported: "",
+    visitStatus: "",
     jordanReviewedBy: emptyMulti(),
     createdBy: "",
     editedBy: "",
@@ -214,6 +226,7 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   filters.flespiStatus = toQueryMulti(state.flespiStatus);
   filters.screenStatus = toQueryMulti(state.screenStatus);
   filters.dotmatrixStatus = toQueryMulti(state.dotmatrixStatus);
+  if (state.visitStatus) filters.visitStatus = state.visitStatus;
   filters.jordanReviewedBy = toQueryMulti(state.jordanReviewedBy);
 
   if (state.ssd) filters.ssd = state.ssd;
@@ -230,9 +243,9 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   if (pmmReplaced !== undefined) filters.pmmReplaced = pmmReplaced;
   const jordanReported = parseBool(state.jordanReported);
   if (jordanReported !== undefined) filters.jordanReported = jordanReported;
-  const ssh = parseBool(state.sshStatus);
+  const ssh = parseReadingFilter(state.sshStatus);
   if (ssh !== undefined) filters.sshStatus = ssh;
-  const disk = parseBool(state.diskHealth);
+  const disk = parseReadingFilter(state.diskHealth);
   if (disk !== undefined) filters.diskHealth = disk;
 
   const setRange = (
@@ -290,7 +303,7 @@ export function isIssueFilterFieldActive(state: IssuesFilterState, fieldId: Issu
   const value = state[key];
   if (Array.isArray(value)) return normalizeMultiFilterValues(value).length > 0;
   if ((BOOL_FILTER_KEYS as readonly string[]).includes(String(key))) {
-    return value === "true" || value === "false";
+    return value === "true" || value === "false" || value === "notRecorded";
   }
   return typeof value === "string" ? value.trim().length > 0 : Boolean(value);
 }
@@ -402,6 +415,7 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
     const v = state[key];
     if (v === "true") return "Yes";
     if (v === "false") return "No";
+    if (v === "notRecorded") return "Not recorded";
     return String(v);
   }
 
@@ -425,6 +439,7 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
   const key = field.stateKeys[0] as keyof IssuesFilterState;
   const value = state[key];
   if (Array.isArray(value)) return value.join(", ");
+  if (fieldId === "visitStatus") return visitStatusLabel(String(value));
   return String(value ?? "").trim();
 }
 

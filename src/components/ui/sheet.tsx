@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { useModalFocus } from "@/hooks/useModalFocus";
 
 type SheetProps = {
   open: boolean;
@@ -26,59 +28,51 @@ export function Sheet({
   footer,
   wide,
 }: SheetProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
+  const ref = useModalFocus<HTMLElement>(open, onClose);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 m-0 flex justify-end">
       <button
         type="button"
         aria-label="Close panel"
-        className="absolute inset-0 bg-zinc-900/40 backdrop-blur-[2px] dark:bg-black/60"
+        tabIndex={-1}
+        className="absolute inset-0 bg-scrim"
         onClick={onClose}
       />
-      <aside
+      <section
+        ref={ref}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
         className={[
-          "relative flex h-full w-full flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950",
+          "relative flex h-full w-full flex-col border-l border-line bg-surface shadow-xl outline-none",
           wide ? "max-w-2xl" : "max-w-lg sm:max-w-xl",
         ].join(" ")}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-zinc-200 px-6 py-5 dark:border-zinc-800">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="sheet-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              <h2 id="sheet-title" className="text-lg font-semibold text-ink">
                 {title}
               </h2>
               {titleAccessory}
             </div>
             {description ? (
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
+              <p className="mt-1 text-sm text-ink-muted">{description}</p>
             ) : null}
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </Button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 outline-none sm:px-6">{children}</div>
         {footer ? (
-          <footer className="shrink-0 border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">{footer}</footer>
+          <footer className="shrink-0 border-t border-line px-4 py-3 sm:px-6">{footer}</footer>
         ) : null}
-      </aside>
+      </section>
     </div>
   );
 }

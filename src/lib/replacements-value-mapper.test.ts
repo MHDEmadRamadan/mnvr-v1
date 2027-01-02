@@ -179,22 +179,22 @@ describe("issueToMaintenanceForm — edit load", () => {
       other_issue: "",
       description: "",
       created_at: new Date().toISOString(),
+      replacements: {
+        id: "00000000-0000-4000-8000-000000000003",
+        ssd: null,
+        motherboard: null,
+        sata_cable: null,
+        imei_changed: true,
+        sim_changed: false,
+        device_changed: false,
+        description: "",
+        created_at: new Date().toISOString(),
+      },
       device: {
         id: "00000000-0000-4000-8000-000000000002",
         imei: "123456789012345",
         description: "",
         tickets: "",
-        replacements: {
-          id: "00000000-0000-4000-8000-000000000003",
-          ssd: null,
-          motherboard: null,
-          sata_cable: null,
-          imei_changed: true,
-          sim_changed: false,
-          device_changed: false,
-          description: "",
-          created_at: new Date().toISOString(),
-        },
       },
     };
 

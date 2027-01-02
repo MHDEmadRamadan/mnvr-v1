@@ -80,13 +80,22 @@ describe("formatMaintenanceRecordForClipboard", () => {
     }
   });
 
-  it("uses N/A for empty values and Yes/No for booleans", () => {
+  it("uses N/A for empty notes, Not recorded for missing readings and Yes/No for booleans", () => {
     const text = formatMaintenanceRecordForClipboard(sampleIssue());
     assert.match(text, /Device Description\s+: N\/A/);
     assert.match(text, /SSH Status\s+: Yes/);
     assert.match(text, /Disk Health\s+: No/);
     assert.match(text, /Device Changed\s+: Yes/);
-    assert.match(text, /SIM Changed\s+: N\/A/);
+    assert.match(text, /SIM Changed\s+: (N\/A|Not recorded)/);
+    const empty = formatMaintenanceRecordForClipboard(sampleIssue({ sshStatus: null, simChanged: "false" }));
+    assert.match(empty, /SSH Status\s+: Not recorded/);
+    assert.match(empty, /SIM Changed\s+: N\/A/);
+    const unknown = formatMaintenanceRecordForClipboard(sampleIssue({ unknownSections: ["storage"] }));
+    assert.match(unknown, /Disk Health\s+: Visit unknown/);
+    const note = formatMaintenanceRecordForClipboard(
+      sampleIssue({ unknownSections: ["storage"], sharedReadings: { storageDescription: "SSD reseated" } }),
+    );
+    assert.match(note, /Storage Description\s+: SSD reseated \(visit unknown\)/);
   });
 
   it("preserves description line breaks with aligned continuation", () => {
@@ -119,10 +128,8 @@ describe("formatMaintenanceRecordForClipboard", () => {
     assert.ok(text.startsWith("========================================\nMaintenance Record\n========================================"));
   });
 
-  it("formats status as Open/Resolved", () => {
-    assert.match(
-      formatMaintenanceRecordForClipboard(sampleIssue({ status: "resolved" })),
-      /Status\s+: Resolved/,
-    );
+  it("says the visit status, and that an older record has none", () => {
+    assert.match(formatMaintenanceRecordForClipboard(sampleIssue({ visitStatus: "monitoring" })), /Visit Status\s+: Monitoring/);
+    assert.match(formatMaintenanceRecordForClipboard(sampleIssue({ status: "resolved" })), /Visit Status\s+: No status/);
   });
 });

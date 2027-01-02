@@ -63,7 +63,7 @@ export function computeCommandCenterMetrics(
       count,
       drill: baseDrill(
         def.label,
-        ["Analytics", "Command Center", "Failure Category", def.shortLabel],
+        ["Analytics", "Overview", "Failure Category", def.shortLabel],
         baseFilters,
         {
           requireNonEmpty: def.field,
@@ -78,30 +78,31 @@ export function computeCommandCenterMetrics(
   const kpis: AnalyticsKpiCard[] = [
     {
       id: "total",
-      label: "Total Issues",
+      label: "Total issues",
       value: total,
       format: "count",
       trust: "trusted",
       subtitle: truncated ? `Scanned cap ${ISSUES_MAX_EXPORT_ROWS.toLocaleString()}` : undefined,
-      drill: baseDrill("All Issues", ["Analytics", "Command Center", "Total Issues"], baseFilters),
+      drill: baseDrill("All issues", ["Analytics", "Overview", "Total issues"], baseFilters),
     },
     {
       id: "mom",
-      label: "Monthly Growth",
+      label: "Monthly growth",
       value: mom ?? 0,
+      empty: mom == null,
       format: "percent",
       trust: "trusted",
       trustNote:
         mom == null
-          ? "MoM is not available when the previous calendar month has zero issues in scope."
+          ? "There is no percentage when the previous month has no issues."
           : undefined,
       subtitle:
         mom == null
-          ? `${months.labelThis}: ${thisMonth} vs ${months.labelPrev}: ${prevMonth} · MoM n/a`
+          ? `${months.labelThis}: ${thisMonth} vs ${months.labelPrev}: ${prevMonth} · no comparison`
           : `${months.labelThis}: ${thisMonth} vs ${months.labelPrev}: ${prevMonth} · ${mom > 0 ? "+" : ""}${mom}%`,
       drill: baseDrill(
         `Issues — ${months.labelThis}`,
-        ["Analytics", "Command Center", "Monthly Growth", months.labelThis],
+        ["Analytics", "Overview", "Monthly growth", months.labelThis],
         {
           ...baseFilters,
           createdFrom: months.thisFrom,
@@ -111,7 +112,7 @@ export function computeCommandCenterMetrics(
     },
     {
       id: "topFailure",
-      label: "Top Failure Category",
+      label: "Top failure category",
       value: top?.count ?? 0,
       format: "count",
       trust: "caveat",
@@ -131,7 +132,7 @@ export function computeCommandCenterMetrics(
             else if (field === "otherIssue") filters.otherIssue = phrase;
             return baseDrill(
               `Failure: ${top.label}`,
-              ["Analytics", "Command Center", "Top Failure", top.label],
+              ["Analytics", "Overview", "Top failure", top.label],
               filters,
               {
                 trust: "caveat",
@@ -139,61 +140,61 @@ export function computeCommandCenterMetrics(
               },
             );
           })()
-        : baseDrill("All Issues", ["Analytics", "Command Center", "Top Failure"], baseFilters),
+        : baseDrill("All issues", ["Analytics", "Overview", "Top failure"], baseFilters),
     },
     {
       id: "jordan",
-      label: "Jordan Reports",
+      label: "Jordan reports",
       value: jordanCount,
       format: "count",
       trust: "trusted",
       subtitle: total === 0 ? undefined : `${((jordanCount / total) * 100).toFixed(1)}% of issues`,
       drill: baseDrill(
         "Jordan-reported Issues",
-        ["Analytics", "Command Center", "Jordan Reports"],
+        ["Analytics", "Overview", "Jordan reports"],
         { ...baseFilters, jordanReported: true },
       ),
     },
     {
       id: "replacementRate",
-      label: "Replacement Rate",
+      label: "Replacement rate",
       value: Math.round(replacementRate * 10) / 10,
       format: "percent",
       trust: "caveat",
       trustNote:
-        "Share of issues whose latest device replacement snapshot has any active replacement (NEW/USED or change flags). Not historical part installs at issue time.",
+        "Counts replacements recorded on the visit itself. Older visits with unknown readings are not counted, and a replacement does not prove the fault was solved.",
       subtitle: `${replacementCount} of ${total} issues`,
       drill: baseDrill(
         "Issues with any active replacement",
-        ["Analytics", "Command Center", "Replacement Rate"],
+        ["Analytics", "Overview", "Replacement rate"],
         baseFilters,
         {
           requireAnyReplacement: true,
           trust: "caveat",
           trustNote:
-            "Result set is filtered in Analytics to issues with any active replacement on the latest snapshot.",
+            "Issues with at least one replacement recorded on the visit.",
         },
       ),
     },
     {
       id: "chronicPairs",
-      label: "Chronic Pairs (4+)",
+      label: "Chronic pairs (4+)",
       value: chronicPairs.length,
       format: "count",
       trust: "trusted",
       trustNote:
-        "Vehicle+IMEI pairs whose shared repeat_count is ≥ 4 (total active issues for that pair — not same-failure recurrence).",
+        "The same vehicle and device with 4 or more visits. The faults can differ.",
       subtitle: "High-issue vehicle/IMEI pairs",
       drill: baseDrill(
         "Chronic Vehicle+IMEI Pairs (repeat ≥ 4)",
-        ["Analytics", "Command Center", "Chronic Pairs"],
+        ["Analytics", "Overview", "Chronic pairs"],
         baseFilters,
         {
           view: "pairs",
           pairMinRepeat: 4,
           trust: "trusted",
           trustNote:
-            "repeat_count is total issues for the (vehicle-at-issue-time, IMEI) pair — not proof the same failure repeated.",
+            "Counts visits for the same vehicle and device. It does not show that the same fault came back.",
         },
       ),
     },

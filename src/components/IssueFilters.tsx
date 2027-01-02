@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   countActiveFilters,
   defaultFilterState,
+  filtersEqual,
   getToolbarFilterChips,
   isIssueFilterFieldActive,
   normalizeIssuesFilterState,
@@ -23,6 +24,7 @@ import { ColumnSelector, type ColumnOption } from "@/components/issues/ColumnSel
 import { ActiveFilterChips } from "@/components/issues/filters/ActiveFilterChips";
 import { FilterValueControl } from "@/components/issues/filters/FilterValueControl";
 import { MultiSelectFilter } from "@/components/issues/filters/MultiSelectFilter";
+import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { dashboardBtnSecondary, dashboardInput } from "@/components/issues/dashboard-ui";
@@ -37,6 +39,8 @@ type IssueFiltersProps = {
   resetState?: IssuesFilterState;
   /** When true, suggestion values come from soft-deleted issues only. */
   recycleBinOnly?: boolean;
+  /** Buttons for the whole list, shown at the end of the filter row. */
+  actions?: ReactNode;
   columns?: ColumnOption[];
   visibleKeys?: Set<string>;
   columnOrder?: string[];
@@ -44,6 +48,7 @@ type IssueFiltersProps = {
   onReorderColumns?: (fromId: string, toId: string) => void;
   onShowAllColumns?: () => void;
   onHideAllColumns?: () => void;
+  onShowEssentialColumns?: () => void;
   onResetColumns?: () => void;
   onResetColumnOrder?: () => void;
   isColumnLocked?: (key: string) => boolean;
@@ -60,6 +65,7 @@ export function IssueFilters({
   onChange,
   resetState,
   recycleBinOnly = false,
+  actions,
   columns,
   visibleKeys,
   columnOrder,
@@ -67,6 +73,7 @@ export function IssueFilters({
   onReorderColumns,
   onShowAllColumns,
   onHideAllColumns,
+  onShowEssentialColumns,
   onResetColumns,
   onResetColumnOrder,
   isColumnLocked,
@@ -106,6 +113,9 @@ export function IssueFilters({
     [],
   );
 
+  // Only worth offering when the page was opened from a link that carried filters, and they have changed since.
+  const canReset =
+    !!resetState && !filtersEqual(resetState, defaultFilterState()) && !filtersEqual(resetState, value);
   const clearAll = () => onChange(defaultFilterState());
   const resetFilters = () => {
     onChange(normalizeIssuesFilterState(resetState ?? defaultFilterState()));
@@ -126,31 +136,31 @@ export function IssueFilters({
     focusFilterControl(fieldId);
   };
 
-  const primaryBar = (
-    <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <label className="block xl:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Search</span>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">⌕</span>
-          <input
-            value={value.globalSearch}
-            onChange={(e) => applyChange({ globalSearch: e.target.value })}
-            placeholder="Vehicle, IMEI, tickets, issues, types…"
-            className={`${dashboardInput} pl-9`}
-            aria-label="Search"
-            data-filter-field="globalSearch"
-          />
-        </div>
-      </label>
+  const searchBox = (
+    <div className="relative min-w-0 flex-1 basis-56">
+      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+      <input
+        type="search"
+        value={value.globalSearch}
+        onChange={(e) => applyChange({ globalSearch: e.target.value })}
+        placeholder="Search vehicle, IMEI, ticket or issue"
+        className={`${dashboardInput} pl-9`}
+        aria-label="Search"
+        data-filter-field="globalSearch"
+      />
+    </div>
+  );
 
+  const primaryBar = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <FilterValueControl fieldId="date" state={value} onChange={(next) => onChange(normalizeIssuesFilterState(next))} />
 
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Vehicle Number</span>
+        <span className="mb-1 block text-xs font-medium text-ink-soft">Vehicle</span>
         <MultiSelectFilter
           values={value.vehicleNumber}
           onChange={(next) => applyChange({ vehicleNumber: next })}
-          placeholder="Select vehicles…"
+          placeholder="Any vehicle"
           suggestionField="vehicle_number"
           suggestionFilters={suggestionFilters}
           aria-label="Vehicle Number"
@@ -159,11 +169,11 @@ export function IssueFilters({
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">IMEI</span>
+        <span className="mb-1 block text-xs font-medium text-ink-soft">IMEI</span>
         <MultiSelectFilter
           values={value.deviceImei}
           onChange={(next) => applyChange({ deviceImei: next })}
-          placeholder="Select IMEIs…"
+          placeholder="Any IMEI"
           suggestionField="imei"
           suggestionFilters={suggestionFilters}
           aria-label="IMEI"
@@ -171,12 +181,12 @@ export function IssueFilters({
         />
       </label>
 
-      <label className="block sm:col-span-2 xl:col-span-1">
-        <span className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Issue Type</span>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-ink-soft">Issue type</span>
         <MultiSelectFilter
           values={value.issueType}
           onChange={(next) => applyChange({ issueType: next })}
-          placeholder="Select types…"
+          placeholder="Any type"
           suggestionField="issue_type"
           suggestionFilters={suggestionFilters}
           aria-label="Issue Type"
@@ -193,18 +203,18 @@ export function IssueFilters({
         return (
           <section
             key={group.category}
-            className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800"
+            className="overflow-hidden rounded-lg border border-line"
           >
             <button
               type="button"
-              className="flex w-full items-center justify-between bg-zinc-50 px-3 py-2 text-left text-sm font-medium text-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-100"
+              className="flex w-full items-center justify-between bg-subtle px-3 py-2 text-left text-sm font-medium text-ink"
               aria-expanded={open}
               onClick={() =>
                 setOpenSections((prev) => ({ ...prev, [group.category]: !open }))
               }
             >
               <span>{group.label}</span>
-              <span className="text-xs text-zinc-400">{open ? "−" : "+"}</span>
+              <Icon name="down" className={`h-4 w-4 text-ink-muted ${open ? "rotate-180" : ""}`} />
             </button>
             {open ? (
               <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2">
@@ -226,11 +236,9 @@ export function IssueFilters({
   );
 
   return (
-    <div className="p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-          Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-        </div>
+    <div className="space-y-3 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {searchBox}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -241,23 +249,13 @@ export function IssueFilters({
           </button>
           <button
             type="button"
-            className={`${dashboardBtnSecondary} hidden lg:inline-flex`}
+            className={`${dashboardBtnSecondary} max-lg:hidden`}
             aria-expanded={advancedOpen}
             onClick={() => setAdvancedOpen((v) => !v)}
           >
-            {advancedOpen ? "Collapse Advanced Filters" : "Advanced Filters"}
+            {advancedOpen ? "Hide advanced filters" : "Advanced Filters"}
             {activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ""}
           </button>
-          {activeCount > 0 ? (
-            <>
-              <button type="button" className={dashboardBtnSecondary} onClick={clearAll}>
-                Clear All
-              </button>
-              <button type="button" className={dashboardBtnSecondary} onClick={resetFilters}>
-                Reset Filters
-              </button>
-            </>
-          ) : null}
           {columns ? (
             <ColumnSelector
               columns={columns}
@@ -267,72 +265,66 @@ export function IssueFilters({
               onReorderColumns={onReorderColumns ?? (() => {})}
               onShowAll={onShowAllColumns ?? (() => {})}
               onHideAll={onHideAllColumns ?? (() => {})}
+              onShowEssential={onShowEssentialColumns}
               onResetVisibility={onResetColumns ?? (() => {})}
               onResetColumnOrder={onResetColumnOrder ?? (() => {})}
               isColumnLocked={isColumnLocked}
             />
           ) : null}
+          {actions}
         </div>
       </div>
 
-      <div className="hidden lg:block">
+      <div className="hidden space-y-3 lg:block">
         {primaryBar}
-        {advancedOpen ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-medium text-zinc-800 dark:text-zinc-100">Advanced Filters</div>
-              <button
-                type="button"
-                className="text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-                onClick={() => setAdvancedOpen(false)}
-              >
-                Collapse Advanced Filters
-              </button>
-            </div>
-            {advancedPanel}
-          </div>
-        ) : null}
-        <div className="mt-3">
+        {advancedOpen ? advancedPanel : null}
+      </div>
+
+      {activeCount > 0 || canReset ? (
+        <div className="flex flex-wrap items-center gap-2">
           <ActiveFilterChips
             chips={toolbarChips}
             onRemoveChip={handleRemoveChip}
-            onEditField={handleEditField}
-            onClearAll={clearAll}
+            onEditField={(id) => (window.matchMedia("(min-width: 1024px)").matches ? handleEditField(id) : setMobileOpen(true))}
           />
+          {activeCount > 0 ? (
+            <Button variant="ghost" size="xs" onClick={clearAll}>
+              Clear all
+            </Button>
+          ) : null}
+          {canReset ? (
+            <Button variant="ghost" size="xs" onClick={resetFilters}>
+              Reset filters
+            </Button>
+          ) : null}
         </div>
-      </div>
-
-      <div className="lg:hidden">
-        <ActiveFilterChips
-          chips={toolbarChips}
-          onRemoveChip={handleRemoveChip}
-          onEditField={() => setMobileOpen(true)}
-          onClearAll={clearAll}
-        />
-        <p className="mt-2 text-xs text-zinc-500">Open Filters for search and advanced fields.</p>
-      </div>
+      ) : null}
 
       <Sheet
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
         title="Filters"
-        description="Search and refine the issues list"
+        description="Results update as you choose."
         footer={
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" onClick={clearAll}>
-              Clear All
-            </Button>
-            <Button variant="secondary" onClick={resetFilters}>
-              Reset Filters
-            </Button>
-            <Button onClick={() => setMobileOpen(false)}>Done</Button>
+            {activeCount > 0 ? (
+              <Button variant="secondary" onClick={clearAll}>
+                Clear all
+              </Button>
+            ) : null}
+            {canReset ? (
+              <Button variant="secondary" onClick={resetFilters}>
+                Reset filters
+              </Button>
+            ) : null}
+            <Button onClick={() => setMobileOpen(false)}>Show results</Button>
           </div>
         }
       >
         <div className="space-y-6">
           {primaryBar}
           <div>
-            <div className="mb-3 text-sm font-medium text-zinc-800 dark:text-zinc-100">Advanced Filters</div>
+            <h3 className="mb-3 text-sm font-medium text-ink">Advanced filters</h3>
             {advancedPanel}
           </div>
         </div>

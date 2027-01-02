@@ -244,6 +244,33 @@ const rpc = (fn, body, opts) => http("POST", `/rest/v1/rpc/${fn}`, { ...opts, bo
     return { ok: r.status === 200 && Array.isArray(r.json?.users) && r.json.users.some((u) => u.id === createdId), detail: `${r.status} users=${r.json?.users?.length}` };
   });
 
+  await test("R17", "route update", "admin sends disabled: null for a disabled user (must not lift the sign-in ban)", "denied", async () => {
+    await app("PATCH", `/api/admin/users/${victim.id}`, { token: admin.token, body: { disabled: true } });
+    const r = await app("PATCH", `/api/admin/users/${victim.id}`, { token: admin.token, body: { fullName: "x", disabled: null } });
+    const l = await login(victim.email, NEWPW);
+    const p = await profile(victim.id);
+    return { ok: r.status < 300 || l.status === 200 || p.disabled_at === null, detail: `${r.status} login=${l.status}` };
+  });
+  await test("R18", "route update", "disabling an already disabled user still ends their sessions (retry after a failure)", "allowed", async () => {
+    const r = await app("PATCH", `/api/admin/users/${victim.id}`, { token: admin.token, body: { disabled: true } });
+    return { ok: r.status === 200 && r.json?.sessionsInvalidated === true, detail: `${r.status} revoked=${r.json?.sessionsInvalidated}` };
+  });
+  await test("R19", "profiles", "a disabled user with a live token changes their own display name", "denied", async () => {
+    const before = await profile(tech.id);
+    await http("PATCH", `/rest/v1/profiles?id=eq.${tech.id}`, { ...SVC, body: { disabled_at: new Date().toISOString() }, prefer: "return=minimal" });
+    const r = await http("PATCH", `/rest/v1/profiles?id=eq.${tech.id}`, { token: tech.token, body: { full_name: `renamed ${RUN}` }, prefer: "return=minimal" });
+    const after = await profile(tech.id);
+    await http("PATCH", `/rest/v1/profiles?id=eq.${tech.id}`, { ...SVC, body: { disabled_at: null }, prefer: "return=minimal" });
+    return { ok: after.full_name !== before.full_name, detail: `${r.status}` };
+  });
+  await test("R20", "profiles", "an active user changes their own display name", "allowed", async () => {
+    const before = await profile(tech.id);
+    await http("PATCH", `/rest/v1/profiles?id=eq.${tech.id}`, { token: tech.token, body: { full_name: `renamed ${RUN}` }, prefer: "return=minimal" });
+    const after = await profile(tech.id);
+    await http("PATCH", `/rest/v1/profiles?id=eq.${tech.id}`, { ...SVC, body: { full_name: before.full_name }, prefer: "return=minimal" });
+    return { ok: after.full_name === `renamed ${RUN}`, detail: "" };
+  });
+
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);
   const jsonIdx = process.argv.indexOf("--json");

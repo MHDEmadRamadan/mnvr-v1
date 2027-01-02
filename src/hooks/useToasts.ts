@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Toast } from "@/components/Toasts";
 
-export function useToasts(maxVisible = 3, autoDismissMs = 2600) {
+export function useToasts(maxVisible = 3, successMs = 4000, errorMs = 9000) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timersRef = useRef<number[]>([]);
 
@@ -21,11 +21,13 @@ export function useToasts(maxVisible = 3, autoDismissMs = 2600) {
       const timer = window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== toast.id));
         timersRef.current = timersRef.current.filter((id) => id !== timer);
-      }, autoDismissMs);
+      }, type === "error" ? errorMs : successMs);
       timersRef.current.push(timer);
     },
-    [maxVisible, autoDismissMs],
+    [maxVisible, successMs, errorMs],
   );
 
-  return { toasts, pushToast };
+  const dismissToast = useCallback((id: string) => setToasts((prev) => prev.filter((t) => t.id !== id)), []);
+
+  return { toasts, pushToast, dismissToast };
 }

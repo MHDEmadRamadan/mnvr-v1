@@ -3,12 +3,14 @@
  * Mirrors Issues table column order and always includes Jordan detail fields.
  */
 
-import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-pipeline";
+import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 
 /** Column ids in Issues Manager display order (excluding internal #). */
 const ISSUES_ORDERED_EXPORT_IDS = [
   "vehicleNumber",
   "deviceImei",
+  "visitStatus",
+  "closureReason",
   "repeatCount",
   "deviceTickets",
   "softwareVersion",

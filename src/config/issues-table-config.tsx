@@ -1,4 +1,4 @@
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection } from "@/types/issue";
 import type { DataTableColumnGroup } from "@/components/data-table/types";
 import { coerceDbBoolean } from "@/lib/coerce-db-boolean";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
@@ -10,27 +10,30 @@ import {
   formatDisplayDate,
   ImeiWithJordanIndicator,
   JordanReportedBadge,
+  NotRecorded,
   ReplacementPill,
   RepeatCountBadge,
   RowIndexCell,
   sanitizeText,
   StatusPill,
+  VisitUnknown,
 } from "@/components/data-table/cells";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
+import { VisitStatusBadge } from "@/components/issues/VisitStatusBadge";
 import { JordanReportLink } from "@/components/issues/JordanReportLink";
 
 const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</CellWrap>;
 const flespi = (v: string | null | undefined) => {
   const t = sanitizeText(v);
-  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="flespi" />;
+  return t === "—" ? <NotRecorded /> : <StatusPill value={t} variant="flespi" />;
 };
 const screen = (v: string | null | undefined) => {
   const t = sanitizeText(v);
-  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="screen" />;
+  return t === "—" ? <NotRecorded /> : <StatusPill value={t} variant="screen" />;
 };
 const dotmatrix = (v: string | null | undefined) => {
   const t = sanitizeText(v);
-  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="dotmatrix" />;
+  return t === "—" ? <NotRecorded /> : <StatusPill value={t} variant="dotmatrix" />;
 };
 const issueType = (v: string) => {
   const t = sanitizeText(v);
@@ -38,21 +41,44 @@ const issueType = (v: string) => {
 };
 const bool = (v: boolean | null | undefined) =>
   v === null || v === undefined ? (
-    <CellWrap>—</CellWrap>
+    <NotRecorded />
   ) : (
     <BoolPill value={coerceDbBoolean(v)} />
   );
 const diskHealth = (v: boolean | null | undefined) =>
   v === null || v === undefined ? (
-    <CellWrap>—</CellWrap>
+    <NotRecorded />
   ) : (
     <BoolPill value={coerceDbBoolean(v)} dangerWhenFalse />
   );
-const replacement = (v: string | null | undefined) => <ReplacementPill value={v} />;
+const reading = (v: string | null | undefined) =>
+  sanitizeText(v) === "—" ? <NotRecorded /> : text(v);
+const count = (v: number | null | undefined) =>
+  v === null || v === undefined ? <NotRecorded /> : <CellWrap>{formatCount(v)}</CellWrap>;
+const replacement = (v: string | null | undefined) =>
+  v === null || v === undefined ? <NotRecorded /> : <ReplacementPill value={v} />;
 
-const replacementDbValue = (v: boolean | string | number | null | undefined) => (
-  <CellWrap>{formatReplacementDbValueForDisplay(v)}</CellWrap>
-);
+const replacementDbValue = (v: boolean | string | number | null | undefined) =>
+  v === null || v === undefined ? (
+    <NotRecorded />
+  ) : (
+    <CellWrap>{formatReplacementDbValueForDisplay(v)}</CellWrap>
+  );
+
+/** Columns of a reading section say "Visit unknown" when the stored values fit no single visit. */
+function forSection(
+  section: ReadingSection,
+  group: DataTableColumnGroup<Issue>,
+): DataTableColumnGroup<Issue> {
+  return {
+    ...group,
+    columns: group.columns.map((column) => ({
+      ...column,
+      render: (row, ctx) =>
+        row.unknownSections?.includes(section) ? <VisitUnknown /> : column.render(row, ctx),
+    })),
+  };
+}
 
 export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
   {
@@ -92,8 +118,15 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         ),
       },
       {
+        id: "visitStatus",
+        label: "Visit status",
+        className: "min-w-[7rem] w-[110px]",
+        sortable: false,
+        render: (r) => <VisitStatusBadge status={r.visitStatus} />,
+      },
+      {
         id: "repeatCount",
-        label: "Repeat Count",
+        label: "Repeat count",
         className: "min-w-[6.5rem] w-[100px]",
         sortValue: (r) => r.repeatCount,
         render: (r) => <RepeatCountBadge count={r.repeatCount} />,
@@ -111,61 +144,61 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
     ],
   },
-  {
+  forSection("deviceStatus", {
     id: "deviceStatus",
     label: "Status",
     columns: [
       {
         id: "softwareVersion",
-        label: "software_version",
+        label: "Software",
         className: "min-w-[7.5rem] w-[120px]",
         sortValue: (r) => r.softwareVersion ?? "",
-        render: (r) => text(r.softwareVersion),
+        render: (r) => reading(r.softwareVersion),
       },
       {
         id: "flespiStatus",
-        label: "flespi_status",
+        label: "Flespi",
         className: "w-[100px]",
         sortValue: (r) => r.flespiStatus ?? "",
         render: (r) => flespi(r.flespiStatus),
       },
       {
         id: "screenStatus",
-        label: "screen_status",
+        label: "Screen",
         className: "w-[100px]",
         sortValue: (r) => r.screenStatus ?? "",
         render: (r) => screen(r.screenStatus),
       },
       {
         id: "dotMatrixStatus",
-        label: "dotmatrix_status",
+        label: "Dot matrix",
         className: "w-[110px]",
         sortValue: (r) => r.dotMatrixStatus ?? "",
         render: (r) => dotmatrix(r.dotMatrixStatus),
       },
       {
         id: "sshStatus",
-        label: "ssh_status",
+        label: "SSH",
         className: "w-[88px]",
         sortValue: (r) => r.sshStatus ?? null,
         render: (r) => bool(r.sshStatus),
       },
       {
         id: "pmmSoftware",
-        label: "pmm_software",
+        label: "PMM software",
         className: "w-[90px]",
         sortable: false,
-        render: (r) => text(r.pmmSoftware),
+        render: (r) => reading(r.pmmSoftware),
       },
     ],
-  },
+  }),
   {
     id: "issues",
     label: "Issue",
     columns: [
       {
         id: "issueType",
-        label: "Type",
+        label: "Issue type",
         className: "w-[110px]",
         sortValue: (r) => r.issueType,
         render: (r) => issueType(r.issueType),
@@ -200,133 +233,133 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
     ],
   },
-  {
+  forSection("hardware", {
     id: "hardware",
     label: "Hardware",
     columns: [
       {
         id: "motherboardType",
-        label: "MB Type",
+        label: "Motherboard type",
         className: "min-w-[7.5rem] w-[120px]",
         sortValue: (r) => r.motherboardType ?? "",
-        render: (r) => text(r.motherboardType),
+        render: (r) => reading(r.motherboardType),
       },
       {
         id: "pmmType",
-        label: "PMM Type",
+        label: "PMM type",
         className: "w-[110px]",
         sortValue: (r) => r.pmmType ?? "",
-        render: (r) => text(r.pmmType),
+        render: (r) => reading(r.pmmType),
       },
     ],
-  },
-  {
+  }),
+  forSection("storage", {
     id: "storage",
     label: "Storage",
     columns: [
       {
         id: "ssdType",
-        label: "SSD Type",
+        label: "SSD type",
         className: "w-[110px]",
         sortValue: (r) => r.ssdType ?? "",
-        render: (r) => text(r.ssdType),
+        render: (r) => reading(r.ssdType),
       },
       {
         id: "diskHealth",
-        label: "Disk Health",
+        label: "Disk health",
         className: "w-[100px]",
         sortValue: (r) => r.diskHealth ?? null,
         render: (r) => diskHealth(r.diskHealth),
       },
       {
         id: "powerOnHours",
-        label: "POH",
+        label: "Power-on hours",
         className: "w-[90px]",
         sortable: false,
-        render: (r) => <CellWrap>{formatCount(r.powerOnHours)}</CellWrap>,
+        render: (r) => count(r.powerOnHours),
       },
       {
         id: "powerCycles",
-        label: "Cycles",
+        label: "Power cycles",
         className: "w-[90px]",
         sortable: false,
-        render: (r) => <CellWrap>{formatCount(r.powerCycles)}</CellWrap>,
+        render: (r) => count(r.powerCycles),
       },
       {
         id: "powerOffCount",
-        label: "Power Off",
+        label: "Power-offs",
         className: "w-[90px]",
         sortable: false,
-        render: (r) => <CellWrap>{formatCount(r.powerOffCount)}</CellWrap>,
+        render: (r) => count(r.powerOffCount),
       },
       {
         id: "lifetime",
         label: "Lifetime",
         className: "w-[80px]",
         sortable: false,
-        render: (r) => <CellWrap>{formatCount(r.lifetime)}</CellWrap>,
+        render: (r) => count(r.lifetime),
       },
       {
         id: "summarySsd",
-        label: "SSD Summary",
+        label: "SSD summary",
         className: "min-w-[140px]",
         sortable: false,
-        render: (r) => text(r.summarySsd),
+        render: (r) => reading(r.summarySsd),
       },
     ],
-  },
-  {
+  }),
+  forSection("replacements", {
     id: "replacements",
     label: "Replacements",
     columns: [
       { id: "ssd", label: "SSD", className: "w-[88px]", sortable: false, render: (r) => replacement(r.ssd) },
       {
         id: "motherboard",
-        label: "MB Repl.",
+        label: "Motherboard",
         className: "w-[88px]",
         sortable: false,
         render: (r) => replacement(r.motherboard),
       },
       {
         id: "pmmReplaced",
-        label: "PMM Repl.",
+        label: "PMM",
         className: "w-[88px]",
         sortable: false,
         render: (r) => bool(r.pmmReplaced),
       },
       {
         id: "sataCable",
-        label: "SATA",
+        label: "SATA cable",
         className: "w-[80px]",
         sortable: false,
         render: (r) => replacement(r.sataCable),
       },
       {
         id: "imeiChanged",
-        label: "IMEI Δ",
+        label: "IMEI changed",
         className: "w-[88px]",
         sortable: false,
         render: (r) => replacementDbValue(r.imeiChanged),
       },
       {
         id: "simChanged",
-        label: "SIM Δ",
+        label: "SIM changed",
         className: "w-[80px]",
         sortable: false,
         render: (r) => replacementDbValue(r.simChanged),
       },
       {
         id: "deviceChanged",
-        label: "Device Δ",
+        label: "Device changed",
         className: "w-[88px]",
         sortable: false,
         render: (r) => bool(r.deviceChanged),
       },
     ],
-  },
+  }),
   {
     id: "meta",
-    label: "Meta",
+    label: "Record",
     columns: [
       {
         id: "jordanReported",
@@ -344,7 +377,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
       {
         id: "jordanReportUrl",
-        label: "Jordan Report",
+        label: "Jordan report",
         className: "w-[120px]",
         sortable: false,
         render: (r) => (
@@ -371,7 +404,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         className: "w-[150px]",
         sortValue: (r) => r.editedAt ?? "",
         render: (r) => (
-          <span className="whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+          <span className="whitespace-nowrap text-xs text-ink-soft">
             {r.editedAt ? formatDisplayDate(r.editedAt) : "—"}
           </span>
         ),
@@ -382,7 +415,7 @@ export const ISSUES_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
         className: "w-[150px]",
         sortValue: (r) => r.createdAt,
         render: (r) => (
-          <span className="whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+          <span className="whitespace-nowrap text-xs text-ink-soft">
             {formatDisplayDate(r.createdAt)}
           </span>
         ),
@@ -408,8 +441,24 @@ export function getDefaultIssueColumnOrder(): string[] {
 export const ISSUES_COLUMN_OPTIONS = ISSUES_TABLE_GROUPS.flatMap((g) =>
   g.columns.map((c) => ({
     key: c.id,
-    label: c.label,
+    // "SSD" alone is both a fault and a replacement; the menu has no group headings, so say which.
+    label: g.id === "replacements" && !/changed|cable/.test(c.label) ? `${c.label} replacement` : g.id === "issues" && c.id !== "issueType" ? `${c.label} fault` : c.label,
     group: g.label,
     locked: c.hideable === false,
   })),
 );
+
+/** The columns most people need at a glance. Offered as a one-click view; the default stays "all columns". */
+export const ESSENTIAL_ISSUE_COLUMNS = [
+  "_rowNum",
+  "vehicleNumber",
+  "deviceImei",
+  "visitStatus",
+  "repeatCount",
+  "deviceTickets",
+  "issueType",
+  "description",
+  "jordanReported",
+  "createdByName",
+  "createdAt",
+];

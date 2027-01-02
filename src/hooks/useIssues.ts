@@ -23,11 +23,8 @@ import {
   updateIssue as apiUpdate,
   type IssuesDbCounts,
 } from "@/lib/issues-api";
+import { toUserMessage } from "@/lib/user-error";
 import { subscribeToIssueChanges } from "@/lib/issues/issues-realtime";
-
-function toErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong";
-}
 
 const EMPTY_KPIS: IssueKpis = { total: 0, uniqueIssues: 0, issuesThisMonth: 0 };
 
@@ -86,8 +83,12 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
   // Skip realtime refetches shortly after a local mutation already refreshed.
   const skipRealtimeUntilRef = useRef(0);
 
+  // The query whose rows are on screen. A failed request may keep them only if it asked for the same thing.
+  const shownKeyRef = useRef<string | null>(null);
+
   const applyResult = useCallback(
-    (pageResult: Awaited<ReturnType<typeof fetchIssues>>, kpiData: IssueKpis) => {
+    (key: string, pageResult: Awaited<ReturnType<typeof fetchIssues>>, kpiData: IssueKpis) => {
+      shownKeyRef.current = key;
       setItems(pageResult.items);
       setTotal(pageResult.total);
       setSafePage(pageResult.safePage);
@@ -99,8 +100,11 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
     [],
   );
 
-  const applyError = useCallback((e: unknown) => {
-    setError(toErrorMessage(e));
+  /** A failed refresh of the same query keeps the rows on screen; a failed new query has nothing right to show. */
+  const applyError = useCallback((e: unknown, keepRows: boolean) => {
+    setError(toUserMessage(e, "The list could not be loaded. Try again."));
+    if (keepRows) return;
+    shownKeyRef.current = null;
     setItems([]);
     setTotal(0);
     setSafePage(1);
@@ -121,15 +125,15 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
           includeKpis ? fetchIssueKpis(queryParams.filters) : EMPTY_KPIS,
         ]);
         if (gen !== fetchGen.current) return;
-        applyResult(pageResult, kpiData);
+        applyResult(paramsKey, pageResult, kpiData);
       } catch (e) {
         if (gen !== fetchGen.current) return;
-        applyError(e);
+        applyError(e, shownKeyRef.current === paramsKey);
       } finally {
         if (gen === fetchGen.current) setLoading(false);
       }
     },
-    [queryParams, scope, applyResult, applyError],
+    [queryParams, paramsKey, scope, applyResult, applyError],
   );
 
   const doFetchRef = useRef(doFetch);
@@ -179,7 +183,13 @@ export function useIssues(params: IssueQueryParams, options?: UseIssuesOptions) 
       removedIds?: string[],
     ): Promise<T> => {
       const result = await fn();
-      if (removedIds) onRemovedIdsRef.current?.(removedIds);
+      if (removedIds) {
+        onRemovedIdsRef.current?.(removedIds);
+        // Take them off the screen now: if the refresh below fails, their buttons must not stay.
+        const gone = new Set(removedIds);
+        setItems((rows) => rows.filter((row) => !gone.has(row.id)));
+        setTotal((n) => Math.max(0, n - gone.size));
+      }
       skipRealtimeUntilRef.current = Date.now() + 1500;
       await doFetchRef.current(false);
       return result;

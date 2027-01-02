@@ -35,11 +35,8 @@ function validForm(
 }
 
 describe("maintenance form sections", () => {
-  it("only Issue Information has a section description", () => {
-    const withDescription = MAINTENANCE_FORM_SECTIONS.filter((s) => s.description);
-    assert.equal(withDescription.length, 1);
-    assert.equal(withDescription[0]?.id, "issue");
-    assert.equal(withDescription[0]?.description, "Issue description");
+  it("has a plain title for every section and no filler descriptions", () => {
+    assert.ok(MAINTENANCE_FORM_SECTIONS.every((s) => s.title && !s.description));
   });
 
   it("hides description textarea fields from the form UI", () => {

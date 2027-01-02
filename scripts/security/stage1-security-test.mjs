@@ -96,7 +96,7 @@ const ok = (r, extra) => ({ ok: !denied(r) && r.status < 300, detail: `${r.statu
   const stamp = Date.now();
   const mk = async (who, n) => http("POST", "/rest/v1/rpc/create_maintenance_record", {
     token: who.token,
-    body: { p: { vehicle_number: `TEST-VEH-${stamp}-${n}`, imei: `TEST-IMEI-${stamp}-${n}`, issue_type: "TEST" } },
+    body: { p: { vehicle_number: `TEST-VEH-${stamp}-${n}`, imei: `TEST-IMEI-${stamp}-${n}`, issue_type: "TEST", confirm_new_vehicle: true } },
   });
   const c1 = await mk(tech1, 1);
   const issue1 = c1.json?.issues?.[0];

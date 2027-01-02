@@ -7,22 +7,30 @@ import { useIssues } from "@/hooks/useIssues";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIssueColumns } from "@/hooks/useIssueColumns";
 import { useUrlSyncedFilters } from "@/hooks/useUrlSyncedFilters";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 import {
   describeFilterState,
   toIssueQueryFilters,
 } from "@/lib/issue-filters";
 import { hasActiveIssueFilters } from "@/lib/issue-filters-utils";
-import { ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-table-config";
+import { ESSENTIAL_ISSUE_COLUMNS, ISSUES_COLUMN_OPTIONS, ISSUES_TABLE_COLUMNS } from "@/config/issues-table-config";
 import { exportIssues, copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import type { IssueExportFormat, IssueExportScope } from "@/lib/issues/export-pipeline";
 import { resolveVisibleOrderedColumns } from "@/lib/issues/column-order";
+import { editRefusal } from "@/lib/issues/edit-permission";
+import { VehicleConfirmationError } from "@/lib/maintenance-record-rpc";
 import { fetchIssuesForExport, fetchIssuesForSelectedExport } from "@/lib/issues-api";
 import { ISSUES_DEFAULT_PAGE_SIZE } from "@/lib/issues/pagination-config";
-import { dashboardBtnPrimary, dashboardPanel } from "@/components/issues/dashboard-ui";
+import { toUserMessage } from "@/lib/user-error";
+import { dashboardPanel } from "@/components/issues/dashboard-ui";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
 import { IssueKpiCards } from "@/components/IssueKpiCards";
-import { IssuesOverviewBanner } from "@/components/IssuesOverviewBanner";
 import { IssueFilters } from "@/components/IssueFilters";
+import { VisitStatusTabs } from "@/components/issues/VisitStatusTabs";
 import { IssuesToolbar } from "@/components/issues/IssuesToolbar";
 import { IssuesDashboardTable } from "@/components/issues/IssuesDashboardTable";
 import { IssueViewDrawer } from "@/components/issues/IssueViewDrawer";
@@ -40,7 +48,7 @@ export default function IssuesPageClient() {
     filters, debouncedFilters, initialFilterState,
     handleFilterChange: onFilterChange, clearFilters: onClearFilters,
   } = useUrlSyncedFilters();
-  const { toasts, pushToast } = useToasts();
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const [pageSize, setPageSize] = useState(ISSUES_DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(1);
@@ -73,6 +81,7 @@ export default function IssuesPageClient() {
     resetColumnOrder,
     showAllColumns,
     hideAllColumns,
+    showOnlyColumns,
     isLocked,
   } = useIssueColumns(columnKeys);
 
@@ -88,9 +97,9 @@ export default function IssuesPageClient() {
     total,
     safePage,
     kpis,
-    dbCounts,
     loading,
     error,
+    refetch,
     create,
     update,
     remove,
@@ -100,7 +109,6 @@ export default function IssuesPageClient() {
   const [exporting, setExporting] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>("closed");
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -131,15 +139,25 @@ export default function IssuesPageClient() {
     setRowSelection({});
   }, [onClearFilters]);
 
+  const filtered = hasActiveIssueFilters(filters);
+
   const openCreate = useCallback(() => {
     setEditingIssue(null);
     setModalMode("create");
   }, []);
 
-  const openEdit = useCallback((issue: Issue) => {
-    setEditingIssue(issue);
-    setModalMode("edit");
-  }, []);
+  const openEdit = useCallback(
+    (issue: Issue) => {
+      const refusal = editRefusal(issue, { isAdmin, userId: profile?.id });
+      if (refusal) {
+        pushToast("error", refusal);
+        return;
+      }
+      setEditingIssue(issue);
+      setModalMode("edit");
+    },
+    [isAdmin, profile?.id, pushToast],
+  );
 
   const closeModal = useCallback(() => {
     setModalMode("closed");
@@ -210,7 +228,7 @@ export default function IssuesPageClient() {
             : `Exported ${rows.length.toLocaleString()} filtered row${rows.length === 1 ? "" : "s"}`,
         );
       } catch (e) {
-        pushToast("error", e instanceof Error ? e.message : "Export failed");
+        pushToast("error", toUserMessage(e, "Export failed"));
       } finally {
         setExporting(false);
       }
@@ -233,15 +251,18 @@ export default function IssuesPageClient() {
       try {
         if (editingId) {
           await update(editingId, values as IssueUpdateInput);
-          pushToast("success", "Issue updated");
+          pushToast("success", "Changes saved");
         } else {
           await create(values as IssueCreateInput);
-          pushToast("success", "Issue created");
+          const reported = (values as IssueCreateInput).jordanReported;
+          pushToast("success", reported ? "Visit saved. It is in Monitoring for 30 days." : "Visit saved as Resolved. You can edit it for 24 hours.");
         }
         closeModal();
       } catch (e) {
-        pushToast("error", e instanceof Error ? e.message : "Save failed");
+        if (e instanceof VehicleConfirmationError) throw e;
+        return toUserMessage(e, "The record could not be saved. Try again.");
       }
+      return null;
     },
     [create, update, pushToast, closeModal],
   );
@@ -254,7 +275,7 @@ export default function IssuesPageClient() {
       setDeleteTarget(null);
       if (safePage > 1) setPage(safePage);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Delete failed");
+      pushToast("error", toUserMessage(e, "Delete failed"));
     }
   }, [deleteTarget, remove, pushToast, safePage]);
 
@@ -266,9 +287,17 @@ export default function IssuesPageClient() {
       setBulkDeleteOpen(false);
       if (safePage > 1) setPage(safePage);
     } catch (e) {
-      pushToast("error", e instanceof Error ? e.message : "Bulk delete failed");
+      pushToast("error", toUserMessage(e, "Bulk delete failed"));
     }
   }, [selectedIds, removeMany, pushToast, safePage]);
+
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast, items);
+  const handleLifecycleChange = useCallback(
+    async (message: string) => {
+      await Promise.all([onLifecycleChange(message), refetch()]);
+    },
+    [onLifecycleChange, refetch],
+  );
 
   const deleteLabel = deleteTarget
     ? [deleteTarget.issueType, deleteTarget.deviceImei, deleteTarget.vehicleNumber].filter(Boolean).join(" · ") ||
@@ -277,41 +306,35 @@ export default function IssuesPageClient() {
     : "";
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Issues</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Maintenance records enriched with device, status, hardware, and storage data
-          </p>
-        </div>
-        <button type="button" onClick={openCreate} className={dashboardBtnPrimary}>
-          Add issue
-        </button>
-      </header>
-
-      <IssueKpiCards kpis={kpis} loading={loading} />
-
-      <IssuesOverviewBanner
-        total={total}
-        itemsOnPage={items.length}
-        dbCounts={dbCounts}
-        loading={loading}
-        filters={filters}
+    <div className="space-y-4">
+      <PageHeader
+        title="Issues"
+        description="One record per maintenance visit, with the device's readings from that visit."
+        actions={
+          <Button onClick={openCreate}>
+            <Icon name="plus" className="h-4 w-4" />
+            Add issue
+          </Button>
+        }
       />
 
-      <div className={`${dashboardPanel} flex flex-col overflow-hidden`}>
-        <IssuesToolbar
-          onClearFilters={clearFilters}
-          onExport={handleExport}
-          selectedCount={selectedIds.length}
-          onBulkDelete={() => setBulkDeleteOpen(true)}
-          hasActiveFilters={hasActiveIssueFilters(filters)}
-          filteredExportDisabled={loading || total === 0}
-          exporting={exporting}
-          canDelete={isAdmin}
-        />
+      <IssueKpiCards unknown={!!error && items.length === 0} kpis={kpis} loading={loading && items.length === 0} filtered={filtered} />
 
+      {error ? (
+        <Alert
+          title={items.length > 0 ? "The list may be out of date" : "Issues could not be loaded"}
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
+      ) : null}
+
+      <div className={`${dashboardPanel} flex flex-col`}>
+        <VisitStatusTabs value={filters.visitStatus} onChange={(visitStatus) => handleFilterChange({ ...filters, visitStatus })} />
         <IssueFilters
           value={filters}
           onChange={handleFilterChange}
@@ -323,12 +346,23 @@ export default function IssuesPageClient() {
           onReorderColumns={reorderColumns}
           onShowAllColumns={showAllColumns}
           onHideAllColumns={hideAllColumns}
+          onShowEssentialColumns={() => showOnlyColumns(ESSENTIAL_ISSUE_COLUMNS)}
           onResetColumns={resetColumns}
           onResetColumnOrder={resetColumnOrder}
           isColumnLocked={isLocked}
+          actions={
+            <IssuesToolbar
+              onExport={handleExport}
+              selectedCount={selectedIds.length}
+              onBulkDelete={() => setBulkDeleteOpen(true)}
+              filteredExportDisabled={loading || total === 0}
+              exporting={exporting}
+              canDelete={isAdmin}
+            />
+          }
         />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line">
           <IssuesDashboardTable
             items={items}
             loading={loading}
@@ -347,6 +381,21 @@ export default function IssuesPageClient() {
             onDelete={setDeleteTarget}
             onCopy={handleCopyRow}
             canDelete={isAdmin}
+            emptyTitle={error ? "Nothing to show yet" : filtered ? "No issues match these filters" : "No issues yet"}
+            emptyDescription={
+              error
+                ? "Your records are safe. Try again in a moment."
+                : filtered
+                  ? "Remove a filter or widen the date range to see more."
+                  : "Records appear here as soon as someone adds one."
+            }
+            emptyAction={
+              error ? undefined : filtered ? (
+                <Button variant="secondary" size="sm" onClick={clearFilters}>
+                  Show all issues
+                </Button>
+              ) : undefined
+            }
           />
 
           <IssuePagination
@@ -364,18 +413,12 @@ export default function IssuesPageClient() {
         </div>
       </div>
 
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
-        >
-          {error}
-        </div>
-      ) : null}
-
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        refusal={viewIssue ? editRefusal(viewIssue, { isAdmin, userId: profile?.id }) : null}
+        onChanged={handleLifecycleChange}
+        onOpenVisit={setViewIssue}
         onClose={() => setViewIssue(null)}
         onEdit={openEdit}
         onCopy={handleCopyRow}
@@ -417,7 +460,7 @@ export default function IssuesPageClient() {
         />
       ) : null}
 
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

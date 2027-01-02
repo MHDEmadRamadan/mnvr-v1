@@ -15,12 +15,18 @@ const optionalText = z.preprocess((value) => {
   return String(value);
 }, z.string());
 
-const nonNegativeInt = z.preprocess((value) => {
-  if (value === "" || value === null || value === undefined) return 0;
+/** Empty stays empty ("Not recorded"); a typed 0 is a real 0. */
+const nullableNonNegativeInt = z.preprocess((value) => {
+  if (value === "" || value === null || value === undefined) return null;
   const n = Number(value);
-  if (!Number.isFinite(n)) return 0;
+  if (!Number.isFinite(n)) return null;
   return Math.max(0, Math.trunc(n));
-}, z.number().int().min(0));
+}, z.number().int().min(0).nullable());
+
+const nullableBoolean = z.preprocess(
+  (value) => (value === "" || value === null || value === undefined ? null : coerceDbBoolean(value)),
+  z.boolean().nullable(),
+);
 
 const strictBoolean = z.preprocess((value) => coerceDbBoolean(value), z.boolean());
 
@@ -40,18 +46,18 @@ export const maintenanceRecordFormSchema = z.object({
   flespiStatus: z.string(),
   screenStatus: z.string(),
   dotmatrixStatus: z.string(),
-  sshStatus: strictBoolean,
+  sshStatus: nullableBoolean,
   pmmSoftware: optionalText,
   deviceStatusDescription: z.string(),
   motherboardType: z.string(),
   pmmType: z.string(),
   hardwareDescription: z.string(),
   ssdType: z.string(),
-  diskHealth: strictBoolean,
-  powerOnHours: nonNegativeInt,
-  powerCycles: nonNegativeInt,
-  powerOff: nonNegativeInt,
-  lifetime: nonNegativeInt,
+  diskHealth: nullableBoolean,
+  powerOnHours: nullableNonNegativeInt,
+  powerCycles: nullableNonNegativeInt,
+  powerOff: nullableNonNegativeInt,
+  lifetime: nullableNonNegativeInt,
   summarySsd: z.string(),
   storageDescription: z.string(),
   ssd: z.enum(REPLACEMENT_SSD_OPTIONS),

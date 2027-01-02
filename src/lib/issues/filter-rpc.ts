@@ -36,6 +36,7 @@ export const ISSUE_FILTER_RPC_KEYS = new Set([
   "deviceChanged",
   "pmmReplaced",
   "jordanReported",
+  "visitStatus",
   "jordanReviewedBy",
   "powerOnHoursMin",
   "powerOnHoursMax",
@@ -155,13 +156,17 @@ export function issueQueryFiltersToRpcPayload(
   setText("sataCable", filters.sataCable);
   setText("imeiChanged", filters.imeiChanged);
   setText("simChanged", filters.simChanged);
+  setText("visitStatus", filters.visitStatus);
   setText("createdBy", filters.createdBy);
   setText("editedBy", filters.editedBy);
   setText("createdFrom", filters.createdFrom);
   setText("createdTo", filters.createdTo);
 
-  setBool("sshStatus", filters.sshStatus);
-  setBool("diskHealth", filters.diskHealth);
+  for (const key of ["sshStatus", "diskHealth"] as const) {
+    const value = filters[key];
+    if (value === "notRecorded") out[key] = value;
+    else setBool(key, value);
+  }
   setBool("deviceChanged", filters.deviceChanged);
   setBool("pmmReplaced", filters.pmmReplaced);
   setBool("jordanReported", filters.jordanReported);

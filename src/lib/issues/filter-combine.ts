@@ -76,10 +76,10 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
     clauses.push({ kind: "exact", key: "editedBy", value: filters.editedBy.trim() });
   }
 
-  if (filters.sshStatus === true || filters.sshStatus === false) {
+  if (filters.sshStatus !== undefined) {
     clauses.push({ kind: "exact", key: "sshStatus", value: filters.sshStatus });
   }
-  if (filters.diskHealth === true || filters.diskHealth === false) {
+  if (filters.diskHealth !== undefined) {
     clauses.push({ kind: "exact", key: "diskHealth", value: filters.diskHealth });
   }
   if (filters.deviceChanged === true || filters.deviceChanged === false) {
@@ -91,6 +91,7 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
   if (filters.jordanReported === true || filters.jordanReported === false) {
     clauses.push({ kind: "exact", key: "jordanReported", value: filters.jordanReported });
   }
+  if (filters.visitStatus) clauses.push({ kind: "exact", key: "visitStatus", value: filters.visitStatus });
   pushText("jordanReviewedBy", filters.jordanReviewedBy);
 
   if (filters.powerOnHoursMin != null || filters.powerOnHoursMax != null) {

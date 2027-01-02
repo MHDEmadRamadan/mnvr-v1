@@ -1,5 +1,5 @@
-# The checks for this branch's code. Pull request 6 brings the complete set, with the same three names; when the
-# two meet, keep the version from there. It cannot deploy or reach a hosted database, and it uses no secrets.
+# Checks only: this workflow cannot deploy, merge or reach a hosted database. It uses no secrets, and the
+# database it tests is a throwaway Supabase on the runner, filled with invented records.
 name: Checks
 on:
   pull_request:
@@ -16,7 +16,6 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
-  SUPABASE_TELEMETRY_DISABLED: "1"
 
 jobs:
   quick:
@@ -29,10 +28,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run lint
-      - run: npm test
-      - run: npm run security:deps
+      - run: npm run verify
+      - run: npm run test:coverage
 
   security:
     name: Secrets and unsafe code
@@ -41,33 +38,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, fetch-depth: 0 }
-      - name: Look for secrets in every commit
+      - name: Look for secrets in every commit of this pull request's history
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts=HEAD .
+      # General rules (OWASP) are CodeQL's job, in codeql.yml.
+      - name: Check this project's own code rules
+        run: |
+          pipx install semgrep==1.190.0
+          npm run security:code
 
   full:
     name: Database, roles and browser
     needs: quick
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - name: Build a throwaway database from the migrations
-        run: |
-          npx --yes supabase@3.7.0 start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api,mailpit > /dev/null
-          npx --yes supabase@3.7.0 status -o env | grep -E '^(API_URL|DB_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | tr -d '"' >> "$GITHUB_ENV"
-      - name: Build and start the app on that database
-        run: |
-          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          npm run build
-          npx next start -H 127.0.0.1 -p 3000 > app.log 2>&1 &
-          timeout 60 sh -c 'until curl -sf -o /dev/null http://127.0.0.1:3000/login; do sleep 1; done'
-      - run: node scripts/security/stage1-security-test.mjs
-      - run: node scripts/security/stage2-security-test.mjs
-      - run: node scripts/security/d1-admin-user-test.mjs
-        env: { APP_URL: "http://127.0.0.1:3000" }
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:start
+      - run: npm run verify:full
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: test-results, path: test-results, retention-days: 7 }

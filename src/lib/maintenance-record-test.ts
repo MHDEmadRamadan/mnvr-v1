@@ -137,6 +137,7 @@ function buildFullTestForm() {
   const suffix = uniqueTestSuffix();
   return {
     ...emptyMaintenanceRecordForm(),
+    confirmNewVehicle: true,
     vehicleNumber: `TEST-V-${suffix}`,
     vehicleDescription: "Audit test vehicle",
     imei: `9${suffix.replace(/\D/g, "").padEnd(14, "0").slice(0, 14)}`,

@@ -8,8 +8,25 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export function EmptyCell() {
   return (
-    <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-400 dark:bg-zinc-800/80 dark:text-zinc-500">
-      —
+    <span className="text-ink-faint">—</span>
+  );
+}
+
+export function NotRecorded() {
+  return (
+    <span className="text-xs italic text-ink-faint">
+      Not recorded
+    </span>
+  );
+}
+
+export function VisitUnknown() {
+  return (
+    <span
+      title="Older visits shared one set of readings. Open the record to see the stored values."
+      className="inline-flex items-center rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-normal text-warn ring-1 ring-warn-line"
+    >
+      Visit unknown
     </span>
   );
 }
@@ -29,9 +46,17 @@ export function formatDisplayDate(value: string | null | undefined): string {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/** The day alone, in the same style as formatDisplayDate. */
+export function formatDisplayDay(value: string | null | undefined): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function sanitizeText(value: string | null | undefined): string {
@@ -49,10 +74,10 @@ export function formatCount(value: number | null | undefined): string {
 type Tone = "ok" | "warn" | "bad" | "neutral";
 
 const TONE: Record<Tone, string> = {
-  ok: "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30",
-  warn: "bg-amber-500/10 text-amber-800 ring-1 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30",
-  bad: "bg-red-500/10 text-red-700 ring-1 ring-red-500/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30",
-  neutral: "bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/15 dark:bg-zinc-500/15 dark:text-zinc-300 dark:ring-zinc-500/25",
+  ok: "bg-ok-soft text-ok ring-1 ring-ok-line",
+  warn: "bg-warn-soft text-warn ring-1 ring-warn-line",
+  bad: "bg-bad-soft text-bad ring-1 ring-bad-line",
+  neutral: "bg-hover text-ink-soft ring-1 ring-line-strong",
 };
 
 const PILL = "inline-flex max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium";
@@ -73,18 +98,18 @@ function issueTypeTone(value: string): Tone {
 }
 
 function flespiStatusTone(value: string): Tone {
-  return value.toLowerCase().trim() === "no issue" ? "ok" : "bad";
+  return value.toLowerCase().trim() === "no issue" || statusTone(value) === "ok" ? "ok" : "bad";
 }
 
 function screenStatusTone(value: string): Tone {
   const v = value.trim();
   if (v === "-" || v === "—") return "warn";
-  if (v.toLowerCase() === "working") return "ok";
+  if (statusTone(v) === "ok") return "ok";
   return "bad";
 }
 
 function dotmatrixStatusTone(value: string): Tone {
-  return value.toLowerCase().trim() === "working" ? "ok" : "bad";
+  return statusTone(value) === "ok" ? "ok" : "bad";
 }
 
 function replacementTone(value: string): Tone | null {
@@ -119,7 +144,7 @@ export function StatusPill({
     return (
       <span className={`${PILL} ${TONE.warn} gap-1.5`} title="Screen status requires attention">
         <span
-          className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-amber-500 dark:bg-amber-400"
+          className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-warn"
           aria-hidden
         />
         {value.trim()}
@@ -135,7 +160,7 @@ export function ReplacementPill({ value }: { value: string | null | undefined })
   if (t === "—") return <EmptyCell />;
   const tone = replacementTone(t);
   if (tone === null) {
-    return <span className="block truncate text-zinc-800 dark:text-zinc-200">{t}</span>;
+    return <span className="block truncate text-ink">{t}</span>;
   }
   return <span className={`${PILL} ${TONE[tone]}`}>{t}</span>;
 }
@@ -150,20 +175,20 @@ export function BoolPill({
 }) {
   if (value) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok ring-1 ring-ok-line">
         <span aria-hidden>✓</span> Yes
       </span>
     );
   }
   if (dangerWhenFalse) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-500/20 dark:text-red-300">
+      <span className="inline-flex items-center gap-1 rounded-full bg-bad-soft px-2.5 py-0.5 text-xs font-medium text-bad ring-1 ring-bad-line">
         <span aria-hidden>✗</span> No
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2.5 py-0.5 text-xs font-medium text-zinc-600 ring-1 ring-zinc-500/15 dark:text-zinc-400">
+    <span className="inline-flex items-center gap-1 rounded-full bg-hover px-2.5 py-0.5 text-xs font-medium text-ink-soft ring-1 ring-line-strong">
       <span aria-hidden>✗</span> No
     </span>
   );
@@ -171,18 +196,18 @@ export function BoolPill({
 
 export function RowIndexCell({ n }: { n: number }) {
   return (
-    <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+    <span className="font-mono text-xs tabular-nums text-ink-muted">
       {n}
     </span>
   );
 }
 
 const REPEAT_COUNT_TONE: Record<ReturnType<typeof repeatCountTone>, string> = {
-  gray: "bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/20 dark:bg-zinc-500/15 dark:text-zinc-300 dark:ring-zinc-500/30",
-  blue: "bg-sky-500/10 text-sky-800 ring-1 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/35",
+  gray: "bg-hover text-ink-soft ring-1 ring-line-strong",
+  blue: "bg-info-soft text-info ring-1 ring-info-line",
   yellow:
-    "bg-amber-500/10 text-amber-900 ring-1 ring-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/35",
-  red: "bg-red-500/10 text-red-700 ring-1 ring-red-500/25 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/35",
+    "bg-warn-soft text-warn ring-1 ring-warn-line",
+  red: "bg-bad-soft text-bad ring-1 ring-bad-line",
 };
 
 export function RepeatCountBadge({ count }: { count: number | null | undefined }) {
@@ -220,7 +245,7 @@ export function JordanReportedBadge({
   });
   return (
     <span
-      className="inline-flex max-w-full truncate rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/20 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30"
+      className="inline-flex max-w-full truncate rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info ring-1 ring-info-line"
       title={title}
       aria-label={title?.replace(/\n/g, ", ")}
     >
@@ -251,15 +276,15 @@ export function ImeiWithJordanIndicator({
   });
   return (
     <span className="inline-flex max-w-full items-center gap-1.5" title={tip}>
-      <span className="truncate font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200">
+      <span className="truncate font-mono text-xs font-medium text-ink">
         {sanitizeText(imei)}
       </span>
       {jordanReported ? (
         <span
-          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[10px] leading-none ring-1 ring-sky-500/30"
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-info-soft text-[10px] font-bold leading-none text-info ring-1 ring-info-line"
           aria-label={tip?.replace(/\n/g, ", ") ?? "Jordan reported"}
         >
-          🇯🇴
+          J
         </span>
       ) : null}
     </span>

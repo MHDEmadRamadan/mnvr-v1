@@ -1,5 +1,6 @@
 "use client";
 
+import { toUserMessage } from "@/lib/user-error";
 import {
   createContext,
   useCallback,
@@ -348,7 +349,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled || requestId !== profileRequestIdRef.current) return;
         setProfile(null);
         profileRef.current = null;
-        setInitError(error instanceof Error ? error.message : "Failed to load profile.");
+        setInitError(toUserMessage(error, "Your profile could not be loaded. Try again in a moment."));
         setProfileReady(true);
       } finally {
         window.clearTimeout(timeoutId);

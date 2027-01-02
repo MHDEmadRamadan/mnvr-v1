@@ -5,6 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { validatePasswordChangeFields } from "@/lib/auth-validation";
 import { TextField } from "@/components/form/TextField";
 import { useFormFieldErrors } from "@/hooks/useFormFieldErrors";
+import { dashboardPanel } from "@/components/issues/dashboard-ui";
+import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 
 const PASSWORD_FIELD_ORDER = ["currentPassword", "newPassword", "confirmPassword"] as const;
@@ -78,49 +81,46 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading profile…</p>
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
+        <p className="text-sm text-ink-muted">Loading profile…</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">My Profile</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          View your account details and update your password.
-        </p>
+    <div className="max-w-3xl space-y-4">
+      <PageHeader title="My profile" description="Your account details and password." />
 
-        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
+        <dl className="grid gap-4 sm:grid-cols-3">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Full name
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{profile.fullName || "—"}</dd>
+            <dd className="mt-1 text-sm text-ink">{profile.fullName || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Email
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{profile.email ?? "—"}</dd>
+            <dd className="mt-1 break-words text-sm text-ink">{profile.email ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <dt className="text-xs font-medium text-ink-muted">
               Role
             </dt>
-            <dd className="mt-1 text-sm capitalize text-gray-900 dark:text-gray-100">{profile.role}</dd>
+            <dd className="mt-1 text-sm capitalize text-ink">{profile.role}</dd>
           </div>
         </dl>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Change password</h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
+        <h2 className="text-sm font-semibold text-ink">Change password</h2>
+        <p className="mt-1 text-sm text-ink-muted">
           Enter your current password to set a new one.
         </p>
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+        <form onSubmit={onSubmit} className="mt-6 max-w-md space-y-4" noValidate>
           <TextField
             label="Current password"
             type="password"
@@ -169,23 +169,9 @@ export default function ProfilePage() {
             disabled={submitting}
           />
 
-          {apiError ? (
-            <p
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
-              role="alert"
-            >
-              {apiError}
-            </p>
-          ) : null}
+          {apiError ? <Alert title="Password not changed">{apiError}</Alert> : null}
 
-          {success ? (
-            <p
-              className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950/40 dark:text-green-300"
-              role="status"
-            >
-              {success}
-            </p>
-          ) : null}
+          {success ? <Alert tone="ok">{success}</Alert> : null}
 
           <Button type="submit" disabled={submitting}>
             {submitting ? "Updating…" : "Update password"}

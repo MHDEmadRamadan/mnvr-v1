@@ -8,6 +8,7 @@ export function EnumField<T extends string>({
   label,
   value,
   options,
+  optionLabel,
   onChange,
   error,
   hint,
@@ -19,6 +20,7 @@ export function EnumField<T extends string>({
   label: string;
   value: T;
   options: readonly T[];
+  optionLabel?: (value: T) => string;
   onChange: (value: T) => void;
   error?: string;
   hint?: string;
@@ -49,7 +51,7 @@ export function EnumField<T extends string>({
       >
         {displayOptions.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {optionLabel ? optionLabel(option) : option}
           </option>
         ))}
       </select>

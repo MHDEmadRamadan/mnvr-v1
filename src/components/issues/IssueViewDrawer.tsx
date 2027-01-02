@@ -1,6 +1,7 @@
 "use client";
 
-import type { Issue } from "@/types/issue";
+import { storedNotes } from "@/components/issues/StoredReadingsNote";
+import type { Issue, ReadingSection, SharedReadings } from "@/types/issue";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,12 +10,14 @@ import {
   EmptyCell,
   formatCount,
   formatDisplayDate,
+  NotRecorded,
   ReplacementPill,
   RepeatCountBadge,
   sanitizeText,
   StatusPill,
   type StatusPillVariant,
 } from "@/components/data-table/cells";
+import { DeviceVisits, VisitLifecycle } from "@/components/issues/VisitLifecycle";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
 import { JordanReportLink } from "@/components/issues/JordanReportLink";
 import { parseSafeJordanReportUrl } from "@/lib/jordan-report-url";
@@ -30,6 +33,11 @@ type IssueViewDrawerProps = {
   onClose: () => void;
   onEdit?: (issue: Issue) => void;
   onCopy?: (issue: Issue) => void;
+  /** Why this person cannot edit the record, or null. */
+  refusal?: string | null;
+  /** A lifecycle step was saved. */
+  onChanged?: (message: string) => void;
+  onOpenVisit?: (issue: Issue) => void;
 };
 
 function Field({
@@ -43,18 +51,18 @@ function Field({
 }) {
   return (
     <div className={span === 2 ? "sm:col-span-2" : undefined}>
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <dt className="text-xs text-ink-muted">
         {label}
       </dt>
-      <dd className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-50">{children}</dd>
+      <dd className="mt-1 text-sm font-medium text-ink">{children}</dd>
     </div>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-zinc-200/80 bg-zinc-50/40 dark:border-zinc-800 dark:bg-zinc-900/30">
-      <h3 className="border-b border-zinc-200/80 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+    <section className="rounded-lg border border-line bg-subtle">
+      <h3 className="border-b border-line px-4 py-2.5 text-sm font-semibold text-ink-muted">
         {title}
       </h3>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2">{children}</dl>
@@ -80,7 +88,7 @@ function StatusField({
   const t = sanitizeText(value);
   return (
     <Field label={label}>
-      {t === "—" ? <EmptyCell /> : <StatusPill value={t} variant={variant} />}
+      {t === "—" ? <NotRecorded /> : <StatusPill value={t} variant={variant} />}
     </Field>
   );
 }
@@ -97,12 +105,21 @@ function BoolField({
   return (
     <Field label={label}>
       {value === null || value === undefined ? (
-        <EmptyCell />
+        <NotRecorded />
       ) : (
         <BoolPill value={value} dangerWhenFalse={dangerWhenFalse} />
       )}
     </Field>
   );
+}
+
+function TextReading({ value }: { value: string | null | undefined }) {
+  return sanitizeText(value) === "—" ? <NotRecorded /> : <DisplayText value={value} />;
+}
+
+function CountReading({ value }: { value: number | null | undefined }) {
+  if (value === null || value === undefined) return <NotRecorded />;
+  return <span className="font-mono tabular-nums">{formatCount(value)}</span>;
 }
 
 function JordanReportedHeaderBadge({ issue }: { issue: Issue }) {
@@ -117,12 +134,11 @@ function JordanReportedHeaderBadge({ issue }: { issue: Issue }) {
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/35"
+      className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info ring-1 ring-info-line"
       title={tip}
       aria-label={tip?.replace(/\n/g, ", ")}
     >
-      <span aria-hidden>🇯🇴</span>
-      JO Reported
+      Reported to Jordan
     </span>
   );
 }
@@ -135,50 +151,41 @@ function JordanTeamCard({ issue }: { issue: Issue }) {
     <section
       className={
         reported
-          ? "rounded-xl border border-sky-500/30 bg-sky-500/[0.07] shadow-sm dark:border-sky-400/25 dark:bg-sky-400/10"
-          : "rounded-xl border border-zinc-200/80 bg-zinc-50/40 dark:border-zinc-800 dark:bg-zinc-900/30"
+          ? "rounded-lg border border-info-line bg-info-soft"
+          : "rounded-lg border border-line bg-subtle"
       }
       aria-label="Reported to Jordan Team"
     >
-      <h3 className="flex items-center gap-2 border-b border-sky-500/20 px-4 py-3 text-xs font-bold uppercase tracking-widest text-sky-800 dark:border-sky-400/20 dark:text-sky-300">
-        <span className="text-base leading-none" aria-hidden>
-          🇯🇴
-        </span>
-        <span className="flex flex-col gap-0.5 normal-case tracking-normal">
-          <span className="text-[11px] font-bold uppercase tracking-widest">Reported to Jordan Team</span>
-          <span className="text-[10px] font-medium normal-case tracking-normal text-sky-700/80 dark:text-sky-400/80">
-            JO report status — whether this issue was sent to the Jordan team
-          </span>
-        </span>
+      <h3 className="flex items-center gap-2 border-b border-info-line px-4 py-3 text-sm font-semibold text-info">
+        Reported to Jordan team
       </h3>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-3 p-4 sm:grid-cols-2">
         <Field label="Report status">
           {reported ? (
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-800 dark:text-sky-300">
-              <span aria-hidden>✓</span>
-              Sent to Jordan Team
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-info">
+              Sent to Jordan team
             </span>
           ) : (
-            <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              Not sent to Jordan Team
+            <span className="text-sm font-medium text-ink-muted">
+              Not sent
             </span>
           )}
         </Field>
         <Field label="Reviewed by">
           {by === "—" ? <EmptyCell /> : <span className="break-words">{by}</span>}
         </Field>
-        <Field label="Report Date">
+        <Field label="Report date">
           {issue.jordanReportedAt ? (
-            <span className="text-sm text-zinc-700 dark:text-zinc-300">
+            <span className="text-sm text-ink-soft">
               {formatDisplayDate(issue.jordanReportedAt)}
             </span>
           ) : (
             <EmptyCell />
           )}
         </Field>
-        <Field label="Report Note" span={2}>
+        <Field label="Report note" span={2}>
           {note ? (
-            <span className="whitespace-pre-wrap break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
+            <span className="whitespace-pre-wrap break-words text-sm font-medium text-ink">
               {note}
             </span>
           ) : (
@@ -214,20 +221,20 @@ function IssueCategoryItem({
     <div
       className={
         inactive
-          ? "rounded-lg border border-zinc-200/60 bg-zinc-50/50 px-3 py-2.5 dark:border-zinc-800/80 dark:bg-zinc-900/20"
-          : "rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5 dark:border-amber-400/20 dark:bg-amber-400/10"
+          ? "rounded-lg border border-line bg-subtle px-3 py-2.5"
+          : "rounded-lg border border-warn-line bg-warn-soft px-3 py-2.5"
       }
     >
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <p className="text-xs text-ink-muted">
         {label}
       </p>
       <div className="mt-1.5">
         {display === "—" ? (
           <EmptyCell />
         ) : inactive ? (
-          <span className="text-sm font-normal text-zinc-400 dark:text-zinc-500">{display}</span>
+          <span className="text-sm font-normal text-ink-faint">{display}</span>
         ) : (
-          <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{display}</span>
+          <span className="text-sm font-semibold text-ink">{display}</span>
         )}
       </div>
     </div>
@@ -236,14 +243,14 @@ function IssueCategoryItem({
 
 function IssueInformationSection({ issue }: { issue: Issue }) {
   return (
-    <section className="rounded-xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950/40">
-      <h3 className="border-b border-zinc-200/80 px-4 py-3 text-xs font-bold uppercase tracking-widest text-zinc-700 dark:border-zinc-800 dark:text-zinc-200">
-        Issue Information
+    <section className="rounded-lg border border-line bg-surface">
+      <h3 className="border-b border-line px-4 py-3 text-sm font-semibold text-ink-soft">
+        Issue
       </h3>
       <div className="space-y-3 p-4">
-        <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/80 px-3 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-            Issue Type
+        <div className="rounded-lg border border-line bg-subtle px-3 py-3">
+          <p className="text-xs text-ink-muted">
+            Issue type
           </p>
           <div className="mt-1.5">
             {issue.issueType ? (
@@ -254,21 +261,36 @@ function IssueInformationSection({ issue }: { issue: Issue }) {
           </div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <IssueCategoryItem label="Motherboard Issue" value={issue.motherboardIssue} />
-          <IssueCategoryItem label="PMM Issue" value={issue.pmmIssue} />
-          <IssueCategoryItem label="SSD Issue" value={issue.ssdIssue} />
-          <IssueCategoryItem label="Other Issue" value={issue.otherIssue} />
+          <IssueCategoryItem label="Motherboard" value={issue.motherboardIssue} />
+          <IssueCategoryItem label="PMM" value={issue.pmmIssue} />
+          <IssueCategoryItem label="SSD" value={issue.ssdIssue} />
+          <IssueCategoryItem label="Other" value={issue.otherIssue} />
         </div>
       </div>
     </section>
   );
 }
 
+function ReplacementField({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <Field label={label}>
+      {value === null || value === undefined ? <NotRecorded /> : <ReplacementPill value={value} />}
+    </Field>
+  );
+}
+
 function ReplacementChangeField({ label, value }: { label: string; value: unknown }) {
+  if (value === null || value === undefined) {
+    return (
+      <Field label={label}>
+        <NotRecorded />
+      </Field>
+    );
+  }
   if (!hasReplacementChange(value)) {
     return (
       <Field label={label}>
-        <span className="text-xs font-normal text-zinc-400 dark:text-zinc-500">Not changed</span>
+        <span className="text-xs font-normal text-ink-faint">Not changed</span>
       </Field>
     );
   }
@@ -283,10 +305,10 @@ function ReplacementChangeField({ label, value }: { label: string; value: unknow
 function MetaItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+      <p className="text-xs text-ink-muted">
         {label}
       </p>
-      <p className="mt-0.5 text-sm font-medium text-zinc-800 dark:text-zinc-100">{value}</p>
+      <p className="mt-0.5 text-sm font-medium text-ink">{value}</p>
     </div>
   );
 }
@@ -295,8 +317,8 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
   const description = sanitizeText(issue.description);
 
   return (
-    <header className="space-y-4 rounded-xl border border-zinc-200/90 bg-gradient-to-b from-zinc-50 to-white p-4 shadow-sm dark:border-zinc-800 dark:from-zinc-900/80 dark:to-zinc-950">
-      <div className="flex flex-wrap items-center gap-2">
+    <header className="space-y-4 rounded-lg border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {issue.flespiStatus ? (
           <StatusPill value={sanitizeText(issue.flespiStatus)} variant="flespi" />
         ) : null}
@@ -308,9 +330,9 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Vehicle</p>
-          <p className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">Vehicle at this visit</p>
+          <p className="mt-1 text-lg font-semibold tracking-tight text-ink">
             {sanitizeText(issue.vehicleNumber) === "—" ? (
               <EmptyCell />
             ) : (
@@ -318,28 +340,28 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
             )}
           </p>
         </div>
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">IMEI</p>
-          <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">IMEI</p>
+          <p className="mt-1 break-all font-mono text-base font-semibold text-ink">
             {sanitizeText(issue.deviceImei) === "—" ? <EmptyCell /> : issue.deviceImei}
           </p>
         </div>
-        <div className="rounded-lg border border-zinc-200/80 bg-white/80 px-3 py-2.5 dark:border-zinc-700/80 dark:bg-zinc-900/60">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Repeat Count</p>
+        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+          <p className="text-xs text-ink-muted">Repeat count</p>
           <div className="mt-1.5">
             <RepeatCountBadge count={issue.repeatCount ?? 1} />
           </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-zinc-200/80 bg-white/90 px-3 py-3 dark:border-zinc-700/80 dark:bg-zinc-900/50">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Description</p>
+      <div className="rounded-lg border border-line bg-surface px-3 py-3">
+        <p className="text-xs text-ink-muted">Description</p>
         {description === "—" ? (
           <p className="mt-1.5">
             <EmptyCell />
           </p>
         ) : (
-          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink">
             {issue.description}
           </p>
         )}
@@ -364,13 +386,121 @@ function IssueHeroHeader({ issue }: { issue: Issue }) {
   );
 }
 
-export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueViewDrawerProps) {
+/** The same fields serve a record's own readings and stored readings of an unknown visit. */
+function StatusFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <StatusField label="Flespi status" value={readings.flespiStatus} variant="flespi" />
+      <StatusField label="Screen status" value={readings.screenStatus} variant="screen" />
+      <StatusField label="Dot matrix status" value={readings.dotMatrixStatus} variant="dotmatrix" />
+      <BoolField label="SSH status" value={readings.sshStatus} />
+      <Field label="PMM software version">
+        <TextReading value={readings.pmmSoftware} />
+      </Field>
+    </>
+  );
+}
+
+function HardwareFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <Field label="Motherboard type">
+        <TextReading value={readings.motherboardType} />
+      </Field>
+      <Field label="PMM type">
+        <TextReading value={readings.pmmType} />
+      </Field>
+    </>
+  );
+}
+
+function StorageFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <Field label="SSD type">
+        <TextReading value={readings.ssdType} />
+      </Field>
+      <BoolField label="Disk health" value={readings.diskHealth} dangerWhenFalse />
+      <Field label="Power on hours">
+        <CountReading value={readings.powerOnHours} />
+      </Field>
+      <Field label="Power cycles">
+        <CountReading value={readings.powerCycles} />
+      </Field>
+      <Field label="Power off count">
+        <CountReading value={readings.powerOffCount} />
+      </Field>
+      <Field label="Lifetime">
+        <CountReading value={readings.lifetime} />
+      </Field>
+      <Field label="SSD summary" span={2}>
+        <TextReading value={readings.summarySsd} />
+      </Field>
+    </>
+  );
+}
+
+function ReplacementFields({ readings }: { readings: Issue | SharedReadings }) {
+  return (
+    <>
+      <BoolField label="Device changed" value={readings.deviceChanged} />
+      <ReplacementField label="SSD replacement" value={readings.ssd} />
+      <ReplacementField label="Motherboard replacement" value={readings.motherboard} />
+      <BoolField label="PMM replaced" value={readings.pmmReplaced} />
+      <ReplacementField label="SATA cable" value={readings.sataCable} />
+      <ReplacementChangeField label="IMEI changed" value={readings.imeiChanged} />
+      <ReplacementChangeField label="SIM changed" value={readings.simChanged} />
+    </>
+  );
+}
+
+function SharedReadingsBox({ issue }: { issue: Issue }) {
+  const unknown = issue.unknownSections ?? [];
+  const readings = issue.sharedReadings;
+  if (unknown.length === 0 || !readings) return null;
+  return (
+    <section
+      aria-label="Stored readings, visit unknown"
+      className="rounded-lg border border-warn-line bg-warn-soft p-4"
+    >
+      <h3 className="text-sm font-semibold text-warn">
+        Stored readings, visit unknown
+      </h3>
+      <p className="mt-1.5 text-sm text-ink-soft">
+        This device has several older visits but only one stored set of these readings. We cannot tell which
+        visit they belong to.
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {unknown.includes("deviceStatus") ? (
+          <>
+            <Field label="Software version">
+              <TextReading value={readings.softwareVersion} />
+            </Field>
+            <StatusFields readings={readings} />
+          </>
+        ) : null}
+        {unknown.includes("hardware") ? <HardwareFields readings={readings} /> : null}
+        {unknown.includes("storage") ? <StorageFields readings={readings} /> : null}
+        {unknown.includes("replacements") ? <ReplacementFields readings={readings} /> : null}
+        {storedNotes(readings).map(({ label, value }) => (
+          <Field key={label} label={label} span={2}>
+            <TextReading value={value} />
+          </Field>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy, refusal, onChanged, onOpenVisit }: IssueViewDrawerProps) {
   if (!issue) return null;
 
+  const known = (section: ReadingSection) => !issue.unknownSections?.includes(section);
   const subtitle = [issue.vehicleNumber, issue.deviceImei].filter(Boolean).join(" · ") || undefined;
 
   return (
     <Sheet
+      key={issue.id}
       open={open}
       onClose={onClose}
       wide
@@ -378,7 +508,8 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       description={subtitle}
       titleAccessory={<JordanReportedHeaderBadge issue={issue} />}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {refusal && onEdit ? <p className="min-w-0 flex-1 basis-48 text-xs text-ink-muted">{refusal}</p> : null}
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
@@ -387,7 +518,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
               Copy
             </Button>
           ) : null}
-          {onEdit ? (
+          {onEdit && !refusal ? (
             <Button
               onClick={() => {
                 onEdit(issue);
@@ -401,77 +532,52 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       }
     >
       <div className="space-y-4 pb-2">
+        <VisitLifecycle key={issue.id} issue={issue} onChanged={onChanged} />
+
         <IssueHeroHeader issue={issue} />
 
         <IssueInformationSection issue={issue} />
+
+        <SharedReadingsBox issue={issue} />
 
         <Section title="Device Information">
           <Field label="Tickets">
             <DeviceTicketsDisplay value={issue.deviceTickets} />
           </Field>
-          <Field label="Software version">
-            <DisplayText value={issue.softwareVersion} />
-          </Field>
+          {known("deviceStatus") ? (
+            <Field label="Software version">
+              <TextReading value={issue.softwareVersion} />
+            </Field>
+          ) : null}
         </Section>
 
-        <Section title="Device Status">
-          <StatusField label="Flespi status" value={issue.flespiStatus} variant="flespi" />
-          <StatusField label="Screen status" value={issue.screenStatus} variant="screen" />
-          <StatusField label="Dot matrix status" value={issue.dotMatrixStatus} variant="dotmatrix" />
-          <BoolField label="SSH status" value={issue.sshStatus} />
-          <Field label="PMM software version">
-            <DisplayText value={issue.pmmSoftware} />
-          </Field>
-        </Section>
+        {known("deviceStatus") ? (
+          <Section title="Device Status">
+            <StatusFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Hardware Information">
-          <Field label="Motherboard type">
-            <DisplayText value={issue.motherboardType} />
-          </Field>
-          <Field label="PMM type">
-            <DisplayText value={issue.pmmType} />
-          </Field>
-        </Section>
+        {known("hardware") ? (
+          <Section title="Hardware Information">
+            <HardwareFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Storage Information">
-          <Field label="SSD type">
-            <DisplayText value={issue.ssdType} />
-          </Field>
-          <BoolField label="Disk health" value={issue.diskHealth} dangerWhenFalse />
-          <Field label="Power on hours">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerOnHours)}</span>
-          </Field>
-          <Field label="Power cycles">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerCycles)}</span>
-          </Field>
-          <Field label="Power off count">
-            <span className="font-mono tabular-nums">{formatCount(issue.powerOffCount)}</span>
-          </Field>
-          <Field label="Lifetime">
-            <span className="font-mono tabular-nums">{formatCount(issue.lifetime)}</span>
-          </Field>
-          <Field label="SSD summary" span={2}>
-            <DisplayText value={issue.summarySsd} />
-          </Field>
-        </Section>
+        {known("storage") ? (
+          <Section title="Storage Information">
+            <StorageFields readings={issue} />
+          </Section>
+        ) : null}
 
-        <Section title="Replacement Information">
-          <BoolField label="Device changed" value={issue.deviceChanged} />
-          <Field label="SSD replacement">
-            <ReplacementPill value={issue.ssd} />
-          </Field>
-          <Field label="Motherboard replacement">
-            <ReplacementPill value={issue.motherboard} />
-          </Field>
-          <BoolField label="PMM replaced" value={issue.pmmReplaced} />
-          <Field label="SATA cable">
-            <ReplacementPill value={issue.sataCable} />
-          </Field>
-          <ReplacementChangeField label="IMEI changed" value={issue.imeiChanged} />
-          <ReplacementChangeField label="SIM changed" value={issue.simChanged} />
-        </Section>
+        {known("replacements") ? (
+          <Section title="Replacement Information">
+            <ReplacementFields readings={issue} />
+          </Section>
+        ) : null}
 
         <JordanTeamCard issue={issue} />
+
+        <DeviceVisits issue={issue} onOpen={onOpenVisit} />
       </div>
     </Sheet>
   );

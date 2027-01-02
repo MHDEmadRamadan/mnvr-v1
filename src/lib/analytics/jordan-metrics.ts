@@ -170,30 +170,30 @@ export function computeJordanMetrics(
   );
 
   const chronicDrill = drill(
-    "Chronic Jordan issues (repeat_count ≥ 4)",
+    "Chronic Jordan issues (4 or more visits)",
     [...breadcrumbRoot, "Chronic"],
     jordanFilters,
     {
       repeatCountMin: CHRONIC_REPEAT_THRESHOLD,
       trust: "trusted",
       trustNote:
-        "Chronic = vehicle+IMEI pair volume (repeat_count ≥ 4), not same-failure recurrence.",
+        "Chronic means the same vehicle and device came back often (4 or more visits), not repeats of the same fault.",
     },
   );
 
   const kpis: AnalyticsKpiCard[] = [
     {
       id: "jordanReports",
-      label: "Jordan Reports",
+      label: "Jordan reports",
       value: jordanReports,
       format: "count",
       trust: "trusted",
-      subtitle: scopedTotal === 0 ? undefined : `${jordanReportingRate}% of scoped issues`,
+      subtitle: scopedTotal === 0 ? undefined : `${jordanReportingRate}% of selected issues`,
       drill: allJordan,
     },
     {
       id: "jordanReportingRate",
-      label: "Jordan Reporting Rate",
+      label: "Jordan reporting rate",
       value: jordanReportingRate,
       format: "percent",
       trust: "trusted",
@@ -202,7 +202,7 @@ export function computeJordanMetrics(
     },
     {
       id: "withNote",
-      label: "Reports With Note",
+      label: "Reports with note",
       value: withNote,
       format: "count",
       trust: "trusted",
@@ -212,7 +212,7 @@ export function computeJordanMetrics(
     },
     {
       id: "withNamedHandler",
-      label: "Reports With Named Handler",
+      label: "Reports with named handler",
       value: withNamedHandler,
       format: "count",
       trust: "caveat",
@@ -226,12 +226,12 @@ export function computeJordanMetrics(
     },
     {
       id: "chronicJordan",
-      label: "Chronic Jordan Issues",
+      label: "Chronic Jordan issues",
       value: chronicJordan,
       format: "count",
       trust: "trusted",
       trustNote:
-        "Issues reported to Jordan whose vehicle+IMEI pair has repeat_count ≥ 4.",
+        "Issues reported to Jordan whose vehicle+IMEI pair has 4 or more visits.",
       subtitle: jordanReports === 0 ? undefined : `${pct(chronicJordan, jordanReports)}% of Jordan`,
       drill: chronicDrill,
     },
@@ -358,10 +358,10 @@ export function computeJordanMetrics(
     trendInsufficient,
     drills: { allJordan },
     trustNotes: [
-      "All Jordan metrics use the active Issues filter scope (including date filters such as This Month).",
+      "All numbers follow the filters above, including the date.",
       "jordan_reviewed_by is free-text named handler, not a formal review workflow.",
       "Monthly trend uses issue created_at, not jordan_reported_at.",
-      "Chronic = vehicle+IMEI pair volume (repeat_count ≥ 4), not same-failure recurrence.",
+      "Chronic means the same vehicle and device came back often (4 or more visits), not repeats of the same fault.",
       "Failure categories are non-exclusive — one issue may count in multiple categories.",
     ],
   };

@@ -1,8 +1,6 @@
 "use client";
 
-/**
- * Toasts — small success/error messages shown in the top-right corner.
- */
+import { Icon } from "@/components/ui/icon";
 
 export type Toast = {
   id: string;
@@ -10,29 +8,31 @@ export type Toast = {
   message: string;
 };
 
-type ToastsProps = {
-  toasts: Toast[];
-};
-
-export function Toasts({ toasts }: ToastsProps) {
-  if (toasts.length === 0) return null;
-
+/** Short results of an action, read out by screen readers. At the top, so they never cover Save or Cancel. Errors stay longer, and all can be closed. */
+export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss?: (id: string) => void }) {
   return (
-    <div className="pointer-events-none fixed right-4 top-16 z-50 space-y-2">
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 top-3 z-[60] mx-auto flex max-w-md flex-col gap-2"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
+          role={t.type === "error" ? "alert" : undefined}
           className={[
-            "pointer-events-auto w-[320px] rounded-lg border p-3 text-sm shadow-lg backdrop-blur",
-            t.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-100"
-              : "border-red-200 bg-red-50 text-red-900 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-100",
+            "pointer-events-auto flex w-full items-start gap-2.5 rounded-lg border p-3 text-sm shadow-lg",
+            t.type === "success" ? "border-ok-line bg-ok-soft text-ok" : "border-bad-line bg-bad-soft text-bad",
           ].join(" ")}
         >
-          {t.message}
+          <Icon name={t.type === "success" ? "check" : "alert"} className="mt-0.5 h-4 w-4" />
+          <span className="min-w-0 flex-1 break-words">{t.message}</span>
+          {onDismiss ? (
+            <button type="button" aria-label="Dismiss message" onClick={() => onDismiss(t.id)} className="rounded p-0.5">
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
       ))}
     </div>
   );
 }
-

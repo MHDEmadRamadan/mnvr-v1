@@ -6,22 +6,23 @@
  * dual stacking contexts with mismatched semi-transparent colors → bleed & flicker.
  */
 
-export const ACTIONS_COLUMN_WIDTH = "min-w-[15.5rem] w-[15.5rem] max-w-[15.5rem]";
+export const ACTIONS_COLUMN_WIDTH =
+  "min-w-[15.5rem] w-[15.5rem] max-w-[15.5rem]";
 
 export const STICKY_ACTIONS_BASE =
-  "sticky right-0 border-l border-zinc-200/90 shadow-[-8px_0_16px_-8px_rgba(0,0,0,0.07)] dark:border-zinc-700/90 dark:shadow-[-8px_0_16px_-8px_rgba(0,0,0,0.5)]";
+  "sticky right-0 border-l border-line shadow-[-8px_0_16px_-8px_rgba(0,0,0,0.07)]";
 
 export const STICKY_SELECT_BASE =
-  "sticky left-0 z-10 border-r border-zinc-200/80 dark:border-zinc-800/80";
+  "sticky left-0 z-10 border-r border-line";
 
 export const STICKY_ACTIONS_HEADER = [
   STICKY_ACTIONS_BASE,
-  "z-40 bg-zinc-50 dark:bg-zinc-950",
+  "z-40 bg-subtle",
 ].join(" ");
 
 export const STICKY_SELECT_HEADER = [
   STICKY_SELECT_BASE,
-  "z-30 bg-zinc-50 dark:bg-zinc-950",
+  "z-30 bg-subtle",
 ].join(" ");
 
 export type RowVariant = "even" | "odd" | "selected";
@@ -34,16 +35,16 @@ export function getRowVariant(zebra: boolean, selected: boolean): RowVariant {
 /** Opaque surface — identical on every cell including sticky. */
 const SURFACE: Record<RowVariant, string> = {
   even: [
-    "bg-white dark:bg-zinc-900",
-    "group-hover:bg-zinc-100 dark:group-hover:bg-zinc-800",
+    "bg-surface",
+    "group-hover:bg-hover",
   ].join(" "),
   odd: [
-    "bg-zinc-50 dark:bg-zinc-950",
-    "group-hover:bg-zinc-100 dark:group-hover:bg-zinc-800",
+    "bg-subtle",
+    "group-hover:bg-hover",
   ].join(" "),
   selected: [
-    "bg-blue-50 dark:bg-blue-950/60",
-    "group-hover:bg-blue-100 dark:group-hover:bg-blue-950/80",
+    "bg-accent-soft",
+    "group-hover:bg-accent-soft",
   ].join(" "),
 };
 
@@ -60,7 +61,7 @@ export function cellSurface(variant: RowVariant): string {
 export function dataCellClass(variant: RowVariant, extra = ""): string {
   return [
     cellSurface(variant),
-    "whitespace-nowrap border-b border-zinc-100 px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-800/60 dark:text-zinc-100",
+    "whitespace-nowrap border-b border-line px-3 py-2.5 text-sm text-ink",
     extra,
   ]
     .filter(Boolean)
@@ -80,7 +81,7 @@ export const TABLE_SCROLL_REGION =
 
 export const TABLE_ELEMENT = "w-full min-w-max border-separate border-spacing-0 table-auto";
 
-export const HEADER_STICKY = "sticky z-30 bg-zinc-50 dark:bg-zinc-950";
+export const HEADER_STICKY = "sticky z-30 bg-subtle";
 
 export const ACTIONS_INNER =
   "flex flex-nowrap items-center justify-end gap-1.5";

@@ -30,6 +30,8 @@ type ComboboxFieldProps = {
 
 /** Dropdown list z-index — above IssueModal (z-50) and accordion panels (overflow-hidden). */
 const LISTBOX_Z_INDEX = 200;
+/** Matches max-h-52 plus the gap; with less room than this below the field, the list opens upwards. */
+const LIST_MAX_HEIGHT = 216;
 
 export function ComboboxField({
   label,
@@ -57,7 +59,7 @@ export function ComboboxField({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
-  const [listRect, setListRect] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [listRect, setListRect] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
 
   /** Input shows committed value until the user types; filtering uses draft only so Edit focus shows full suggestions. */
   const displayQuery = draft ?? value;
@@ -87,7 +89,9 @@ export function ComboboxField({
     const el = inputRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    setListRect({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    const below = window.innerHeight - rect.bottom;
+    const place = below < LIST_MAX_HEIGHT && rect.top > below ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 };
+    setListRect({ ...place, left: rect.left, width: rect.width });
   }, []);
 
   useLayoutEffect(() => {
@@ -132,14 +136,16 @@ export function ComboboxField({
             ref={listRef}
             id={listId}
             role="listbox"
+            onMouseDown={(e) => e.preventDefault()}
             style={{
               position: "fixed",
               top: listRect.top,
+              bottom: listRect.bottom,
               left: listRect.left,
               width: listRect.width,
               zIndex: LISTBOX_Z_INDEX,
             }}
-            className="max-h-52 overflow-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-950"
+            className="max-h-52 overflow-auto rounded-lg border border-line bg-surface py-1 shadow-lg"
           >
             {listItems.map((item, index) => {
               const isCreate = item.startsWith("__create__:");
@@ -152,9 +158,9 @@ export function ComboboxField({
                   className={[
                     "cursor-pointer px-3 py-2 text-sm",
                     index === highlight
-                      ? "bg-blue-50 text-blue-900 dark:bg-blue-950/50 dark:text-blue-100"
-                      : "text-zinc-800 dark:text-zinc-200",
-                    isCreate ? "border-t border-zinc-100 font-medium dark:border-zinc-800" : "",
+                      ? "bg-accent-soft text-accent"
+                      : "text-ink",
+                    isCreate ? "border-t border-line font-medium" : "",
                   ].join(" ")}
                   onMouseDown={(e) => {
                     e.preventDefault();
@@ -218,7 +224,9 @@ export function ComboboxField({
               e.preventDefault();
               if (open && listItems.length > 0) selectIndex(highlight);
               else if (displayQuery.trim()) commit(displayQuery.trim());
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && open) {
+              // Closes the suggestions only; a second Escape reaches the dialog around the form.
+              e.preventDefault();
               setOpen(false);
               setListRect(null);
               setDraft(null);
@@ -226,6 +234,10 @@ export function ComboboxField({
           }}
           onBlur={() => {
             if (displayQuery.trim()) onCommit?.(displayQuery.trim());
+            // Leaving with Tab must close the list too, or it stays on top of Save.
+            setOpen(false);
+            setListRect(null);
+            setDraft(null);
           }}
         />
       </div>

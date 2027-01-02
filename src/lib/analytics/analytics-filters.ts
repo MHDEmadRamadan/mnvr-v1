@@ -1,3 +1,4 @@
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
 import type { IssueQueryFilters } from "@/types/issue";
 
 export function serializeAnalyticsFilters(filters: IssueQueryFilters): string {
@@ -57,12 +58,13 @@ export function describeIssueQueryFilters(filters: IssueQueryFilters): string[] 
   if (ssd) lines.push(`SSD: ${ssd}`);
   const other = formatFilterValues(filters.otherIssue);
   if (other) lines.push(`Other: ${other}`);
+  if (filters.visitStatus) lines.push(`Visit status: ${visitStatusLabel(filters.visitStatus)}`);
   if (filters.jordanReported === true) lines.push("Jordan: Reported");
   if (filters.jordanReported === false) lines.push("Jordan: Not reported");
   const jordanReviewedBy = formatFilterValues(filters.jordanReviewedBy);
   if (jordanReviewedBy) lines.push(`Jordan Reviewed By: ${jordanReviewedBy}`);
   if (filters.createdBy?.trim()) lines.push(`Created By: ${filters.createdBy.trim()}`);
-  if (filters.createdById?.trim()) lines.push("Employee identity: exact created_by");
+  if (filters.createdById?.trim()) lines.push("One employee");
   if (filters.editedBy?.trim()) lines.push(`Edited By: ${filters.editedBy.trim()}`);
   if (filters.ssd) lines.push(`SSD status: ${filters.ssd}`);
   if (filters.motherboard) lines.push(`MB status: ${filters.motherboard}`);

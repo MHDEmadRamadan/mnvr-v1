@@ -115,11 +115,22 @@ describe("issues export pipeline", () => {
     assert.equal(sheet.D1, "Description");
   });
 
-  it("represents empty values as blank strings", () => {
-    const issue = sampleIssue({ motherboardIssue: "", sshStatus: null, pmmSoftware: null });
+  it("keeps empty text blank, names missing readings and leaves missing numbers blank", () => {
+    const issue = sampleIssue({ motherboardIssue: "", sshStatus: null, pmmSoftware: null, diskHealth: null, powerOnHours: null });
     assert.equal(formatExportCell(issue, "motherboardIssue"), "");
-    assert.equal(formatExportCell(issue, "sshStatus"), "");
-    assert.equal(formatExportCell(issue, "pmmSoftware"), "");
+    assert.equal(formatExportCell(issue, "sshStatus"), "Not recorded");
+    assert.equal(formatExportCell(issue, "pmmSoftware"), "Not recorded");
+    assert.equal(formatExportCell(issue, "diskHealth"), "Not recorded");
+    assert.equal(formatExportCell(issue, "powerOnHours"), "");
+    assert.equal(formatExportCell(sampleIssue({ powerOnHours: 0 }), "powerOnHours"), 0);
+    assert.equal(formatExportCell(sampleIssue({ diskHealth: false }), "diskHealth"), "Unhealthy");
+  });
+
+  it("marks readings that fit no single visit, section by section", () => {
+    const issue = sampleIssue({ unknownSections: ["storage"], diskHealth: null, powerOnHours: null, sshStatus: true });
+    assert.equal(formatExportCell(issue, "diskHealth"), "Visit unknown");
+    assert.equal(formatExportCell(issue, "powerOnHours"), "");
+    assert.equal(formatExportCell(issue, "sshStatus"), "Yes");
   });
 
   it("keeps numeric repeat count as a number for Excel typing", () => {

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Issue } from "@/types/issue";
 import type { AnalyticsDrill } from "@/types/analytics";
+import { toUserMessage } from "@/lib/user-error";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   defaultFilterState,
@@ -20,7 +21,10 @@ import {
 import { describeIssueQueryFilters } from "@/lib/analytics/analytics-filters";
 import type { EmployeeMetrics } from "@/lib/analytics/employee-metrics";
 import { UNASSIGNED_EMPLOYEE_LABEL } from "@/lib/analytics/employee-metrics";
-import { IssueFilters } from "@/components/IssueFilters";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
+import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import { EmployeeRankingTable } from "@/components/analytics/InvestigationPanels";
 import { AnalyticsIssuesResultTable } from "@/components/analytics/AnalyticsIssuesResultTable";
@@ -30,6 +34,7 @@ import { IssuePagination } from "@/components/IssuePagination";
 import { dashboardPanel, dashboardSelect } from "@/components/issues/dashboard-ui";
 import { copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import { Toasts } from "@/components/Toasts";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 
 const PAGE_SIZE = 25;
@@ -77,6 +82,8 @@ function EmployeesPageInner() {
   const [metrics, setMetrics] = useState<EmployeeMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
   const [employeeOptions, setEmployeeOptions] = useState<{ id: string; name: string }[]>([]);
 
   const [activeDrill, setActiveDrill] = useState<AnalyticsDrill>(EMPTY_DRILL);
@@ -84,8 +91,10 @@ function EmployeesPageInner() {
   const [issueItems, setIssueItems] = useState<Issue[]>([]);
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
-  const { toasts, pushToast } = useToasts();
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [issuesAttempt, setIssuesAttempt] = useState(0);
+  const { toasts, pushToast, dismissToast } = useToasts();
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast);
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
   const drillKey = useMemo(() => JSON.stringify(activeDrill), [activeDrill]);
@@ -101,21 +110,21 @@ function EmployeesPageInner() {
     const top = metrics.topResolver;
     const topMonth = metrics.topResolverThisMonth;
     return [
-      `Total Issues: ${s.totalIssues}`,
-      `Issues This Month (${metrics.monthLabels.thisMonth}): ${s.thisMonth}`,
+      `Total issues: ${s.totalIssues}`,
+      `Issues this month (${metrics.monthLabels.thisMonth}): ${s.thisMonth}`,
       `Previous Month (${metrics.monthLabels.previousMonth}): ${s.previousMonth}`,
       `Employees: ${s.employeeCount}`,
       top
-        ? `Top Resolver: ${top.name} (${top.allTime} all-time, ${top.thisMonth} this month)`
-        : "Top Resolver: —",
+        ? `Most records created: ${top.name} (${top.allTime} all-time, ${top.thisMonth} this month)`
+        : "Most records created: —",
       topMonth
-        ? `Top Resolver This Month: ${topMonth.name} (${topMonth.thisMonth})`
-        : "Top Resolver This Month: —",
+        ? `Most records this month: ${topMonth.name} (${topMonth.thisMonth})`
+        : "Most records this month: —",
       `Active result: ${activeDrill.title}`,
       `Result rows: ${issueTotal}`,
       ...metrics.ranking.map(
         (row) =>
-          `#${row.rank} ${row.name}: all-time ${row.allTime}, this month ${row.thisMonth}, prev ${row.previousMonth}, MoM ${row.momChange == null ? "n/a" : `${row.momChange}%`}, ${row.percentOfTotal}% of total`,
+          `#${row.rank} ${row.name}: all-time ${row.allTime}, this month ${row.thisMonth}, prev ${row.previousMonth}, change ${row.momChange == null ? "n/a" : `${row.momChange}%`}, ${row.percentOfTotal}% of total`,
       ),
     ];
   }, [metrics, activeDrill.title, issueTotal]);
@@ -145,7 +154,7 @@ function EmployeesPageInner() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load employee metrics");
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
           setActiveDrill(EMPTY_DRILL);
         }
@@ -156,13 +165,14 @@ function EmployeesPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   useEffect(() => {
-    if (!isAdmin || loading) return;
+    if (!isAdmin || loading || !ready) return;
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading issue list for active drill */
     setIssuesLoading(true);
+    setIssuesError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
@@ -171,8 +181,9 @@ function EmployeesPageInner() {
           setIssueItems(result.items);
           setIssueTotal(result.total);
         }
-      } catch {
+      } catch (e) {
         if (!cancelled) {
+          setIssuesError(toUserMessage(e, "Try again in a moment."));
           setIssueItems([]);
           setIssueTotal(0);
         }
@@ -183,7 +194,7 @@ function EmployeesPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, loading, drillKey, activeDrill, issuePage, getAccessToken]);
+  }, [isAdmin, loading, ready, issuesAttempt, drillKey, activeDrill, issuePage, getAccessToken]);
 
   const openDrill = useCallback((drill: AnalyticsDrill) => {
     setActiveDrill(drill);
@@ -198,12 +209,6 @@ function EmployeesPageInner() {
     },
     [router],
   );
-
-  function resetFilters() {
-    setSelectedEmployeeId("");
-    setFilters(defaultFilterState());
-    setIssuePage(1);
-  }
 
   function onFiltersChange(next: IssuesFilterState) {
     if (next.createdBy.trim() !== filters.createdBy.trim()) {
@@ -243,20 +248,13 @@ function EmployeesPageInner() {
 
   return (
     <div className="space-y-6">
-      <section className={`${dashboardPanel} space-y-3 p-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Employee Resolution
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Issues resolved per employee. Ownership is{" "}
-              <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">created_by</code> — the
-              employee who creates the issue is the employee who resolves it.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <AnalyticsPrintExportBar
+      <AnalyticsFilterPanel
+        title="Work by employee"
+        description="Issues counted for the person who created the record."
+        filters={filters}
+        onChange={onFiltersChange}
+        actions={
+          <AnalyticsPrintExportBar
               drill={activeDrill}
               filterSummary={filterSummary}
               summaryLines={summaryLines}
@@ -265,17 +263,14 @@ function EmployeesPageInner() {
               onError={(msg) => pushToast("error", msg)}
               onSuccess={(msg) => pushToast("success", msg)}
             />
-            <button
-              type="button"
-              className="analytics-no-print rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"
-              onClick={resetFilters}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-        <div className="analytics-no-print flex flex-wrap items-end gap-3">
-          <label className="block min-w-[16rem] text-xs font-medium text-zinc-600 dark:text-zinc-300">
+        }
+        scannedIssues={metrics.scannedIssues}
+        truncated={metrics.truncated}
+        error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
+      >
+        <label className="block max-w-xs text-xs font-medium text-ink-soft">
             Employee
             <select
               className={`${dashboardSelect} mt-1`}
@@ -283,7 +278,7 @@ function EmployeesPageInner() {
               onChange={(e) => selectEmployee(e.target.value)}
               disabled={loading}
             >
-              <option value="">All Employees</option>
+              <option value="">All employees</option>
               {employeeOptions
                 .filter((row) => row.name !== UNASSIGNED_EMPLOYEE_LABEL)
                 .map((row) => (
@@ -293,29 +288,9 @@ function EmployeesPageInner() {
                 ))}
             </select>
           </label>
-        </div>
-        <div className="analytics-no-print">
-          <IssueFilters value={filters} onChange={onFiltersChange} />
-        </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Filters apply live (same engine as Issues). Every KPI, ranking row, and drill uses this
-          filtered dataset — including This Month / custom date ranges.
-          {metrics.truncated
-            ? ` Scan capped at ${metrics.scannedIssues.toLocaleString()} rows.`
-            : null}
-        </p>
-        {filterSummary.length > 0 ? (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Active scope: {filterSummary.join(" · ")}
-          </p>
-        ) : null}
-      </section>
+      </AnalyticsFilterPanel>
 
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          {error}
-        </div>
-      ) : null}
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <InvestigationMetricCards metrics={metricCards} loading={loading} onSelect={openDrill} />
 
@@ -328,8 +303,8 @@ function EmployeesPageInner() {
 
       {metrics.trustNotes.length > 0 ? (
         <section className={`${dashboardPanel} space-y-2 p-4`}>
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Data notes</h3>
-          <ul className="list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-300">
+          <h3 className="text-sm font-semibold text-ink">Data notes</h3>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-ink-soft">
             {metrics.trustNotes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -340,14 +315,14 @@ function EmployeesPageInner() {
       <section id="employee-results" className={`${dashboardPanel} space-y-3 p-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-ink-muted">
               {activeDrill.breadcrumb.join(" → ")}
             </p>
-            <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+            <h3 className="mt-1 text-lg font-semibold text-ink">
               {activeDrill.title}
             </h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {issueTotal.toLocaleString()} underlying issue
+            <p className="mt-1 text-xs text-ink-muted">
+              {issueTotal.toLocaleString()} issue
               {issueTotal === 1 ? "" : "s"}
               {activeDrill.trustNote ? ` · ${activeDrill.trustNote}` : ""}
             </p>
@@ -355,18 +330,31 @@ function EmployeesPageInner() {
           <button
             type="button"
             onClick={() => openFullWorkspace(activeDrill)}
-            className="analytics-no-print text-sm font-medium text-blue-700 dark:text-blue-300"
+            className="analytics-no-print text-sm font-medium text-accent"
           >
-            Open full result workspace →
+            Open as a full page
           </button>
         </div>
-        <AnalyticsIssuesResultTable
-          items={issueItems}
-          loading={issuesLoading || loading}
-          page={issuePage}
-          pageSize={PAGE_SIZE}
-          onView={setViewIssue}
-        />
+        {issuesError ? (
+          <Alert
+            title="The records could not be loaded"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setIssuesAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          >
+            {issuesError}
+          </Alert>
+        ) : (
+          <AnalyticsIssuesResultTable
+            items={issueItems}
+            loading={issuesLoading || loading}
+            page={issuePage}
+            pageSize={PAGE_SIZE}
+            onView={setViewIssue}
+          />
+        )}
         <div className="analytics-no-print">
           <IssuePagination
             page={issuePage}
@@ -378,21 +366,23 @@ function EmployeesPageInner() {
           />
         </div>
       </section>
+      </AnalyticsBody>
 
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        onChanged={onLifecycleChange}
         onClose={() => setViewIssue(null)}
         onCopy={async (issue) => {
           try {
             await copyMaintenanceRecordToClipboard(issue);
             pushToast("success", "Copied maintenance record");
           } catch (e) {
-            pushToast("error", e instanceof Error ? e.message : "Copy failed");
+            pushToast("error", toUserMessage(e, "Copy failed"));
           }
         }}
       />
-      <Toasts toasts={toasts} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
@@ -400,7 +390,7 @@ function EmployeesPageInner() {
 export default function EmployeesAnalyticsPage() {
   return (
     <Suspense
-      fallback={<div className={`${dashboardPanel} p-6 text-sm text-zinc-500`}>Loading…</div>}
+      fallback={<div className={`${dashboardPanel} p-6 text-sm text-ink-muted`}>Loading…</div>}
     >
       <EmployeesPageInner />
     </Suspense>

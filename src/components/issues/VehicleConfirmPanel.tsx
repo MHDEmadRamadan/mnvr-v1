@@ -1,0 +1,64 @@
+"use client";
+
+import { Checkbox } from "@/components/ui/checkbox";
+import type { VehicleConfirmationRequest } from "@/lib/maintenance-record-rpc";
+
+function describe(request: VehicleConfirmationRequest): { label: string; effect: string } {
+  switch (request.kind) {
+    case "new_vehicle":
+      return {
+        label: `Create ${request.vehicle} as a new vehicle`,
+        effect: "This number is not in the system yet. No existing vehicle is renamed.",
+      };
+    case "move_device":
+      return {
+        label: `Move this device from ${request.from_vehicle ?? "its vehicle"} to ${request.vehicle}`,
+        effect: "The device changes vehicle from now on. Its other records keep the vehicle they were saved with.",
+      };
+    case "record_only":
+      return {
+        label: `Save ${request.vehicle} on this record only`,
+        effect: "No device moves to another vehicle, and other records do not change.",
+      };
+  }
+}
+
+/** Questions the database asked before changing a vehicle. Saving stays off until each one is ticked. */
+export function VehicleConfirmPanel({
+  requests,
+  confirmed,
+  onConfirm,
+}: {
+  requests: VehicleConfirmationRequest[];
+  confirmed: Record<string, boolean>;
+  onConfirm: (kind: VehicleConfirmationRequest["kind"], value: boolean) => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="space-y-3 rounded-lg border border-warn-line bg-warn-soft px-4 py-3"
+    >
+      <p className="text-sm font-semibold text-warn">
+        Nothing is saved yet. Please confirm the vehicle change, then save again.
+      </p>
+      {requests.map((request) => {
+        const { label, effect } = describe(request);
+        const id = `confirm-${request.kind}`;
+        return (
+          <label key={request.kind} htmlFor={id} className="flex cursor-pointer items-start gap-2.5">
+            <Checkbox
+              id={id}
+              className="mt-0.5"
+              checked={Boolean(confirmed[request.kind])}
+              onChange={(e) => onConfirm(request.kind, e.target.checked)}
+            />
+            <span className="text-sm text-ink">
+              <span className="font-medium">{label}</span>
+              <span className="block text-xs text-ink-soft">{effect}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}

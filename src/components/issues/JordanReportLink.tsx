@@ -11,11 +11,9 @@ type JordanReportLinkProps = {
 
 const linkClass = [
   "inline-flex max-w-full items-center truncate rounded-full px-2.5 py-0.5 text-xs font-medium",
-  "bg-sky-500/10 text-sky-800 ring-1 ring-sky-500/20",
-  "hover:bg-sky-500/15 hover:ring-sky-500/30",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1",
-  "dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30",
-  "dark:hover:bg-sky-500/25 dark:focus-visible:ring-offset-zinc-950",
+  "bg-info-soft text-info ring-1 ring-info-line",
+  "hover:bg-info-soft hover:ring-info-line",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info-line focus-visible:ring-offset-1",
   "no-underline",
 ].join(" ");
 

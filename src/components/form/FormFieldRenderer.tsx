@@ -7,7 +7,7 @@ import { ComboboxField } from "@/components/form/ComboboxField";
 import { TextField } from "@/components/form/TextField";
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { IntField, FloatField } from "@/components/form/NumericFields";
-import { BoolField } from "@/components/form/BoolField";
+import { BoolField, RecordedBoolField } from "@/components/form/BoolField";
 import { EnumField } from "@/components/form/EnumField";
 import { ReplacementChangeToggleField } from "@/components/form/ReplacementChangeToggleField";
 import { SummarySsdField } from "@/components/form/SummarySsdField";
@@ -20,6 +20,8 @@ type FormFieldRendererProps = {
   getComboboxOptions: (field: MaintenanceFormFieldConfig, currentValue?: string | null) => string[];
   /** Optional non-blocking hints keyed by form field (e.g. vehicle / IMEI existence). */
   fieldHints?: Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>;
+  /** Why this field can no longer change (yes / no fields only). */
+  locked?: string;
 };
 
 export function FormFieldRenderer({
@@ -29,6 +31,7 @@ export function FormFieldRenderer({
   onChange,
   getComboboxOptions,
   fieldHints,
+  locked,
 }: FormFieldRendererProps) {
   const error = errors[field.key];
   const fieldKey = field.key;
@@ -111,8 +114,23 @@ export function FormFieldRenderer({
       return (
         <BoolField
           label={field.label}
+          disabled={Boolean(locked)}
+          hint={locked ?? field.helperText}
           checked={values[field.key] as boolean}
           onChange={set(field.key) as (v: boolean) => void}
+          error={error}
+          className={field.className}
+          fieldKey={fieldKey}
+        />
+      );
+
+    case "recorded-boolean":
+      return (
+        <RecordedBoolField
+          label={field.label}
+          value={values[field.key] as boolean | null}
+          onChange={set(field.key) as (v: boolean | null) => void}
+          labels={field.booleanLabels}
           error={error}
           className={field.className}
           fieldKey={fieldKey}
@@ -150,8 +168,8 @@ export function FormFieldRenderer({
       return (
         <IntField
           label={field.label}
-          value={values[field.key] as number}
-          onChange={set(field.key) as (v: number) => void}
+          value={values[field.key] as number | null}
+          onChange={set(field.key) as (v: number | null) => void}
           error={error}
           required={field.required}
           className={field.className}

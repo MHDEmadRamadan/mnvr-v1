@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { BrandMark } from "@/components/layout/Brand";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_PATHS = new Set(["/login"]);
@@ -34,7 +35,7 @@ export function AuthGate({ children }: AuthGateProps) {
     if (loading || initError) return;
 
     if (!isAuthenticated && !isPublic) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
       return;
     }
 
@@ -55,21 +56,24 @@ export function AuthGate({ children }: AuthGateProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Loading session…</p>
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <div role="status" className="flex flex-col items-center gap-3">
+          <BrandMark className="h-10 w-10 animate-pulse" />
+          <p className="text-sm text-ink-muted">Opening DevicePulse…</p>
+        </div>
       </div>
     );
   }
 
   if (initError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
-        <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900">
-          <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Session error</h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{initError}</p>
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+        <div className="w-full max-w-md rounded-lg border border-line bg-surface p-8 text-center">
+          <h1 className="text-lg font-semibold text-ink">You could not be signed in</h1>
+          <p className="mt-2 text-sm text-ink-soft">{initError}</p>
           <div className="mt-6 flex justify-center gap-3">
             <Button type="button" onClick={retryInit}>
-              Retry
+              Try again
             </Button>
             <Button type="button" variant="secondary" onClick={() => void signOut()}>
               Sign out

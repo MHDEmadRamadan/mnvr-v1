@@ -4,10 +4,12 @@
  * Excel presentation (styles) lives in export-xlsx.ts — same IssueExportTable as CSV.
  */
 
-import type { Issue } from "@/types/issue";
+import type { Issue, ReadingSection } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
+import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 import type { IssueExcelMeta } from "@/lib/issues/export-xlsx";
 
 export type { IssueExcelMeta };
@@ -15,51 +17,6 @@ export type { IssueExcelMeta };
 export type IssueExportFormat = "csv" | "xlsx";
 
 export type IssueExportScope = "selected" | "filtered";
-
-/** Professional CSV/Excel headers keyed by table column id. */
-export const ISSUE_EXPORT_HEADERS: Record<string, string> = {
-  vehicleNumber: "Vehicle",
-  deviceImei: "IMEI",
-  repeatCount: "Repeat Count",
-  deviceTickets: "Tickets",
-  softwareVersion: "Software Version",
-  flespiStatus: "Flespi Status",
-  screenStatus: "Screen Status",
-  dotMatrixStatus: "Dotmatrix Status",
-  sshStatus: "SSH Status",
-  pmmSoftware: "PMM Software",
-  issueType: "Issue Type",
-  motherboardIssue: "Motherboard Issue",
-  pmmIssue: "PMM Issue",
-  ssdIssue: "SSD Issue",
-  otherIssue: "Other Issue",
-  motherboardType: "Motherboard Type",
-  pmmType: "PMM Type",
-  ssdType: "SSD Type",
-  diskHealth: "Disk Health",
-  powerOnHours: "Power On Hours",
-  powerCycles: "Power Cycles",
-  powerOffCount: "Power Off Count",
-  lifetime: "Lifetime",
-  summarySsd: "SSD Summary",
-  ssd: "SSD Replacement",
-  motherboard: "Motherboard Replacement",
-  sataCable: "SATA Cable",
-  imeiChanged: "IMEI Changed",
-  simChanged: "SIM Changed",
-  deviceChanged: "Device Changed",
-  pmmReplaced: "PMM Replaced",
-  createdByName: "Created By",
-  editedByName: "Edited By",
-  editedAt: "Edited At",
-  createdAt: "Created At",
-  description: "Description",
-  jordanReported: "Reported to Jordan",
-  jordanReviewedBy: "Jordan Reviewed By",
-  jordanReportedAt: "Jordan Report Date",
-  jordanReportNote: "Jordan Report Note",
-  jordanReportUrl: "Jordan Report URL",
-};
 
 const INTERNAL_COLUMN_IDS = new Set(["_rowNum"]);
 
@@ -93,13 +50,49 @@ function numberOrEmpty(value: number | null | undefined): string | number {
   return value;
 }
 
+export const NOT_RECORDED = "Not recorded";
+export const VISIT_UNKNOWN = "Visit unknown";
+
+/** Reading columns by section. Counts are left out: an unknown number stays an empty cell. */
+const TEXT_READING_SECTION: Record<string, ReadingSection> = {
+  softwareVersion: "deviceStatus",
+  flespiStatus: "deviceStatus",
+  screenStatus: "deviceStatus",
+  dotMatrixStatus: "deviceStatus",
+  sshStatus: "deviceStatus",
+  pmmSoftware: "deviceStatus",
+  motherboardType: "hardware",
+  pmmType: "hardware",
+  ssdType: "storage",
+  diskHealth: "storage",
+  summarySsd: "storage",
+  ssd: "replacements",
+  motherboard: "replacements",
+  sataCable: "replacements",
+  imeiChanged: "replacements",
+  simChanged: "replacements",
+  deviceChanged: "replacements",
+  pmmReplaced: "replacements",
+};
+
 /** Cell value for export (string or number for Excel typing). */
 export function formatExportCell(row: Issue, colId: string): string | number {
+  const section = TEXT_READING_SECTION[colId];
+  if (section && row.unknownSections?.includes(section)) return VISIT_UNKNOWN;
+  const value = formatStoredCell(row, colId);
+  return section && value === exportEmpty() ? NOT_RECORDED : value;
+}
+
+function formatStoredCell(row: Issue, colId: string): string | number {
   switch (colId) {
     case "vehicleNumber":
       return textOrEmpty(row.vehicleNumber);
     case "deviceImei":
       return textOrEmpty(row.deviceImei);
+    case "visitStatus":
+      return visitStatusLabel(row.visitStatus);
+    case "closureReason":
+      return textOrEmpty(row.closureReason);
     case "repeatCount":
       return numberOrEmpty(row.repeatCount);
     case "deviceTickets":
@@ -213,9 +206,14 @@ export function buildIssueExportTable(
   return { headers, columnIds, rows: dataRows };
 }
 
+/** Excel runs a CSV cell that starts like a formula. A leading apostrophe makes it plain text; real numbers are left alone. */
+function defuseFormula(s: string): string {
+  return /^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-]?[\d.,\s]*$/.test(s)) ? `'${s}` : s;
+}
+
 /** RFC 4180 escaping; wraps fields containing commas, quotes, or newlines. */
 export function escapeCsvField(value: string | number): string {
-  const s = value == null ? "" : String(value);
+  const s = value == null ? "" : typeof value === "number" ? String(value) : defuseFormula(value);
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }

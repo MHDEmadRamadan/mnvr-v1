@@ -1,0 +1,35 @@
+# Rules that only make sense in this project. General security rules are left to GitHub CodeQL.
+rules:
+  - id: service-role-key-outside-admin-client
+    languages: [typescript]
+    severity: ERROR
+    message: The service-role key skips every database rule. Only src/lib/supabase-admin.ts may read it.
+    pattern-regex: (env\.|\[["']|Env\(["'])SUPABASE_SERVICE_ROLE_KEY|service_role
+    paths:
+      include: [src/]
+      exclude: [src/lib/supabase-admin.ts, "*.test.ts"]
+  - id: admin-client-in-browser-code
+    languages: [typescript]
+    severity: ERROR
+    message: Code that runs in the browser must not import the service-role client.
+    patterns:
+      - pattern-either:
+          - pattern: import $X from "$M"
+          - pattern: import { $X } from "$M"
+      - pattern-inside: |
+          "use client";
+          ...
+      - metavariable-regex: { metavariable: $M, regex: .*supabase-admin$ }
+    paths: { include: [src/] }
+  - id: raw-html
+    languages: [typescript]
+    severity: WARNING
+    message: Raw HTML skips React's escaping. Use plain text, or explain why the value can never come from a user.
+    pattern: <$T dangerouslySetInnerHTML={...} />
+    paths: { include: [src/], exclude: [src/components/ThemeInit.tsx] }
+  - id: production-project-in-code
+    languages: [generic]
+    severity: ERROR
+    message: This is the Production Supabase project. Code, tests and scripts take their address from the environment.
+    pattern-regex: xroyfmewdxuexilbycgi
+    paths: { include: [src/, scripts/, tests/, supabase/, .github/] }

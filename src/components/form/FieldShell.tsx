@@ -4,7 +4,7 @@ import type { EntityExistenceTone } from "@/lib/form-entity-hints";
 export type FieldShellVariant = "dashboard" | "auth";
 
 const authInput =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100";
+  "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/30";
 
 function ErrorIcon() {
   return (
@@ -29,7 +29,7 @@ function HintDot({ tone }: { tone: EntityExistenceTone }) {
       aria-hidden="true"
       className={[
         "mt-0.5 h-2 w-2 shrink-0 rounded-full",
-        tone === "new" ? "bg-emerald-500 dark:bg-emerald-400" : "bg-sky-500 dark:bg-sky-400",
+        tone === "new" ? "bg-ok" : "bg-info",
       ].join(" ")}
     />
   );
@@ -67,10 +67,10 @@ export function FieldShell({
   const hasError = Boolean(error);
   const hintClass =
     hintTone === "new"
-      ? "text-emerald-700 dark:text-emerald-400"
+      ? "text-ok"
       : hintTone === "existing"
-        ? "text-sky-700 dark:text-sky-400"
-        : "text-zinc-500 dark:text-zinc-400";
+        ? "text-info"
+        : "text-ink-muted";
 
   return (
     <div className={["block", className ?? ""].join(" ")} data-field-key={fieldKey}>
@@ -79,14 +79,14 @@ export function FieldShell({
           htmlFor={controlId}
           className={[
             "mb-1 flex items-center gap-1 text-xs font-medium",
-            hasError ? "text-red-600 dark:text-red-400" : variant === "auth"
-              ? "text-gray-700 dark:text-gray-300"
-              : "text-zinc-600 dark:text-zinc-300",
+            hasError ? "text-bad" : variant === "auth"
+              ? "text-ink-soft"
+              : "text-ink-soft",
           ].join(" ")}
         >
           <span>{label}</span>
           {required ? (
-            <span className="text-red-600 dark:text-red-400" aria-hidden="true">
+            <span className="text-bad" aria-hidden="true">
               *
             </span>
           ) : null}
@@ -104,7 +104,7 @@ export function FieldShell({
         <p
           id={errorId}
           role="alert"
-          className="mt-1 flex items-start gap-1 text-xs text-red-600 dark:text-red-400"
+          className="mt-1 flex items-start gap-1 text-xs text-bad"
         >
           <ErrorIcon />
           <span>{error}</span>
@@ -118,6 +118,6 @@ export function inputClass(hasError?: string, variant: FieldShellVariant = "dash
   const base = variant === "auth" ? authInput : dashboardInput;
   return [
     base,
-    hasError ? "border-red-500 ring-1 ring-red-500/30 dark:border-red-600 dark:ring-red-900/40" : "",
+    hasError ? "border-bad ring-1 ring-bad-line" : "",
   ].join(" ");
 }
