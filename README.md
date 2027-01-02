@@ -29,8 +29,12 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Releasing to Production
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Merging into `main` does not change the live site: `vercel.json` switches off automatic deployments for `main`. To release:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Merge the pull request into `main` and apply the database changes that it needs.
+2. In Vercel, open Deployments and find the newest preview of the merged pull request. Its code must be the same as `main`.
+3. Open its menu and choose Promote to Production. Vercel builds it again with the Production settings.
+
+If the release causes a problem, use Instant Rollback in Vercel. It does not undo database changes.
