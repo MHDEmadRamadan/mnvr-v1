@@ -223,7 +223,7 @@ function VisitsList() {
       {rows && rows.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
           <p>{more ? `Showing the newest ${rows.length} visits.` : `Showing all ${rows.length} visits${filtered ? " that match" : ""}.`}</p>
-          {more && <Button variant="secondary" size="sm" disabled={loadingMore} onClick={showOlder}>{loadingMore ? "Loading…" : "Show older visits"}</Button>}
+          {more && <Button variant="secondary" size="sm" disabled={loadingMore || loading} onClick={showOlder}>{loadingMore ? "Loading…" : "Show older visits"}</Button>}
         </div>
       )}
     </div>

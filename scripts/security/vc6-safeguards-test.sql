@@ -114,6 +114,7 @@ select pg_temp.must_fail('R4', 'another technician cannot use the id of an exist
 
 -- As the Admin: recycle bin ---------------------------------------------------
 select set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true) from fx;
+select public.grant_edit_exception(pg_temp.vid('p1'));
 select pg_temp.must_pass('D0', 'Admin deletes the oldest visit of the device', $q$ select public.soft_delete_visits(array[pg_temp.vid('p1')]) $q$);
 select pg_temp.check('D1', 'what only the deleted visit recorded leaves the profile', (x).source_visit_id = pg_temp.vid('p3') and (x).motherboard_model = 'M2'
   and (select count(*) from public.visit_snapshots where visit_id = pg_temp.vid('p1')) = 1) from (select pg_temp.dp('p1') x) q;
@@ -125,6 +126,7 @@ select pg_temp.check('D4', 'the technician does not, not even their own', count(
 select pg_temp.check('D5', 'nor anything recorded with them',
   (select count(*) from public.visit_snapshots where visit_id = pg_temp.vid('p1')) + (select count(*) from public.visit_replacements where visit_id = pg_temp.vid('p3'))
   + (select count(*) from public.visit_actions where visit_id = pg_temp.vid('p3')) + (select count(*) from public.visit_status_events where visit_id = pg_temp.vid('p1')) = 0);
+select pg_temp.check('D5b', 'nor the 24-hour exception given on it', count(*) = 0) from public.edit_exceptions where visit_id = pg_temp.vid('p1');
 select pg_temp.check('D6', 'other visits stay readable, with their details', (select count(*) from public.visits where id = pg_temp.vid('p2')) = 1
   and (select count(*) from public.visit_snapshots where visit_id = pg_temp.vid('p2')) = 1);
 reset role;

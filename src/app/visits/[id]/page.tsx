@@ -306,7 +306,8 @@ export default function VisitDetailPage() {
         </Card>
       )}
 
-      {isAdmin && (
+      {/* Not while editing: a status step changes the visit, and the open form could no longer be saved. */}
+      {isAdmin && !editing && (
         <Card title="Admin actions">
           <div className="flex flex-wrap items-center gap-2">
             {isDeleted ? (
