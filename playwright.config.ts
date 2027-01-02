@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests against a production build and the LOCAL Supabase. Start them with `npm run e2e`,
-// which builds the app with the local addresses first. They only read data, so they can run in parallel.
+// which builds the app with the local addresses first. All but one only read data, so they can run in parallel.
 const baseURL = process.env.APP_URL ?? "http://127.0.0.1:3100";
 if (!["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname)) throw new Error("These tests run on this machine only");
 
@@ -24,7 +24,10 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "sign-in", testMatch: /sign-in\.setup\.ts/ },
-    { name: "checks", testIgnore: /visual\.spec\.ts|\.setup\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["sign-in"] },
+    { name: "checks", testIgnore: /(visual|recycle-bin|lifecycle)\.spec\.ts|\.setup\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["sign-in"] },
+    // Changes a record, so it waits for the tests that only read. Running this project runs those as well.
+    { name: "changes", testMatch: /recycle-bin\.spec\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["checks"] },
+    { name: "lifecycle", testMatch: /lifecycle\.spec\.ts/, use: { ...devices["Desktop Chrome"] }, dependencies: ["changes"] },
     { name: "visual-desktop", ...visual, use: { ...devices["Desktop Chrome"], viewport: { width: 1360, height: 900 }, ...as("admin") } },
     { name: "visual-phone", ...visual, use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, ...as("admin") } },
   ],

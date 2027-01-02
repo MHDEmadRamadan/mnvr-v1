@@ -28,6 +28,8 @@ type MaintenanceRecordFormProps = {
   /** Set on failed submit to expand sections, scroll, and focus the first invalid field. */
   focusErrorKey?: string | null;
   onFocusErrorHandled?: () => void;
+  /** Fields that can no longer change, with the reason. */
+  lockedFields?: Partial<Record<keyof MaintenanceRecordFormValues, string>>;
 };
 
 function countSectionErrors(
@@ -52,6 +54,7 @@ export function MaintenanceRecordForm({
   fieldHints,
   focusErrorKey,
   onFocusErrorHandled,
+  lockedFields,
 }: MaintenanceRecordFormProps) {
   const baseId = useId();
   const [openSections, setOpenSections] = useState<Set<MaintenanceFormSectionId>>(
@@ -189,6 +192,7 @@ export function MaintenanceRecordForm({
                       onChange={onChange}
                       getComboboxOptions={getComboboxOptions}
                       fieldHints={fieldHints}
+                      locked={lockedFields?.[field.key]}
                     />
                   ))}
                 </div>

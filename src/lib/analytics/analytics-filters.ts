@@ -1,3 +1,4 @@
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
 import type { IssueQueryFilters } from "@/types/issue";
 
 export function serializeAnalyticsFilters(filters: IssueQueryFilters): string {
@@ -57,6 +58,7 @@ export function describeIssueQueryFilters(filters: IssueQueryFilters): string[] 
   if (ssd) lines.push(`SSD: ${ssd}`);
   const other = formatFilterValues(filters.otherIssue);
   if (other) lines.push(`Other: ${other}`);
+  if (filters.visitStatus) lines.push(`Visit status: ${visitStatusLabel(filters.visitStatus)}`);
   if (filters.jordanReported === true) lines.push("Jordan: Reported");
   if (filters.jordanReported === false) lines.push("Jordan: Not reported");
   const jordanReviewedBy = formatFilterValues(filters.jordanReviewedBy);

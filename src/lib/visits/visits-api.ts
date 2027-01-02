@@ -207,8 +207,6 @@ export async function getVisitDetail(visitId: string): Promise<VisitDetail> {
   };
 }
 
-export const createVisit = (payload: Record<string, unknown>, confirmNewDevice: boolean) =>
-  rpc<{ visit_id: string; device_created: boolean; already_saved?: boolean }>("create_visit", { p_payload: payload, p_confirm_new_device: confirmNewDevice });
 export const updateVisit = (visitId: string, payload: Record<string, unknown>) =>
   rpc<{ visit_id: string; edited_via: string; profile_updated: boolean }>("update_visit", { p_visit_id: visitId, p_payload: payload });
 export const grantEditException = (visitId: string) => rpc<{ expires_at: string }>("grant_edit_exception", { p_visit_id: visitId });

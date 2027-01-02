@@ -117,8 +117,8 @@ function VisitsList() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title={bin ? "Visits in the Recycle Bin" : "Maintenance visits"}
-        description={bin ? "Restore a visit to put it back in the list." : "One row for each visit, newest first."}
+        title={bin ? "Visits in the Recycle Bin" : "Earlier visits"}
+        description={bin ? "Restore a visit to put it back in the list." : "Visits recorded before Issues held the whole workflow. Record new visits in Issues."}
         actions={
           <>
             {isAdmin && (
@@ -126,7 +126,7 @@ function VisitsList() {
                 {bin ? "Back to visits" : "Recycle Bin"}
               </Button>
             )}
-            {!bin && <Link href="/visits/new" className={buttonClass()}><Icon name="plus" className="h-4 w-4" />New visit</Link>}
+            {!bin && <Link href="/issues" className={buttonClass("secondary")}>Go to Issues</Link>}
           </>
         }
       />
@@ -164,7 +164,7 @@ function VisitsList() {
           {filtered ? (
             <Button variant="secondary" size="sm" className="mt-4" onClick={() => (setSearch(""), show({ q: "", status: "" }))}>Show all visits</Button>
           ) : (
-            !bin && <p className="mt-1.5 text-sm text-ink-muted">Choose New visit to record the first one.</p>
+            !bin && <p className="mt-1.5 text-sm text-ink-muted">Record new visits in Issues.</p>
           )}
         </div>
       )}

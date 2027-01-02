@@ -189,7 +189,7 @@ export default function VisitDetailPage() {
       />
 
       {editing && lookups ? (
-        <VisitForm mode="update" initial={formFromSavedVisit(d)} lookups={lookups} busy={busy} onSubmit={saveEdit} onCancel={() => setEditing(false)} />
+        <VisitForm initial={formFromSavedVisit(d)} lookups={lookups} busy={busy} onSubmit={saveEdit} onCancel={() => setEditing(false)} />
       ) : (
         <>
           <Card title="Visit">

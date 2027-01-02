@@ -8,7 +8,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     title: "Maintenance",
     items: [
       { href: "/issues", label: "Issues", icon: "issues", exact: true },
-      ...(isVisitsV2Enabled() ? [{ href: "/visits", label: "Visits (new)", icon: "visits" as const }] : []),
+      ...(isVisitsV2Enabled() ? [{ href: "/visits", label: "Earlier visits", icon: "visits" as const }] : []),
       { href: "/analytics/command-center", label: "Analytics", icon: "chart", adminOnly: true, section: "/analytics" },
     ],
   },

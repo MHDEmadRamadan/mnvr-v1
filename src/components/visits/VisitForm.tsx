@@ -58,7 +58,6 @@ const ISSUE_SLOTS: Record<string, { slot: string; label: string }[]> = {
 };
 
 type Props = {
-  mode: "create" | "update";
   initial: VisitFormState;
   lookups: VisitLookups;
   busy: boolean;
@@ -66,7 +65,7 @@ type Props = {
   onCancel?: () => void;
 };
 
-export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: Props) {
+export function VisitForm({ initial, lookups, busy, onSubmit, onCancel }: Props) {
   const [f, setF] = useState<VisitFormState>(initial);
   const set = <K extends keyof VisitFormState>(k: K, v: VisitFormState[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -92,17 +91,16 @@ export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: 
       }}
     >
       <Section title="Visit">
-        <Field label="Device IMEI *">
+        <Field label="Device IMEI">
           <input
             className={input}
             name="imei"
             value={f.imei}
-            disabled={mode === "update"}
-            onChange={(e) => set("imei", e.target.value)}
-            autoComplete="off"
+            disabled
+            readOnly
           />
         </Field>
-        <Group label="Jordan Team informed *">
+        <Group label="Jordan Team informed">
           <div className="flex h-9 items-center gap-4 text-sm" role="radiogroup" aria-label="Jordan Team informed">
             {(["yes", "no"] as const).map((v) => (
               <label key={v} className="flex min-h-9 items-center gap-2 text-ink">
@@ -111,13 +109,13 @@ export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: 
                   name="is_jordan"
                   value={v}
                   checked={f.isJordan === v}
-                  disabled={mode === "update"}
-                  onChange={() => set("isJordan", v)}
+                  disabled
+                  readOnly
                 />
                 {v === "yes" ? "Yes" : "No"}
               </label>
             ))}
-            {mode === "update" && <span className="text-xs text-ink-muted">Fixed after the first Save</span>}
+            <span className="text-xs text-ink-muted">Fixed after the first Save</span>
           </div>
         </Group>
         <Field label="Vehicle number">

@@ -91,6 +91,7 @@ export function buildActiveFilterClauses(filters: IssueQueryFilters): ActiveIssu
   if (filters.jordanReported === true || filters.jordanReported === false) {
     clauses.push({ kind: "exact", key: "jordanReported", value: filters.jordanReported });
   }
+  if (filters.visitStatus) clauses.push({ kind: "exact", key: "visitStatus", value: filters.visitStatus });
   pushText("jordanReviewedBy", filters.jordanReviewedBy);
 
   if (filters.powerOnHoursMin != null || filters.powerOnHoursMax != null) {

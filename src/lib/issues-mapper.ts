@@ -41,6 +41,13 @@ export type IssueRow = {
   deleted_at?: string | null;
   deleted_by?: string | null;
   jordan_reported?: boolean | null;
+  visit_status?: string | null;
+  edit_window_ends_at?: string | null;
+  monitoring_ends_at?: string | null;
+  closed_at?: string | null;
+  closure_type?: string | null;
+  closure_reason?: string | null;
+  edit_exception_ends_at?: string | null;
   jordan_reviewed_by?: string | null;
   jordan_reported_at?: string | null;
   jordan_report_note?: string | null;
@@ -342,6 +349,13 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     ...mapReplacementReadings(replacements),
     unknownSections,
     sharedReadings,
+    visitStatus: (row.visit_status ?? null) as Issue["visitStatus"],
+    editWindowEndsAt: row.edit_window_ends_at ?? null,
+    monitoringEndsAt: row.monitoring_ends_at ?? null,
+    closedAt: row.closed_at ?? null,
+    closureType: (row.closure_type ?? null) as Issue["closureType"],
+    closureReason: nullableStr(row.closure_reason ?? null),
+    editExceptionEndsAt: row.edit_exception_ends_at ?? null,
     jordanReported: coerceDbBoolean(row.jordan_reported),
     jordanReviewedBy: nullableStr(row.jordan_reviewed_by ?? null),
     jordanReportedAt: row.jordan_reported_at ?? null,

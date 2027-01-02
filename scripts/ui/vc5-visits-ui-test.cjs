@@ -16,6 +16,8 @@ const rec = (id, d, ok, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${id.padEnd(4)} ${d}${detail ? "  [" + detail + "]" : ""}`);
 };
 const sql = (q) => execFileSync("psql", [DB, "-At", "-c", q], { encoding: "utf8" }).trim();
+/** A visit as the old New visit screen saved it. New visits are recorded in Issues now, so the screen is gone. */
+const create = (imei, note, vehicle) => sql(`begin; do $$ begin perform set_config('request.jwt.claims', json_build_object('sub', (select id from profiles where email='test.tech1@example.invalid'), 'role', 'authenticated')::text, true); set local role authenticated; perform create_visit(jsonb_build_object('imei', '${imei}', 'is_jordan', false, 'general_note', '${note}', 'vehicle_number', '${vehicle}'), true); end $$; commit;`);
 const visitOf = (imei, email, extra = "") =>
   sql(`select v.id from visits v join mnvr_devices d on d.id=v.device_id join profiles p on p.id=v.technician_id
        where d.imei='${imei}' and p.email='${email}' ${extra} order by v.first_saved_at limit 1`);
@@ -41,7 +43,7 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
 
   await t.goto(APP + "/visits"); await settle(t);
   const listText = await t.textContent("body");
-  rec("V1", "technician sees the visits list with the synthetic visits", /TEST-VC4-IMEI-0001/.test(listText) && /Visits \(new\)/.test(listText));
+  rec("V1", "technician sees the visits list with the synthetic visits", /TEST-VC4-IMEI-0001/.test(listText) && /Earlier visits/.test(listText));
   await t.screenshot({ path: shots + "/vc5-list.jpg", type: "jpeg", quality: 70 });
 
   const d4 = visitOf("TEST-VC4-IMEI-0004", "test.tech1@example.invalid");
@@ -50,28 +52,13 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
   rec("V2", "a reading never recorded is shown as “Not recorded”", nr > 0, `${nr} fields`);
   await t.screenshot({ path: shots + "/vc5-detail-not-recorded.jpg", type: "jpeg", quality: 70, fullPage: true });
 
-  // Unknown IMEI needs explicit confirmation.
   await t.goto(APP + "/visits/new"); await settle(t);
-  await t.getByLabel("Device IMEI *").fill(NEW_IMEI);
-  await t.getByRole("radio", { name: "No" }).check();
-  await t.getByLabel("Vehicle number").fill("TEST-VC5-VEH-1");
-  await t.getByLabel("General note").fill("VC-5 UI test visit");
-  await t.getByRole("button", { name: "Save" }).click();
-  const dlg = t.getByRole("dialog", { name: "Create new device" });
-  await dlg.waitFor({ timeout: 10000 }).catch(() => {});
-  const shown = await dlg.isVisible();
-  const devBefore = sql(`select count(*) from mnvr_devices where imei='${NEW_IMEI}'`);
-  rec("V3", "unknown IMEI asks for “Create New Device” and creates nothing yet", shown && devBefore === "0", `device rows=${devBefore}`);
-  await t.waitForTimeout(1200);
-  const box = await dlg.boundingBox();
-  rec("V3b", "the confirmation is scrolled into view, clear of the page header, after Save", !!box && box.y >= 56 && box.y < 900, box ? `y=${Math.round(box.y)}` : "no box");
-  await t.screenshot({ path: shots + "/vc5-create-new-device.jpg", type: "jpeg", quality: 70 });
-  rec("V3c", "the form is locked while the question is open", await t.getByLabel("Device IMEI *").isDisabled());
-  await dlg.getByRole("button", { name: "Create New Device" }).click();
-  await t.waitForURL(/\/visits\/[0-9a-f-]{36}$/, { timeout: 15000 }).catch(() => {});
-  const newId = (t.url().match(/[0-9a-f-]{36}$/) || [""])[0];
-  const row = newId ? sql(`select v.status||'|'||d.imei from visits v join mnvr_devices d on d.id=v.device_id where v.id='${newId}'`) : "";
-  rec("V4", "confirming creates the device and a Resolved Normal visit", row === `resolved|${NEW_IMEI}`, row);
+  rec("V3", "the old New visit address leads to Issues, the one place to record a visit", new URL(t.url()).pathname === "/issues" && (await t.getByRole("button", { name: "Add issue" }).count()) === 1, t.url());
+  create(NEW_IMEI, "VC-5 UI test visit", "TEST-VC5-VEH-1");
+  const newId = visitOf(NEW_IMEI, "test.tech1@example.invalid");
+  await t.goto(APP + "/visits"); await settle(t);
+  rec("V4", "the list offers no second way to record a visit", (await t.getByRole("link", { name: /new visit/i }).count()) === 0);
+  await t.goto(APP + "/visits/" + newId);
 
   // Own visit inside the window: edit, status untouched.
   await settle(t);

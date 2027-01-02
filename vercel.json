@@ -1,1 +1,8 @@
-{ "git": { "deploymentEnabled": { "claude/visits-v2-design": false } } }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  }
+}

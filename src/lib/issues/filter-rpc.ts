@@ -36,6 +36,7 @@ export const ISSUE_FILTER_RPC_KEYS = new Set([
   "deviceChanged",
   "pmmReplaced",
   "jordanReported",
+  "visitStatus",
   "jordanReviewedBy",
   "powerOnHoursMin",
   "powerOnHoursMax",
@@ -155,6 +156,7 @@ export function issueQueryFiltersToRpcPayload(
   setText("sataCable", filters.sataCable);
   setText("imeiChanged", filters.imeiChanged);
   setText("simChanged", filters.simChanged);
+  setText("visitStatus", filters.visitStatus);
   setText("createdBy", filters.createdBy);
   setText("editedBy", filters.editedBy);
   setText("createdFrom", filters.createdFrom);

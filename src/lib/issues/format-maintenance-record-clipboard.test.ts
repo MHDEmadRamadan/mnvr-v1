@@ -128,10 +128,8 @@ describe("formatMaintenanceRecordForClipboard", () => {
     assert.ok(text.startsWith("========================================\nMaintenance Record\n========================================"));
   });
 
-  it("formats status as Open/Resolved", () => {
-    assert.match(
-      formatMaintenanceRecordForClipboard(sampleIssue({ status: "resolved" })),
-      /Status\s+: Resolved/,
-    );
+  it("says the visit status, and that an older record has none", () => {
+    assert.match(formatMaintenanceRecordForClipboard(sampleIssue({ visitStatus: "monitoring" })), /Visit Status\s+: Monitoring/);
+    assert.match(formatMaintenanceRecordForClipboard(sampleIssue({ status: "resolved" })), /Visit Status\s+: No status/);
   });
 });
