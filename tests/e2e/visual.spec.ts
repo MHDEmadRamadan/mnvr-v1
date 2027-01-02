@@ -5,6 +5,15 @@ import { expect, open, test } from "./pages";
 // After a wanted design change, run `npm run e2e:visual:update` and review the new pictures in the pull request.
 async function picture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  // A table sets its column widths from its text, so a masked date still moves the columns when its length changes.
+  await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode.nodeValue ?? "";
+      const fixed = text.replace(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/, "$1Dec 31, 2026");
+      if (fixed !== text) walker.currentNode.nodeValue = fixed;
+    }
+  });
   await expect(page).toHaveScreenshot(`${name}.png`, {
     // These two change with the calendar.
     mask: [page.getByText("This month", { exact: true }).locator(".."), page.getByText(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)],
