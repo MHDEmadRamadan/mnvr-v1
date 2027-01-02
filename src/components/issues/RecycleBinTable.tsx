@@ -23,6 +23,8 @@ type RecycleBinTableProps = {
   onSortChange: (next: SortState) => void;
   onRestore: (issue: Issue) => void;
   onPermanentDelete: (issue: Issue) => void;
+  /** The list could not be loaded, so an empty table does not mean an empty bin. */
+  failed: boolean;
   filtered: boolean;
   onClearFilters: () => void;
 };
@@ -38,6 +40,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
   onSortChange,
   onRestore,
   onPermanentDelete,
+  failed,
   filtered,
   onClearFilters,
 }: RecycleBinTableProps) {
@@ -50,7 +53,7 @@ export const RecycleBinTable = memo(function RecycleBinTable({
           title={
             isRecycleBinRestoreEligible(row.deletedAt, new Date())
               ? "Restore to Issues"
-              : "Retention period ended — waiting for automatic permanent delete"
+              : "The 30 days are over. This issue will be removed automatically."
           }
           onClick={() => onRestore(row)}
         >
@@ -84,15 +87,17 @@ export const RecycleBinTable = memo(function RecycleBinTable({
       embedded
       renderCard={(row) => <IssueCard issue={row} />}
       cardSorts={RECYCLE_BIN_CARD_SORTS}
-      emptyTitle={filtered ? "No deleted issues match these filters" : "Recycle Bin is empty"}
+      emptyTitle={failed ? "Nothing to show yet" : filtered ? "No deleted issues match these filters" : "Recycle Bin is empty"}
       emptyAction={
-        filtered ? (
+        filtered && !failed ? (
           <Button variant="secondary" size="sm" onClick={onClearFilters}>
             Show all deleted issues
           </Button>
         ) : undefined
       }
-      emptyDescription="Deleted issues appear here for 30 days, then are permanently removed."
+      emptyDescription={
+        failed ? "Nothing was removed. Try again in a moment." : "Deleted issues appear here for 30 days, then are permanently removed."
+      }
     />
   );
 });

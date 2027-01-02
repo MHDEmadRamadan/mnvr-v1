@@ -13,10 +13,10 @@ export const FAILURE_CATEGORY_DEFS: {
   label: string;
   shortLabel: string;
 }[] = [
-  { field: "pmmIssue", label: "PMM Issues", shortLabel: "PMM" },
-  { field: "motherboardIssue", label: "Motherboard Issues", shortLabel: "M.B" },
-  { field: "ssdIssue", label: "SSD Issues", shortLabel: "SSD" },
-  { field: "otherIssue", label: "Other Issues", shortLabel: "Other" },
+  { field: "pmmIssue", label: "PMM issues", shortLabel: "PMM" },
+  { field: "motherboardIssue", label: "Motherboard issues", shortLabel: "Motherboard" },
+  { field: "ssdIssue", label: "SSD issues", shortLabel: "SSD" },
+  { field: "otherIssue", label: "Other issues", shortLabel: "Other" },
 ];
 
 export function fieldHasValue(issue: Issue, field: FailureCategoryField): boolean {

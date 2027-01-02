@@ -7,11 +7,14 @@ import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
 export function RankedEntityTable({
   title,
+  entityLabel,
   description,
   rows,
   onSelect,
 }: {
   title: string;
+  /** Column heading for what is ranked. */
+  entityLabel: string;
   description?: string;
   rows: RankedEntity[];
   onSelect: (drill: AnalyticsDrill) => void;
@@ -28,9 +31,9 @@ export function RankedEntityTable({
         <table className="min-w-full text-left text-sm">
           <thead className="bg-subtle text-xs text-ink-muted">
             <tr>
-              <th className="px-3 py-2">Entity</th>
+              <th className="px-3 py-2">{entityLabel}</th>
               <th className="px-3 py-2">Issues</th>
-              <th className="px-3 py-2">% of category</th>
+              <th className="px-3 py-2">Share</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -38,7 +41,7 @@ export function RankedEntityTable({
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-3 py-6 text-center text-ink-muted">
-                  No rows in this category.
+                  Nothing recorded for these filters.
                 </td>
               </tr>
             ) : (
@@ -53,7 +56,7 @@ export function RankedEntityTable({
                       onClick={() => onSelect(row.drill)}
                       className="rounded-md border border-line px-2 py-1 text-xs font-medium hover:bg-subtle"
                     >
-                      Investigate
+                      See records
                     </button>
                   </td>
                 </tr>
@@ -87,10 +90,10 @@ export function PhraseParetoTable({
         <table className="min-w-full text-left text-sm">
           <thead className="bg-subtle text-xs text-ink-muted">
             <tr>
-              <th className="px-3 py-2">Phrase</th>
+              <th className="px-3 py-2">Description</th>
               <th className="px-3 py-2">Count</th>
-              <th className="px-3 py-2">%</th>
-              <th className="px-3 py-2">Cum %</th>
+              <th className="px-3 py-2">Share</th>
+              <th className="px-3 py-2">Running total</th>
               <th className="px-3 py-2" />
             </tr>
           </thead>
@@ -98,7 +101,7 @@ export function PhraseParetoTable({
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-3 py-6 text-center text-ink-muted">
-                  No phrases recorded.
+                  No descriptions recorded.
                 </td>
               </tr>
             ) : (
@@ -116,7 +119,7 @@ export function PhraseParetoTable({
                       onClick={() => onSelect(row.drill)}
                       className="rounded-md border border-line px-2 py-1 text-xs font-medium hover:bg-subtle"
                     >
-                      Investigate
+                      See records
                     </button>
                   </td>
                 </tr>
@@ -144,12 +147,11 @@ export function MonthlyTrendBars({
       <h3 className="text-sm font-semibold text-ink">Monthly trend</h3>
       {insufficient ? (
         <p className="mt-2 text-xs text-warn">
-          Insufficient data for a strong trend signal (need ≥5 issues and ≥2 months with activity).
-          Bars remain clickable for period inspection.
+          Too few records to show a trend yet. It needs at least 5 issues across 2 months.
         </p>
       ) : (
         <p className="mt-1 text-xs text-ink-muted">
-          Click a month to open that period&apos;s underlying issues.
+          Choose a month to see its issues.
         </p>
       )}
       <ul className="mt-4 space-y-2">
@@ -256,7 +258,7 @@ export function EmployeeRankingTable({
                       onClick={() => onSelect(row.drill)}
                       className="rounded-md border border-line px-2 py-1 text-xs font-medium hover:bg-subtle"
                     >
-                      View issues
+                      See records
                     </button>
                   </td>
                 </tr>

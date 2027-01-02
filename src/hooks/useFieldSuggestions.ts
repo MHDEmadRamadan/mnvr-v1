@@ -1,5 +1,6 @@
 "use client";
 
+import { toUserMessage } from "@/lib/user-error";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MaintenanceFormFieldConfig } from "@/config/maintenance-form-config";
 import { mergeSuggestionsWithCurrentValue } from "@/lib/combobox-filter";
@@ -27,7 +28,7 @@ export function useFieldSuggestions(enabled = true) {
       setSuggestions(data);
     } catch (e) {
       if (gen !== loadGen.current) return;
-      setError(e instanceof Error ? e.message : "Failed to load suggestions");
+      setError(toUserMessage(e, "Suggestions could not be loaded. You can still type the value."));
     } finally {
       if (gen === loadGen.current) setLoading(false);
     }

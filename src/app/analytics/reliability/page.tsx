@@ -22,10 +22,12 @@ import type {
   ReliabilityPairRank,
 } from "@/lib/analytics/reliability-metrics";
 import { CHRONIC_REPEAT_THRESHOLD } from "@/lib/analytics/reliability-metrics";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
 import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import { AnalyticsPrintExportBar } from "@/components/analytics/AnalyticsPrintExportBar";
+import { formatDisplayDay } from "@/components/data-table/cells";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { Toasts } from "@/components/Toasts";
 import { useToasts } from "@/hooks/useToasts";
@@ -109,7 +111,7 @@ const EMPTY: ReliabilityMetrics = {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
-  return iso.slice(0, 10);
+  return formatDisplayDay(iso);
 }
 
 export default function ReliabilityPage() {
@@ -127,6 +129,8 @@ export default function ReliabilityPage() {
   const [metrics, setMetrics] = useState<ReliabilityMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
   const [selectedPairKey, setSelectedPairKey] = useState<string | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
 
@@ -166,7 +170,7 @@ export default function ReliabilityPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load reliability metrics"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
         }
       } finally {
@@ -176,21 +180,21 @@ export default function ReliabilityPage() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   const summaryCards = useMemo(() => {
     const s = metrics.summary;
     return [
       {
         id: "total",
-        label: "Total Issues",
+        label: "Total issues",
         value: s.totalIssues,
         trust: "trusted" as const,
         drill: s.drills.allIssues,
       },
       {
         id: "pairs",
-        label: "Unique Vehicle + IMEI Pairs",
+        label: "Vehicle and device pairs",
         value: s.uniquePairs,
         trust: "trusted" as const,
         trustNote: "Distinct vehicle + IMEI combinations in the filtered issue set.",
@@ -198,7 +202,7 @@ export default function ReliabilityPage() {
       },
       {
         id: "chronic",
-        label: "Chronic Pairs",
+        label: "Chronic pairs",
         value: s.chronicPairs,
         subtitle: `${CHRONIC_REPEAT_THRESHOLD} or more visits`,
         trust: "trusted" as const,
@@ -207,7 +211,7 @@ export default function ReliabilityPage() {
       },
       {
         id: "chronic-rate",
-        label: "Chronic Pair Rate",
+        label: "Chronic pair rate",
         value: `${s.chronicPairRate}%`,
         subtitle: "Chronic pairs ÷ unique pairs",
         trust: "trusted" as const,
@@ -215,14 +219,14 @@ export default function ReliabilityPage() {
       },
       {
         id: "chronic-issues",
-        label: "Issues in Chronic Pairs",
+        label: "Issues in chronic pairs",
         value: s.issuesFromChronicPairs,
         trust: "trusted" as const,
         drill: s.drills.chronicIssues,
       },
       {
         id: "chronic-share",
-        label: "Chronic Issue Share",
+        label: "Chronic issue share",
         value: `${s.chronicIssueShare}%`,
         subtitle: "Chronic-pair issues ÷ total issues",
         trust: "trusted" as const,
@@ -230,7 +234,7 @@ export default function ReliabilityPage() {
       },
       {
         id: "max-repeat",
-        label: "Max Repeat Count",
+        label: "Max repeat count",
         value: s.maxRepeatCount,
         trust: "trusted" as const,
         trustNote: "Most visits for one vehicle and device among the selected issues.",
@@ -242,13 +246,13 @@ export default function ReliabilityPage() {
   const summaryLines = useMemo(() => {
     const s = metrics.summary;
     return [
-      `Total Issues: ${s.totalIssues}`,
-      `Unique Pairs: ${s.uniquePairs}`,
-      `Chronic Pairs: ${s.chronicPairs}`,
-      `Chronic Pair Rate: ${s.chronicPairRate}%`,
-      `Issues in Chronic Pairs: ${s.issuesFromChronicPairs}`,
-      `Chronic Issue Share: ${s.chronicIssueShare}%`,
-      `Max Repeat Count: ${s.maxRepeatCount}`,
+      `Total issues: ${s.totalIssues}`,
+      `Unique pairs: ${s.uniquePairs}`,
+      `Chronic pairs: ${s.chronicPairs}`,
+      `Chronic pair rate: ${s.chronicPairRate}%`,
+      `Issues in chronic pairs: ${s.issuesFromChronicPairs}`,
+      `Chronic issue share: ${s.chronicIssueShare}%`,
+      `Max repeat count: ${s.maxRepeatCount}`,
     ];
   }, [metrics.summary]);
 
@@ -275,7 +279,11 @@ export default function ReliabilityPage() {
         scannedIssues={metrics.scannedIssues}
         truncated={metrics.truncated}
         error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
       />
+
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-ink">
@@ -334,8 +342,7 @@ export default function ReliabilityPage() {
         <section className={`${dashboardPanel} space-y-3 p-4`}>
           <h3 className="text-sm font-semibold">Vehicle issue concentration</h3>
           <p className="text-xs text-ink-muted">
-            Share of selected issues — not a vehicle failure rate. Distinct from vehicle+IMEI chronic
-            pairs.
+            Share of the selected issues. This is not a failure rate.
           </p>
           <ul className="space-y-2 text-sm">
             <li>
@@ -361,7 +368,7 @@ export default function ReliabilityPage() {
         <section className={`${dashboardPanel} space-y-3 p-4`}>
           <h3 className="text-sm font-semibold">IMEI issue concentration</h3>
           <p className="text-xs text-ink-muted">
-            Share of selected issues by device IMEI only by number of visits.
+            Share of the selected issues, counted per device.
           </p>
           <ul className="space-y-2 text-sm">
             <li>
@@ -405,11 +412,11 @@ export default function ReliabilityPage() {
                 <th className="px-3 py-2">Repeat</th>
                 <th className="px-3 py-2">Band</th>
                 <th className="px-3 py-2">PMM</th>
-                <th className="px-3 py-2">M.B</th>
+                <th className="px-3 py-2">Motherboard</th>
                 <th className="px-3 py-2">SSD</th>
                 <th className="px-3 py-2">Other</th>
                 <th className="px-3 py-2">Jordan</th>
-                <th className="px-3 py-2">Repl.</th>
+                <th className="px-3 py-2">Replaced</th>
                 <th className="px-3 py-2">First</th>
                 <th className="px-3 py-2">Last</th>
               </tr>
@@ -418,7 +425,7 @@ export default function ReliabilityPage() {
               {metrics.chronicRanking.length === 0 ? (
                 <tr>
                   <td colSpan={14} className="px-3 py-6 text-center text-ink-muted">
-                    No chronic pairs in this scope.
+                    No vehicle and device pair has this many visits.
                   </td>
                 </tr>
               ) : (
@@ -479,7 +486,7 @@ export default function ReliabilityPage() {
             {(
               [
                 ["PMM", selectedPair.pmm, selectedPair.drills.pmm],
-                ["M.B", selectedPair.motherboard, selectedPair.drills.motherboard],
+                ["Motherboard", selectedPair.motherboard, selectedPair.drills.motherboard],
                 ["SSD", selectedPair.ssd, selectedPair.drills.ssd],
                 ["Other", selectedPair.other, selectedPair.drills.other],
               ] as const
@@ -527,7 +534,7 @@ export default function ReliabilityPage() {
         <div className="overflow-x-auto">
           <table className="min-w-[28rem] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase text-ink-muted">
+              <tr className="border-b border-line text-left text-xs text-ink-muted">
                 <th className="py-2 pr-4">Category</th>
                 <th className="py-2 pr-4 text-right">All issues</th>
                 <th className="py-2 pr-4 text-right">Chronic-pair issues</th>
@@ -622,6 +629,7 @@ export default function ReliabilityPage() {
           ))}
         </ul>
       </section>
+      </AnalyticsBody>
 
       <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>

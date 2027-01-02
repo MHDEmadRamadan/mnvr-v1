@@ -5,6 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { validatePasswordChangeFields } from "@/lib/auth-validation";
 import { TextField } from "@/components/form/TextField";
 import { useFormFieldErrors } from "@/hooks/useFormFieldErrors";
+import { dashboardPanel } from "@/components/issues/dashboard-ui";
+import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 
 const PASSWORD_FIELD_ORDER = ["currentPassword", "newPassword", "confirmPassword"] as const;
@@ -78,21 +81,18 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="rounded-lg border border-line bg-surface p-6">
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
         <p className="text-sm text-ink-muted">Loading profile…</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="rounded-lg border border-line bg-surface p-6">
-        <h1 className="text-xl font-semibold text-ink">My profile</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          View your account details and update your password.
-        </p>
+    <div className="max-w-3xl space-y-4">
+      <PageHeader title="My profile" description="Your account details and password." />
 
-        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
+        <dl className="grid gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs font-medium text-ink-muted">
               Full name
@@ -103,7 +103,7 @@ export default function ProfilePage() {
             <dt className="text-xs font-medium text-ink-muted">
               Email
             </dt>
-            <dd className="mt-1 text-sm text-ink">{profile.email ?? "—"}</dd>
+            <dd className="mt-1 break-words text-sm text-ink">{profile.email ?? "—"}</dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-ink-muted">
@@ -114,13 +114,13 @@ export default function ProfilePage() {
         </dl>
       </div>
 
-      <div className="rounded-lg border border-line bg-surface p-6">
+      <div className={`${dashboardPanel} p-4 sm:p-6`}>
         <h2 className="text-sm font-semibold text-ink">Change password</h2>
         <p className="mt-1 text-sm text-ink-muted">
           Enter your current password to set a new one.
         </p>
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+        <form onSubmit={onSubmit} className="mt-6 max-w-md space-y-4" noValidate>
           <TextField
             label="Current password"
             type="password"
@@ -169,23 +169,9 @@ export default function ProfilePage() {
             disabled={submitting}
           />
 
-          {apiError ? (
-            <p
-              className="rounded-md bg-bad-soft px-3 py-2 text-sm text-bad"
-              role="alert"
-            >
-              {apiError}
-            </p>
-          ) : null}
+          {apiError ? <Alert title="Password not changed">{apiError}</Alert> : null}
 
-          {success ? (
-            <p
-              className="rounded-md bg-ok-soft px-3 py-2 text-sm text-ok"
-              role="status"
-            >
-              {success}
-            </p>
-          ) : null}
+          {success ? <Alert tone="ok">{success}</Alert> : null}
 
           <Button type="submit" disabled={submitting}>
             {submitting ? "Updating…" : "Update password"}

@@ -20,6 +20,9 @@ import {
 } from "@/lib/analytics/analytics-client";
 import { describeIssueQueryFilters, uniqueFilterSummaryLines } from "@/lib/analytics/analytics-filters";
 import type { JordanMetrics } from "@/lib/analytics/jordan-metrics";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
 import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
@@ -83,12 +86,16 @@ function JordanPageInner() {
   const [metrics, setMetrics] = useState<JordanMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
 
   const [activeDrill, setActiveDrill] = useState<AnalyticsDrill>(EMPTY_DRILL);
   const [issuePage, setIssuePage] = useState(1);
   const [issueItems, setIssueItems] = useState<Issue[]>([]);
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [issuesAttempt, setIssuesAttempt] = useState(0);
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
 
@@ -105,11 +112,11 @@ function JordanPageInner() {
     const s = metrics.summary;
     return [
       `Selected issues: ${s.scopedTotal}`,
-      `Jordan Reports: ${s.jordanReports}`,
-      `Jordan Reporting Rate: ${s.jordanReportingRate}%`,
-      `Reports With Note: ${s.withNote}`,
-      `Reports With Named Handler: ${s.withNamedHandler}`,
-      `Chronic Jordan Issues: ${s.chronicJordan}`,
+      `Jordan reports: ${s.jordanReports}`,
+      `Jordan reporting rate: ${s.jordanReportingRate}%`,
+      `Reports with note: ${s.withNote}`,
+      `Reports with named handler: ${s.withNamedHandler}`,
+      `Chronic Jordan issues: ${s.chronicJordan}`,
       `Active result: ${activeDrill.title}`,
       `Result rows: ${issueTotal}`,
     ];
@@ -134,7 +141,7 @@ function JordanPageInner() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load Jordan metrics"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
           setActiveDrill(EMPTY_DRILL);
         }
@@ -145,13 +152,14 @@ function JordanPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   useEffect(() => {
-    if (!isAdmin || loading) return;
+    if (!isAdmin || loading || !ready) return;
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading issue list for active drill */
     setIssuesLoading(true);
+    setIssuesError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
@@ -160,8 +168,9 @@ function JordanPageInner() {
           setIssueItems(result.items);
           setIssueTotal(result.total);
         }
-      } catch {
+      } catch (e) {
         if (!cancelled) {
+          setIssuesError(toUserMessage(e, "Try again in a moment."));
           setIssueItems([]);
           setIssueTotal(0);
         }
@@ -172,7 +181,7 @@ function JordanPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, loading, drillKey, activeDrill, issuePage, getAccessToken]);
+  }, [isAdmin, loading, ready, issuesAttempt, drillKey, activeDrill, issuePage, getAccessToken]);
 
   const openDrill = useCallback((drill: AnalyticsDrill) => {
     setActiveDrill(drill);
@@ -234,7 +243,11 @@ function JordanPageInner() {
         scannedIssues={metrics.scannedIssues}
         truncated={metrics.truncated}
         error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
       />
+
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <InvestigationMetricCards metrics={metricCards} loading={loading} onSelect={openDrill} />
 
@@ -245,14 +258,14 @@ function JordanPageInner() {
         <p className="mt-1 text-xs text-ink-muted">
           One report can count in more than one category. Choose a category to list its records below.
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {metrics.categories.map((row) => (
             <button
               key={row.field}
               type="button"
               disabled={loading}
               onClick={() => openDrill(row.drill)}
-              className="rounded-lg border border-line bg-surface p-4 text-left transition hover:bg-subtle disabled:opacity-60"
+              className="rounded-lg border border-line bg-surface p-3 text-left transition sm:p-4 hover:bg-subtle disabled:opacity-60"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">
@@ -277,13 +290,15 @@ function JordanPageInner() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RankedEntityTable
           title="Top vehicles"
+          entityLabel="Vehicle"
           description="Vehicles with the most Jordan reports."
           rows={metrics.topVehicles}
           onSelect={openDrill}
         />
         <RankedEntityTable
-          title="Top IMEIs"
-          description="IMEIs with the most Jordan reports."
+          title="Top devices"
+          entityLabel="IMEI"
+          description="Devices with the most Jordan reports."
           rows={metrics.topImeis}
           onSelect={openDrill}
         />
@@ -316,7 +331,7 @@ function JordanPageInner() {
               {activeDrill.title}
             </h3>
             <p className="mt-1 text-xs text-ink-muted">
-              {issueTotal.toLocaleString()} underlying issue
+              {issueTotal.toLocaleString()} issue
               {issueTotal === 1 ? "" : "s"}
               {activeDrill.trustNote ? ` · ${activeDrill.trustNote}` : ""}
             </p>
@@ -329,13 +344,26 @@ function JordanPageInner() {
             Open as a full page
           </button>
         </div>
-        <AnalyticsIssuesResultTable
-          items={issueItems}
-          loading={issuesLoading || loading}
-          page={issuePage}
-          pageSize={PAGE_SIZE}
-          onView={setViewIssue}
-        />
+        {issuesError ? (
+          <Alert
+            title="The records could not be loaded"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setIssuesAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          >
+            {issuesError}
+          </Alert>
+        ) : (
+          <AnalyticsIssuesResultTable
+            items={issueItems}
+            loading={issuesLoading || loading}
+            page={issuePage}
+            pageSize={PAGE_SIZE}
+            onView={setViewIssue}
+          />
+        )}
         <div className="analytics-no-print">
           <IssuePagination
             page={issuePage}
@@ -347,6 +375,7 @@ function JordanPageInner() {
           />
         </div>
       </section>
+      </AnalyticsBody>
 
       <IssueViewDrawer
         open={!!viewIssue}

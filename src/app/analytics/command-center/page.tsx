@@ -15,6 +15,7 @@ import {
   analyticsResultsHref,
   fetchCommandCenterMetrics,
 } from "@/lib/analytics/analytics-client";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
 import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsKpiGrid } from "@/components/analytics/AnalyticsKpiGrid";
 import { FailureCategoryBreakdownPanel } from "@/components/analytics/FailureCategoryBreakdown";
@@ -44,6 +45,8 @@ export default function CommandCenterPage() {
   const [metrics, setMetrics] = useState<CommandCenterMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
 
@@ -60,7 +63,7 @@ export default function CommandCenterPage() {
         if (!cancelled) setMetrics(result);
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load metrics"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
         }
       } finally {
@@ -70,7 +73,7 @@ export default function CommandCenterPage() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   const openDrill = useCallback(
     (drill: AnalyticsKpiCard["drill"]) => {
@@ -103,7 +106,11 @@ export default function CommandCenterPage() {
         scannedIssues={metrics.scannedIssues}
         truncated={metrics.truncated}
         error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
       />
+
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <AnalyticsKpiGrid kpis={metrics.kpis} loading={loading} onSelect={onKpi} />
 
@@ -112,6 +119,7 @@ export default function CommandCenterPage() {
         loading={loading}
         onSelect={onCategory}
       />
+      </AnalyticsBody>
     </div>
   );
 }

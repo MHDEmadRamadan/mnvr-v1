@@ -302,7 +302,7 @@ function buildPairRank(
         ...entityExtra,
         requireNonEmpty: "pmmIssue",
       }),
-      motherboard: drill(`M.B — ${pair.vehicleNumber}`, [...crumb, "M.B"], filters, {
+      motherboard: drill(`Motherboard — ${pair.vehicleNumber}`, [...crumb, "Motherboard"], filters, {
         ...entityExtra,
         requireNonEmpty: "motherboardIssue",
       }),

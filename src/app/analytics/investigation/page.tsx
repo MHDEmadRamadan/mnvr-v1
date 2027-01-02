@@ -25,6 +25,9 @@ import type {
   InvestigationMetrics,
 } from "@/lib/analytics/investigation-metrics";
 import { FAILURE_CATEGORY_DEFS } from "@/lib/analytics/analytics-core";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
 import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { AnalyticsTrustBadge } from "@/components/analytics/AnalyticsTrustBadge";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
@@ -151,11 +154,15 @@ function InvestigationPageInner() {
   const [metrics, setMetrics] = useState<InvestigationMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
 
   const [issuePage, setIssuePage] = useState(1);
   const [issueItems, setIssueItems] = useState<Issue[]>([]);
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [issuesAttempt, setIssuesAttempt] = useState(0);
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
 
@@ -172,14 +179,14 @@ function InvestigationPageInner() {
   const summaryLines = useMemo(() => {
     if (!category) return [];
     return [
-      `Total Issues: ${category.totalIssues}`,
+      `Total issues: ${category.totalIssues}`,
       `Vehicles: ${category.vehiclesAffected}`,
       `IMEIs: ${category.imeisAffected}`,
       `Jordan: ${category.jordanCount}`,
       `Replacement: ${category.replacementLinked}`,
-      `Chronic Pairs: ${category.chronicPairCount}`,
-      `NEW replacements: ${category.replacementNew}`,
-      `USED replacements: ${category.replacementUsed}`,
+      `Chronic pairs: ${category.chronicPairCount}`,
+      `New parts: ${category.replacementNew}`,
+      `Used parts: ${category.replacementUsed}`,
     ];
   }, [category]);
 
@@ -209,7 +216,7 @@ function InvestigationPageInner() {
         if (!cancelled) setMetrics(result);
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load investigation metrics"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
         }
       } finally {
@@ -219,15 +226,16 @@ function InvestigationPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   useEffect(() => {
-    if (!isAdmin || loading) return;
+    if (!isAdmin || loading || !ready) return;
     const drill = metrics.categories[selectedField]?.drills.allIssues;
     if (!drill) return;
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading category issue list */
     setIssuesLoading(true);
+    setIssuesError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
@@ -236,8 +244,9 @@ function InvestigationPageInner() {
           setIssueItems(result.items);
           setIssueTotal(result.total);
         }
-      } catch {
+      } catch (e) {
         if (!cancelled) {
+          setIssuesError(toUserMessage(e, "Try again in a moment."));
           setIssueItems([]);
           setIssueTotal(0);
         }
@@ -248,7 +257,7 @@ function InvestigationPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, loading, selectedField, issuePage, metrics.categories, getAccessToken]);
+  }, [isAdmin, loading, ready, issuesAttempt, selectedField, issuePage, metrics.categories, getAccessToken]);
 
   const openDrill = useCallback(
     (drill: AnalyticsDrill) => {
@@ -262,7 +271,7 @@ function InvestigationPageInner() {
     return [
       {
         id: "total",
-        label: "Total Issues",
+        label: "Total issues",
         value: category.totalIssues,
         subtitle: `${category.percentOfScoped}% of selected issues`,
         trust: "trusted" as const,
@@ -270,21 +279,21 @@ function InvestigationPageInner() {
       },
       {
         id: "vehicles",
-        label: "Vehicles Affected",
+        label: "Vehicles affected",
         value: category.vehiclesAffected,
         trust: "trusted" as const,
         drill: category.drills.vehicles,
       },
       {
         id: "imeis",
-        label: "IMEIs Affected",
+        label: "IMEIs affected",
         value: category.imeisAffected,
         trust: "trusted" as const,
         drill: category.drills.imeis,
       },
       {
         id: "jordan",
-        label: "Jordan Reports",
+        label: "Jordan reports",
         value: category.jordanCount,
         subtitle: `${category.jordanRate}% Jordan rate`,
         trust: "trusted" as const,
@@ -301,7 +310,7 @@ function InvestigationPageInner() {
       },
       {
         id: "chronic",
-        label: "Chronic Pairs (4+)",
+        label: "Chronic pairs (4+)",
         value: category.chronicPairCount,
         subtitle: "High-issue vehicle/IMEI pairs in this category",
         trust: "trusted" as const,
@@ -334,7 +343,11 @@ function InvestigationPageInner() {
         scannedIssues={metrics.scannedIssues}
         truncated={metrics.truncated}
         error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
       />
+
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <section className={`${dashboardPanel} p-4`}>
         <h3 className="text-sm font-semibold text-ink">
@@ -343,7 +356,7 @@ function InvestigationPageInner() {
         <p className="mt-1 text-xs text-ink-muted">
           Choose a category to look into.
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {metrics.overview.map((row) => {
             const active = row.field === selectedField;
             return (
@@ -353,7 +366,7 @@ function InvestigationPageInner() {
                 disabled={loading}
                 onClick={() => selectCategory(row.field)}
                 className={[
-                  "rounded-lg border p-4 text-left transition",
+                  "rounded-lg border p-3 text-left transition sm:p-4",
                   active
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-surface hover:bg-subtle",
@@ -481,7 +494,7 @@ function InvestigationPageInner() {
                   onClick={() => openDrill(category.drills.replacementNew)}
                   className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
                 >
-                  <div className="text-xs text-ink-muted">NEW</div>
+                  <div className="text-xs text-ink-muted">New</div>
                   <div className="text-xl font-semibold tabular-nums">{category.replacementNew}</div>
                 </button>
                 <button
@@ -489,7 +502,7 @@ function InvestigationPageInner() {
                   onClick={() => openDrill(category.drills.replacementUsed)}
                   className="rounded-lg border border-line p-3 text-left hover:bg-subtle"
                 >
-                  <div className="text-xs text-ink-muted">USED</div>
+                  <div className="text-xs text-ink-muted">Used</div>
                   <div className="text-xl font-semibold tabular-nums">
                     {category.replacementUsed}
                   </div>
@@ -504,12 +517,14 @@ function InvestigationPageInner() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <RankedEntityTable
               title="Top vehicles"
+              entityLabel="Vehicle"
               description="Vehicles with the most issues in this failure category."
               rows={category.topVehicles}
               onSelect={openDrill}
             />
             <RankedEntityTable
-              title="Top IMEIs / devices"
+              title="Top devices"
+              entityLabel="IMEI"
               description="Devices with the most issues in this failure category."
               rows={category.topImeis}
               onSelect={openDrill}
@@ -529,20 +544,33 @@ function InvestigationPageInner() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-ink">
-                  Underlying {category.shortLabel} issues
+                  {category.shortLabel} issues
                 </h3>
                 <p className="text-xs text-ink-muted">
                   {issueTotal.toLocaleString()} records. The export includes every column.
                 </p>
               </div>
             </div>
-            <AnalyticsIssuesResultTable
-              items={issueItems}
-              loading={issuesLoading || loading}
-              page={issuePage}
-              pageSize={PAGE_SIZE}
-              onView={setViewIssue}
-            />
+            {issuesError ? (
+              <Alert
+                title="The records could not be loaded"
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => setIssuesAttempt((n) => n + 1)}>
+                    Try again
+                  </Button>
+                }
+              >
+                {issuesError}
+              </Alert>
+            ) : (
+              <AnalyticsIssuesResultTable
+                items={issueItems}
+                loading={issuesLoading || loading}
+                page={issuePage}
+                pageSize={PAGE_SIZE}
+                onView={setViewIssue}
+              />
+            )}
             <div className="analytics-no-print">
               <IssuePagination
                 page={issuePage}
@@ -556,6 +584,7 @@ function InvestigationPageInner() {
           </section>
         </>
       ) : null}
+      </AnalyticsBody>
 
       <IssueViewDrawer
         open={!!viewIssue}

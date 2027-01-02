@@ -46,9 +46,17 @@ export function formatDisplayDate(value: string | null | undefined): string {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/** The day alone, in the same style as formatDisplayDate. */
+export function formatDisplayDay(value: string | null | undefined): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function sanitizeText(value: string | null | undefined): string {
