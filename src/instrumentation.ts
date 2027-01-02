@@ -12,6 +12,9 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
  */
 
 export async function register() {
+  const { cleanConsoleErrors } = await import("./lib/monitoring/clean-console");
+  cleanConsoleErrors();
+
   if (process.env.MAINTENANCE_RPC_TEST_MODE !== "true") return;
   if (process.env.NODE_ENV === "production") {
     console.warn("[maintenance:test] MAINTENANCE_RPC_TEST_MODE is ignored in production");

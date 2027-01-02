@@ -6,7 +6,7 @@ Three parts. The first two work as soon as the app is deployed. The third sends 
 |---|---|---|
 | `/api/health` | Says whether people can work, for an uptime monitor | On |
 | Server log | One line of JSON for every failure on the server | On |
-| Sentry | Collects errors from the server and from browsers, and sends an email | Off until `NEXT_PUBLIC_SENTRY_DSN` is set |
+| Sentry | Collects errors from the server and from browsers, and sends an email | Off. Can only run on a Vercel preview, and only when `NEXT_PUBLIC_SENTRY_DSN` is set |
 
 ## Health address
 
@@ -37,21 +37,23 @@ In a route handler, use `reportServerError(event, error, request)`. Never write 
 - **From every message:** IMEI, SIM, phone, ticket and vehicle numbers (any number of four digits or more), email addresses, record ids, tokens, keys, passwords, the search part of addresses, and stored values that PostgreSQL repeats in an error. It removes too much on purpose: the end of such a message goes too.
 - **From Sentry reports:** each report is rebuilt from a short list of fields: error type, cleaned message, file names and line numbers, version, environment, and five labels. User, IP address, cookies, headers, page address, clicks, request contents, variables and console output are never on that list. There is no session recording and no performance tracking.
 
-One gap remains in Vercel's log. When nobody catches an error, Next.js prints its original message there next to the cleaned line, and that cannot be switched off. So every route handler must catch its own errors, as all of them do today.
+- **From errors that Next.js or a library prints itself:** the same cleaning happens on their way to the log (`clean-console.ts`), because Next.js has no setting for it. The stack stays.
+
+Vercel's own request list is outside the app's control. It records the address of every request, and the Issues page keeps its filters in the address, so a search for an IMEI appears there. Only people with access to the Vercel project can see it, and the Hobby plan keeps it for one hour.
 
 A name inside a sentence cannot be recognised by a pattern. That is why only error messages are sent, never form contents. `src/lib/monitoring/sentry.test.ts` checks the actual bytes.
 
-## Switching Sentry on
+## Switching Sentry on, for Preview only
 
-These steps need the owner's approval, because they open an account with another company.
+These steps need the owner's approval, because they open an account with another company. The code ignores the address everywhere except on a Vercel preview, so Production stays silent even if the variable is set there by mistake.
 
 1. Create an account at sentry.io on the free **Developer** plan, without a trial of a paid plan and without a card. Choose **European Union** as the data location: it cannot be changed later.
 2. Create one project of type "Browser JavaScript". Do not install Sentry's Vercel integration: it is not needed, and it asks for access to the Vercel project.
 3. In the Sentry project, open Settings, Security & Privacy. Switch on "Prevent Storing of IP Addresses", and keep "Data Scrubber" and "Use Default Scrubbers" on.
 4. Copy the DSN. It is not a secret: it can only send reports, and every browser sees it.
-5. In Vercel, add `NEXT_PUBLIC_SENTRY_DSN` for Preview first. Redeploy a preview, cause an error, and look at the report in Sentry.
-6. Add it for Production, and deploy.
-7. In Sentry, add one uptime monitor for `https://<production address>/api/health`.
+5. In Vercel, add `NEXT_PUBLIC_SENTRY_DSN` with only Preview ticked. Redeploy a preview, cause an error, and check in Sentry that the report arrived and holds nothing personal.
+
+Production is a separate decision. It needs an approval of its own, a change to `SENTRY_DSN` in `src/lib/monitoring/sentry-options.ts`, the variable for Production, and a deployment. The uptime monitor for `https://<production address>/api/health` can be added once the health address is deployed there.
 
 To switch it off, delete the variable and redeploy. No other change is needed.
 

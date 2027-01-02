@@ -1,8 +1,12 @@
 import type { ErrorEvent, ExhaustiveDataCollection } from "@sentry/core";
 import { scrubText, withoutQuery } from "@/lib/monitoring/scrub";
 
-/** Not a secret: it only allows sending reports. Without it, nothing is sent and the Sentry code is not loaded. */
-export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? "";
+/**
+ * Where reports go. Not a secret: it only allows sending. Empty means nothing is sent and the Sentry code is not loaded.
+ * It is always empty outside a Vercel preview, also when the variable is set for Production by mistake.
+ * Production needs the owner's approval and a change to this line.
+ */
+export const SENTRY_DSN = process.env.APP_ENVIRONMENT === "preview" ? (process.env.NEXT_PUBLIC_SENTRY_DSN ?? "") : "";
 
 const TAGS = ["event", "route", "method", "status", "code"];
 /** Stops one broken page or server from using up the monthly allowance. */
