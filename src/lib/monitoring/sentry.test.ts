@@ -30,6 +30,7 @@ test("the bytes sent to Sentry hold the error and nothing personal", async (t) =
   assert.match(first, /sentry\.test\.ts/, "the stack trace is there");
   for (const body of bodies) {
     assert.ok(!body.includes(IMEI) && !body.includes(EMAIL), body);
+    assert.match(body, /"settings":\{"infer_ip":"never"\}/, "Sentry is told not to record the sender's IP address");
     for (const line of body.split("\n").filter(Boolean)) assert.ok(!/"(user|request|breadcrumbs|extra|contexts|server_name|modules)":/.test(line), line);
   }
 });

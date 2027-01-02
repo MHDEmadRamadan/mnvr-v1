@@ -26,6 +26,8 @@ export function keepSafeFields(event: ErrorEvent): ErrorEvent {
     level: event.level,
     environment: event.environment,
     release: event.release,
+    // Without this, Sentry stores the address that a browser's report comes from.
+    sdk: { ...event.sdk, settings: { infer_ip: "never" } },
     message: event.message && scrubText(event.message),
     tags: Object.fromEntries(
       TAGS.filter((tag) => event.tags?.[tag] !== undefined).map((tag) => [tag, event.tags![tag]]),

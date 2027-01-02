@@ -47,11 +47,12 @@ A name inside a sentence cannot be recognised by a pattern. That is why only err
 
 These steps need the owner's approval, because they open an account with another company. The code ignores the address everywhere except on a Vercel preview, so Production stays silent even if the variable is set there by mistake.
 
-1. Create an account at sentry.io on the free **Developer** plan, without a trial of a paid plan and without a card. Choose **European Union** as the data location: it cannot be changed later.
-2. Create one project of type "Browser JavaScript". Do not install Sentry's Vercel integration: it is not needed, and it asks for access to the Vercel project.
-3. In the Sentry project, open Settings, Security & Privacy. Switch on "Prevent Storing of IP Addresses", and keep "Data Scrubber" and "Use Default Scrubbers" on.
-4. Copy the DSN. It is not a secret: it can only send reports, and every browser sees it.
-5. In Vercel, add `NEXT_PUBLIC_SENTRY_DSN` with only Preview ticked. Redeploy a preview, cause an error, and check in Sentry that the report arrived and holds nothing personal.
+1. Create an account at https://sentry.io/signup/. No card is needed. If it starts with a trial of a paid plan, let the trial end and stay on the free **Developer** plan.
+2. When it asks for the organization, set "Data Storage Location" to **European Union**. It cannot be changed later.
+3. Create one project of type "Browser JavaScript" and copy its DSN. It is not a secret: it can only send reports, and every browser sees it. Skip the setup guide and Sentry's Vercel integration. The code is here already, and the integration asks for access to the Vercel project.
+4. In the project's settings, open Security & Privacy. Turn on the option that prevents storing IP addresses, and leave data scrubbing on. The app asks Sentry for the same in every report, so this is a second lock.
+5. In Vercel, add `NEXT_PUBLIC_SENTRY_DSN` with only Preview ticked, and redeploy a preview.
+6. Cause an error with an invented IMEI and email, on the server and in the browser. Check in Sentry that both reports arrived without them and without an IP address.
 
 Production is a separate decision. It needs an approval of its own, a change to `SENTRY_DSN` in `src/lib/monitoring/sentry-options.ts`, the variable for Production, and a deployment. The uptime monitor for `https://<production address>/api/health` can be added once the health address is deployed there.
 
