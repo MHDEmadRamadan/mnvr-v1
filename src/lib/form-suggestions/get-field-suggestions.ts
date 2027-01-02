@@ -42,7 +42,7 @@ export async function getFieldSuggestions(
   });
 
   if (error) {
-    throw new Error(`Failed to load suggestions for ${fieldName}: ${error.message}`);
+    throw new Error(`Failed to load suggestions for ${fieldName}: ${error.message}`, { cause: error });
   }
 
   const rows = (data ?? []) as unknown[];

@@ -5,3 +5,12 @@ useDefault = true
 description = "The invented token in src/lib/auth-token.test.ts, by its exact text"
 # No path here on purpose: gitleaks 8.30.1 then skips the whole file, even with condition = "AND".
 regexes = ['''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U$''']
+
+[[allowlists]]
+description = "The three invented tokens that the scrubbing test must remove, by their exact text"
+# No path here on purpose: gitleaks 8.30.1 then skips the whole file, even with condition = "AND".
+regexes = [
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ4In0\.c2lnbmF0dXJl''',
+  '''sb_secret_abcDEF123_456''',
+  '''sntrys_abcDEF123==''',
+]

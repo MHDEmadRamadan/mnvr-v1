@@ -59,7 +59,7 @@ async function pageFilteredIssueIds(
     p_sort_asc: ascending,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 
   const rows = (data ?? []) as PageRow[];
   const total = rows.length > 0 ? Number(rows[0].total_count) : 0;
@@ -75,7 +75,7 @@ async function fetchIssuesByIds(ids: string[]): Promise<Issue[]> {
   for (let i = 0; i < uniqueIds.length; i += ISSUES_FETCH_CHUNK) {
     const chunk = uniqueIds.slice(i, i + ISSUES_FETCH_CHUNK);
     const { data, error } = await supabase.from("issues").select(ISSUES_ENRICHED_SELECT).in("id", chunk);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message, { cause: error });
     for (const row of ((data ?? []) as unknown as IssueRowWithRelations[]).map(mapIssueFromRow)) {
       byId.set(row.id, row);
     }
@@ -183,7 +183,7 @@ export async function fetchIssueKpis(filters: IssueQueryFilters): Promise<IssueK
   const payload = issueQueryFiltersToRpcPayload(filters, { recycleBinOnly: false });
 
   const { data, error } = await supabase.rpc("issue_dashboard_kpis", { p_filters: payload });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 
   const row = Array.isArray(data) ? data[0] : data;
   const record = (row ?? {}) as {
@@ -214,7 +214,7 @@ export async function deleteIssues(ids: string[]): Promise<void> {
   const { error } = await supabase.rpc("delete_maintenance_records", {
     p_issue_ids: uniqueIds,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 }
 
 export async function deleteIssue(id: string): Promise<void> {
@@ -228,7 +228,7 @@ export async function restoreIssues(ids: string[]): Promise<void> {
   const { error } = await supabase.rpc("restore_maintenance_records", {
     p_issue_ids: uniqueIds,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 }
 
 export async function restoreIssue(id: string): Promise<void> {
@@ -242,7 +242,7 @@ export async function permanentlyDeleteIssues(ids: string[]): Promise<void> {
   const { error } = await supabase.rpc("permanently_delete_maintenance_records", {
     p_issue_ids: uniqueIds,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
 }
 
 export async function permanentlyDeleteIssue(id: string): Promise<void> {

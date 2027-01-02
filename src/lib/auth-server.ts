@@ -1,6 +1,7 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import type { Profile } from "@/types/auth";
 import { isValidAccessToken } from "@/lib/auth-token";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import { mapProfileRow, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -48,6 +49,8 @@ export async function getAuthenticatedUser(
   });
 
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  // An outage looks like "not signed in" to the caller, so it has to be visible in the log.
+  if (isAuthRetryableFetchError(userError) || (userError?.status ?? 0) >= 500) reportServerError("auth.unavailable", userError, request);
   if (userError || !userData.user) return null;
 
   const authed = createSupabaseClientForUser(token);
@@ -58,6 +61,7 @@ export async function getAuthenticatedUser(
     .eq("id", userData.user.id)
     .maybeSingle();
 
+  if (profileError) reportServerError("auth.profile-not-loaded", profileError, request);
   if (profileError || !profileRow || profileRow.disabled_at) return null;
 
   return {

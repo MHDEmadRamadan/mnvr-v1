@@ -20,7 +20,7 @@ async function fetchEnrichedIssueById(issueId: string): Promise<Issue> {
     .eq("id", issueId)
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
   return mapIssueFromRow(data as IssueRowWithRelations);
 }
 

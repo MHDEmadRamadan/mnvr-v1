@@ -5,6 +5,7 @@ import {
 } from "@/lib/form-suggestions/get-field-suggestions";
 import { isFormSuggestionFieldName } from "@/lib/form-suggestions/field-map";
 import { createSupabaseClientForUser, getBearerToken, requireAuthenticated } from "@/lib/auth-server";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import { sanitizeIssueFilterRpcPayload } from "@/lib/issues/filter-rpc";
 
 function parseFiltersParam(raw: string | null) {
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ suggestions });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load field suggestions";
-    console.error("[form-suggestions]", message);
+    reportServerError("form-suggestions", error, request);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

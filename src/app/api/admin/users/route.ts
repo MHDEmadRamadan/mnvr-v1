@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { requireAdminServiceConfigured } from "@/lib/admin-api";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/lib/admin-user-rpc";
 import { getBearerToken, requireAdmin, unauthorizedResponse } from "@/lib/auth-server";
 import { validatePasswordStrength } from "@/lib/auth-validation";
+import { reportServerError } from "@/lib/monitoring/report-server";
 import { mapProfileRow, mapProfileToApi, PROFILE_SELECT, type ProfileRow } from "@/lib/profile-mapper";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import type { CreateUserInput, UserRole } from "@/types/auth";
@@ -21,7 +23,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const configError = requireAdminServiceConfigured();
+  const configError = requireAdminServiceConfigured(request);
   if (configError) return configError;
 
   try {
@@ -32,6 +34,7 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false });
 
     if (error) {
+      reportServerError("users.list", error, request);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -40,6 +43,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load users";
+    reportServerError("users.list", error, request);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -55,7 +59,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const configError = requireAdminServiceConfigured();
+  const configError = requireAdminServiceConfigured(request);
   if (configError) return configError;
 
   let body: CreateUserInput;
@@ -92,6 +96,12 @@ export async function POST(request: Request) {
       user_metadata: { full_name: fullName },
     });
 
+    // The sign-in service itself failed. Refusals, such as an address that is already used, come after this.
+    if (isAuthRetryableFetchError(error) || (error?.status ?? 0) >= 500) {
+      reportServerError("users.create", error, request);
+      return NextResponse.json({ error: "The sign-in service did not answer. Try again." }, { status: 503 });
+    }
+
     if (error || !data.user) {
       return NextResponse.json({ error: error?.message ?? "Failed to create user" }, { status: 400 });
     }
@@ -106,6 +116,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ user: mapProfileToApi(mapProfileRow(profileRow)) });
   } catch (error) {
-    return adminRpcErrorResponse(error, "Failed to create user");
+    return adminRpcErrorResponse(error, "Failed to create user", "users.create", request);
   }
 }
