@@ -184,7 +184,7 @@ export function computeJordanMetrics(
   const kpis: AnalyticsKpiCard[] = [
     {
       id: "jordanReports",
-      label: "Jordan Reports",
+      label: "Jordan reports",
       value: jordanReports,
       format: "count",
       trust: "trusted",
@@ -193,7 +193,7 @@ export function computeJordanMetrics(
     },
     {
       id: "jordanReportingRate",
-      label: "Jordan Reporting Rate",
+      label: "Jordan reporting rate",
       value: jordanReportingRate,
       format: "percent",
       trust: "trusted",
@@ -202,7 +202,7 @@ export function computeJordanMetrics(
     },
     {
       id: "withNote",
-      label: "Reports With Note",
+      label: "Reports with note",
       value: withNote,
       format: "count",
       trust: "trusted",
@@ -212,7 +212,7 @@ export function computeJordanMetrics(
     },
     {
       id: "withNamedHandler",
-      label: "Reports With Named Handler",
+      label: "Reports with named handler",
       value: withNamedHandler,
       format: "count",
       trust: "caveat",
@@ -226,7 +226,7 @@ export function computeJordanMetrics(
     },
     {
       id: "chronicJordan",
-      label: "Chronic Jordan Issues",
+      label: "Chronic Jordan issues",
       value: chronicJordan,
       format: "count",
       trust: "trusted",

@@ -156,6 +156,7 @@ export default function RecycleBinPageClient() {
 
       {error ? (
         <Alert
+          title={items.length > 0 ? "The list may be out of date" : "Deleted issues could not be loaded"}
           action={
             <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               Try again
@@ -193,6 +194,7 @@ export default function RecycleBinPageClient() {
             onSortChange={handleSortChange}
             onRestore={setRestoreTarget}
             onPermanentDelete={setDeleteTarget}
+            failed={!!error}
             filtered={hasActiveIssueFilters(filters)}
             onClearFilters={clearFilters}
           />

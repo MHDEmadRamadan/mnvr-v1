@@ -6,6 +6,7 @@ test("connection, session, permission and timeout errors become plain advice", (
   assert.match(toUserMessage(new TypeError("Failed to fetch")), /Check your connection/);
   assert.match(toUserMessage(new Error("JWT expired")), /Sign in again/);
   assert.match(toUserMessage(new Error('new row violates row-level security policy for table "issues"')), /not allowed/);
+  assert.match(toUserMessage(new Error("Request failed (500)")), /server had a problem/);
   assert.match(toUserMessage(new Error("canceling statement due to statement timeout")), /too long/);
 });
 

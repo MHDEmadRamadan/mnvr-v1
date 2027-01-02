@@ -312,7 +312,7 @@ export default function IssuesPageClient() {
 
       {error ? (
         <Alert
-          title={items.length > 0 ? "The list may be out of date" : undefined}
+          title={items.length > 0 ? "The list may be out of date" : "Issues could not be loaded"}
           action={
             <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               Try again
@@ -370,7 +370,7 @@ export default function IssuesPageClient() {
             onDelete={setDeleteTarget}
             onCopy={handleCopyRow}
             canDelete={isAdmin}
-            emptyTitle={error ? "Issues could not be loaded" : filtered ? "No issues match these filters" : "No issues yet"}
+            emptyTitle={error ? "Nothing to show yet" : filtered ? "No issues match these filters" : "No issues yet"}
             emptyDescription={
               error
                 ? "Your records are safe. Try again in a moment."

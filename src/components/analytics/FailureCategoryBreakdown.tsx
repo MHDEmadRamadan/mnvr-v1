@@ -12,18 +12,20 @@ type Props = {
 export function FailureCategoryBreakdownPanel({ categories, loading, onSelect }: Props) {
   const max = Math.max(1, ...categories.map((c) => c.count));
 
+  const ranked = [...categories].sort((a, b) => b.count - a.count);
+
   return (
     <section className={`${dashboardPanel} p-4`}>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Failure Categories</h2>
+          <h2 className="text-sm font-semibold text-ink">Failure categories</h2>
           <p className="mt-1 text-xs text-ink-muted">
             One issue can count in more than one category. Choose a category to see its records.</p>
         </div>
       </div>
 
       <ul className="mt-4 space-y-3">
-        {categories.map((row) => {
+        {ranked.map((row) => {
           const width = loading ? 0 : Math.round((row.count / max) * 100);
           return (
             <li key={row.field}>
@@ -33,7 +35,7 @@ export function FailureCategoryBreakdownPanel({ categories, loading, onSelect }:
                 disabled={loading}
                 className="group flex w-full items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-subtle disabled:opacity-60"
               >
-                <span className="w-14 shrink-0 text-sm font-semibold text-ink">
+                <span className="w-24 shrink-0 text-sm font-semibold text-ink">
                   {row.label}
                 </span>
                 <span className="relative h-8 min-w-0 flex-1 overflow-hidden rounded-md bg-hover">
