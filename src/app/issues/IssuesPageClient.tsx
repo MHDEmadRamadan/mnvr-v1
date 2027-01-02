@@ -7,6 +7,7 @@ import { useIssues } from "@/hooks/useIssues";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIssueColumns } from "@/hooks/useIssueColumns";
 import { useUrlSyncedFilters } from "@/hooks/useUrlSyncedFilters";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 import {
   describeFilterState,
@@ -108,7 +109,6 @@ export default function IssuesPageClient() {
   const [exporting, setExporting] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>("closed");
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -291,19 +291,12 @@ export default function IssuesPageClient() {
     }
   }, [selectedIds, removeMany, pushToast, safePage]);
 
-  // The list is the newest copy; a visit opened from a device's history may not be on this page.
-  const shownIssue = (viewIssue && items.find((item) => item.id === viewIssue.id)) || viewIssue;
-
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast, items);
   const handleLifecycleChange = useCallback(
     async (message: string) => {
-      pushToast("success", message);
-      if (viewIssue) {
-        const [fresh] = await fetchIssuesForSelectedExport([viewIssue.id]).catch(() => []);
-        if (fresh) setViewIssue((open) => (open?.id === fresh.id ? fresh : open));
-      }
-      await refetch();
+      await Promise.all([onLifecycleChange(message), refetch()]);
     },
-    [pushToast, refetch, viewIssue],
+    [onLifecycleChange, refetch],
   );
 
   const deleteLabel = deleteTarget
@@ -422,8 +415,8 @@ export default function IssuesPageClient() {
 
       <IssueViewDrawer
         open={!!viewIssue}
-        issue={shownIssue}
-        refusal={shownIssue ? editRefusal(shownIssue, { isAdmin, userId: profile?.id }) : null}
+        issue={viewIssue}
+        refusal={viewIssue ? editRefusal(viewIssue, { isAdmin, userId: profile?.id }) : null}
         onChanged={handleLifecycleChange}
         onOpenVisit={setViewIssue}
         onClose={() => setViewIssue(null)}

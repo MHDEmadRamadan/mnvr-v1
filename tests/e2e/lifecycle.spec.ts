@@ -81,9 +81,19 @@ test("a visit goes from report to Monitoring, Resolved, Closed and back", async 
   await expect(admin).toHaveURL(/visitStatus=monitoring/);
   await expect(admin.getByText(imei, { exact: true }).first()).toBeVisible();
   await shot(admin, "admin-monitoring-tab");
-  await view(admin, imei);
+  // The technician has the visit open from the Monitoring tab while the Admin confirms it, here from Analytics.
+  await open(technician, `/issues?visitStatus=monitoring&deviceImei=${imei}`);
+  await technician.getByRole("button", { name: "View" }).first().click();
+  await expect(technician.getByRole("button", { name: "Edit issue" })).toBeVisible();
+  await open(admin, `/analytics/jordan?deviceImei=${imei}`);
+  await admin.getByRole("button", { name: "View" }).first().click();
+  await statusOf(admin).getByLabel(/Update or answer/).fill("Half-written answer");
   await step(admin, "Confirm resolution");
   await expect(statusOf(admin).getByText("Resolved", { exact: true })).toBeVisible();
+  await expect(statusOf(admin).getByRole("button", { name: "Close visit" })).toBeVisible();
+  await expect(statusOf(admin).getByLabel(/Update or answer/)).toHaveValue("Half-written answer");
+  await expect(statusOf(technician).getByText("Resolved", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(technician.getByRole("button", { name: "Edit issue" })).toHaveCount(0);
   await view(technician, imei);
   await expect(technician.getByRole("button", { name: "Edit issue" })).toHaveCount(0);
   await expect(statusOf(technician).getByText(/You can no longer edit it/)).toBeVisible();

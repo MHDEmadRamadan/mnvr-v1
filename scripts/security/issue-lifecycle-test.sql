@@ -67,9 +67,12 @@ begin
   perform public.close_expired_issues();
   insert into res (name, ok) select 'a resolved Jordan visit does not close by itself', visit_status = 'resolved' from public.issues where id = jv;
   insert into res (name, ok, note) select 'an Admin closes it', g = 'ok', g from pg_temp.act(a, format(act, jv, 'close', null)) g;
+  insert into res (name, ok, note) select 'an Admin allows editing of the closed Jordan visit', g = 'ok', g from pg_temp.act(a, format(act, jv, 'grant_exception', null)) g;
   insert into res (name, ok, note) select 'an Admin reopens it', g = 'ok', g from pg_temp.act(a, format(act, jv, 'reopen', null)) g;
   select * into i from public.issues where id = jv;
   insert into res (name, ok) values ('reopened: Monitoring, new 30 days, closing details cleared', i.visit_status = 'monitoring' and i.monitoring_ends_at = now() + interval '30 days' and i.closed_at is null and i.closure_type is null and i.visit_resolved_at is null);
+  insert into res (name, ok) values ('an editing exception keeps its 24 hours when the visit is reopened (BR-242)', i.edit_exception_ends_at = now() + interval '24 hours');
+  update public.issues set edit_exception_ends_at = now() - interval '1 second' where id = jv;
   insert into res (name, ok, note) select 'the technician edits it again', g = 'ok', g from pg_temp.act(t1, format(save, 'm2', 'true', jv)) g;
   insert into res (name, ok, note) select 'an Admin closes without resolution, with a reason', g = 'ok', g from pg_temp.act(a, format(act, jv, 'administrative_close', 'No answer')) g;
   select * into i from public.issues where id = jv;
@@ -96,6 +99,8 @@ begin
   -- 30 days later, in the Recycle Bin
   insert into res (name, ok, note) select 'an Admin moves the Jordan visit to the Recycle Bin', g = 'ok', g from pg_temp.act(a, format('select public.delete_maintenance_records(array[%L]::uuid[])', jv)) g;
   insert into res (name, ok, note) select 'no lifecycle step in the Recycle Bin', g like 'FORBIDDEN:%', g from pg_temp.act(a, format(act, jv, 'confirm_resolution', null)) g;
+  insert into res (name, ok, note) select 'a technician''s save returns no deleted record of the device', g = 'ok', g from pg_temp.act(t1, format(
+    $s$select 1 / (not public.create_maintenance_record('{"vehicle_number":"ZZ-LC-V","imei":"ZZ-LC-2","issue_type":"ZZ","records_missing_readings":true}')->'issues' @> '[{"id":"%s"}]')::int$s$, jv)) g;
   perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select count(*) into v from public.issue_events where issue_id = jv;
@@ -121,7 +126,7 @@ begin
   insert into res (name, ok, note) select 'nobody runs the job by hand', g like 'permission denied%', g from pg_temp.act(a, 'select public.close_expired_issues()') g;
   insert into res (name, ok, note) select 'visitors have no access', not has_table_privilege('anon', 'public.issue_events', 'select') and not has_function_privilege('anon', 'public.issue_lifecycle_action(uuid,text,text)', 'execute'), '';
   insert into res (name, ok, note) select 'every step is in the history, in order', string_agg(event_kind, ',' order by id) =
-    'first_save,update,confirm_resolution,manual_close,reopen,administrative_close,reopen,auto_close_monitoring', string_agg(event_kind, ',' order by id) from public.issue_events where issue_id = jv;
+    'first_save,update,confirm_resolution,manual_close,grant_exception,reopen,administrative_close,reopen,auto_close_monitoring', string_agg(event_kind, ',' order by id) from public.issue_events where issue_id = jv;
   insert into res (name, ok, note) select 'the list filters by status', count(*) >= 1 and bool_and(s.visit_status = 'closed'), count(*)::text
     from public.page_filtered_issues('{"visitStatus":"closed"}', 1000) f join public.issues s on s.id = f.id;
 

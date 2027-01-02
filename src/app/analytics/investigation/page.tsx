@@ -43,6 +43,7 @@ import { IssuePagination } from "@/components/IssuePagination";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import { Toasts } from "@/components/Toasts";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 
 const PAGE_SIZE = 25;
@@ -163,8 +164,8 @@ function InvestigationPageInner() {
   const [issuesLoading, setIssuesLoading] = useState(false);
   const [issuesError, setIssuesError] = useState<string | null>(null);
   const [issuesAttempt, setIssuesAttempt] = useState(0);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast);
 
   const filtersKey = useMemo(() => JSON.stringify(appliedFilters), [appliedFilters]);
   const category = metrics.categories[selectedField];
@@ -589,6 +590,7 @@ function InvestigationPageInner() {
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        onChanged={onLifecycleChange}
         onClose={() => setViewIssue(null)}
         onCopy={async (issue) => {
           try {

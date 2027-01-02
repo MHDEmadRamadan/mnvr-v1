@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { Issue } from "@/types/issue";
 import type { AnalyticsDrill, AnalyticsPairRow, AnalyticsQueryResult } from "@/types/analytics";
 import { toUserMessage } from "@/lib/user-error";
 import { Alert } from "@/components/ui/alert";
@@ -28,6 +27,7 @@ import { IssuePagination } from "@/components/IssuePagination";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 import { copyMaintenanceRecordToClipboard } from "@/lib/issues/export-csv";
 import { Toasts } from "@/components/Toasts";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 
 const PAGE_SIZE = 25;
@@ -44,8 +44,8 @@ function AnalyticsResultsInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast);
   const lastDrillParamRef = useRef<string | null>(null);
 
   const filterSummary = useMemo(() => {
@@ -246,6 +246,7 @@ function AnalyticsResultsInner() {
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        onChanged={onLifecycleChange}
         onClose={() => setViewIssue(null)}
         onCopy={async (issue) => {
           try {
