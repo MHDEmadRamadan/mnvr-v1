@@ -1,5 +1,6 @@
 "use client";
 
+import { storedNotes } from "@/components/issues/StoredReadingsNote";
 import type { Issue, ReadingSection, SharedReadings } from "@/types/issue";
 import { Sheet } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
@@ -475,6 +476,11 @@ function SharedReadingsBox({ issue }: { issue: Issue }) {
         {unknown.includes("hardware") ? <HardwareFields readings={readings} /> : null}
         {unknown.includes("storage") ? <StorageFields readings={readings} /> : null}
         {unknown.includes("replacements") ? <ReplacementFields readings={readings} /> : null}
+        {storedNotes(readings).map(({ label, value }) => (
+          <Field key={label} label={label} span={2}>
+            <TextReading value={value} />
+          </Field>
+        ))}
       </dl>
     </section>
   );
