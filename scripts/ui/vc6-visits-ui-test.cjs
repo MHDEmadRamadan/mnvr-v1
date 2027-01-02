@@ -45,7 +45,7 @@ const create = (imei, note, vehicle) => sql(`begin; do $$ begin perform set_conf
     await rows.first().locator("a").click(); await a.getByText("Status history").waitFor(); await a.goBack(); await only(I("B")); const kept = await box.inputValue();
     await a.getByLabel("Status", { exact: true }).selectOption("monitoring"); await a.getByText("No visits match").waitFor(); await a.getByRole("button", { name: "Show all visits" }).click(); await a.waitForFunction(() => document.querySelectorAll("tbody tr").length > 50);
     await a.getByLabel("Status", { exact: true }).selectOption("monitoring"); await a.waitForFunction(() => { const r = [...document.querySelectorAll("tbody tr")]; return r.length > 0 && r.every((e) => /monitoring/i.test(e.innerText)); });
-    await a.locator("aside").getByRole("link", { name: /Visits/ }).click(); await a.waitForFunction(() => document.querySelectorAll("tbody tr").length > 50);
+    await a.locator("aside").getByRole("link", { name: "Earlier visits" }).click(); await a.waitForFunction(() => document.querySelectorAll("tbody tr").length > 50);
     return [n === 1 && kept === I("B") && !a.url().includes("?"), `${n} visit, box “${kept}”`];
   });
   await step("A failed list says so and is not shown as empty", async () => { await a.route(/rest\/v1\/visits/, (r) => r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"boom"}' }), { times: 1 }); await a.goto(APP + "/visits"); await a.getByText("Visits could not be loaded").waitFor(); const empty = await a.getByText("No visits yet").count(); await a.getByRole("button", { name: "Try again" }).click(); await a.locator("tbody tr").first().waitFor(); return empty === 0; });

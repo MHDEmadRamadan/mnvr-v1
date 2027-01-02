@@ -33,6 +33,7 @@ Test accounts, in the local database only: `test.admin@`, `test.tech1@` and `tes
 | `npm run db:lint` | Errors inside database functions, and Supabase's security advice | db |
 | `npm run security:sql` | Rules every table and function must follow, and what each role may do | db |
 | `npm run e2e` | Every page for a visitor, a technician and an admin; accessibility in light and dark; page weight | db |
+| `npm run e2e:lifecycle` | One visit from report through Monitoring, Resolved, Closed and reopening. Adds records, so run it on a fresh database | db |
 | `npm run e2e:visual` | Compares the main screens with the reference pictures | db |
 | `npm run e2e:visual:update` | Accepts a wanted design change. Run it after `db:fresh`, and look at the new pictures before you commit them | db |
 | `npm run analyze` | Shows what makes the JavaScript big | |
