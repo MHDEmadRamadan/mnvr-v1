@@ -15,7 +15,7 @@ globalThis.P1 = (() => {
   const put = async (k, v) => { await openAll(); set(await until(() => field(k), "field " + k), v); await sleep(60); const e = field(k); e.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })); e.blur(); await sleep(60); };
   const ticks = () => $("[role=alert] input[type=checkbox]").filter(seen), agree = async () => { await until(() => ticks().length, "the confirmation"); for (const c of ticks()) if (!c.checked) { c.click(); await sleep(80); } };
   const toast = (t) => until(() => t.test(text()), "message " + t), closed = () => until(() => !find(/^(Create record|Save changes)$/).length, "the form to close");
-  const save = async (n, confirm) => { await click(n); if (confirm) { await agree(); await click(n); } await toast(/Issue (created|updated)/); await closed(); await sleep(3500); };
+  const save = async (n, confirm) => { await click(n); if (confirm) { await agree(); await click(n); } await toast(/Issue (created|updated)|Visit saved|Changes saved/); await closed(); await sleep(3500); };
   const rows = () => $("tbody tr"), nav = async (n) => { $("aside a").find((a) => name(a) === n).click(); await sleep(1500); };
   const search = async (t) => { const e = await until(() => $("input").find((x) => seen(x) && /^Search vehicle/.test(x.placeholder)), "search"); set(e, t); await until(() => rows().length && rows().every((r) => r.innerText.includes(t)), "rows of " + t); await sleep(800); };
   const edit = async (i) => { await click("Edit", rows().at(i)); await until(() => find("Save changes").length, "the edit form"); await openAll(); await sleep(500); };

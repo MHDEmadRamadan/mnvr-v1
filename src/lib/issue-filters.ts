@@ -1,3 +1,4 @@
+import { VISIT_STATUS_LABELS, visitStatusLabel, type VisitStatus } from "@/lib/issues/lifecycle";
 import type { IssueQueryFilters, TextFilterValue } from "@/types/issue";
 import type { IssueFilterFieldId } from "@/config/issue-filter-catalog";
 import {
@@ -40,6 +41,7 @@ export type IssuesFilterState = {
   imeiChanged: string;
   simChanged: string;
   jordanReported: "" | "true" | "false";
+  visitStatus: "" | VisitStatus | "notRecorded";
   jordanReviewedBy: string[];
   createdBy: string;
   editedBy: string;
@@ -144,6 +146,7 @@ export function normalizeIssuesFilterState(state: IssuesFilterState): IssuesFilt
     const notRecorded = raw === "notRecorded" && READING_BOOL_KEYS.includes(key);
     Object.assign(next, { [key]: notRecorded ? raw : parseTriStateBool(raw) });
   }
+  if (!(next.visitStatus in VISIT_STATUS_LABELS)) next.visitStatus = "";
   next.globalSearch = state.globalSearch.trim();
   return next;
 }
@@ -176,6 +179,7 @@ export function defaultFilterState(): IssuesFilterState {
     imeiChanged: "",
     simChanged: "",
     jordanReported: "",
+    visitStatus: "",
     jordanReviewedBy: emptyMulti(),
     createdBy: "",
     editedBy: "",
@@ -222,6 +226,7 @@ export function toIssueQueryFilters(state: IssuesFilterState): IssueQueryFilters
   filters.flespiStatus = toQueryMulti(state.flespiStatus);
   filters.screenStatus = toQueryMulti(state.screenStatus);
   filters.dotmatrixStatus = toQueryMulti(state.dotmatrixStatus);
+  if (state.visitStatus) filters.visitStatus = state.visitStatus;
   filters.jordanReviewedBy = toQueryMulti(state.jordanReviewedBy);
 
   if (state.ssd) filters.ssd = state.ssd;
@@ -434,6 +439,7 @@ export function formatFilterChipValue(state: IssuesFilterState, fieldId: IssueFi
   const key = field.stateKeys[0] as keyof IssuesFilterState;
   const value = state[key];
   if (Array.isArray(value)) return value.join(", ");
+  if (fieldId === "visitStatus") return visitStatusLabel(String(value));
   return String(value ?? "").trim();
 }
 

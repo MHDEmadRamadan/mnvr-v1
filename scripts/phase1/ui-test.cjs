@@ -27,7 +27,7 @@ const put = async (p, k, v) => { await openAll(p); await f(p, k).fill(v); await 
 const discard = async (p) => { await p.getByRole("button", { name: "Cancel" }).click(); await p.getByRole("button", { name: "Discard changes" }).click(); };
 const ticks = (p) => p.getByRole("alert").locator("input[type=checkbox]");
 const agree = async (p) => { await ticks(p).first().waitFor(); for (const c of await ticks(p).all()) await c.check(); };
-const save = async (p, name, confirm = false) => { await p.getByRole("button", { name }).click(); if (confirm) { await agree(p); await p.getByRole("button", { name }).click(); } await p.getByText(/Issue (created|updated)/).first().waitFor(); };
+const save = async (p, name, confirm = false) => { await p.getByRole("button", { name }).click(); if (confirm) { await agree(p); await p.getByRole("button", { name }).click(); } await p.getByText(/Issue (created|updated)|Visit saved|Changes saved/).first().waitFor(); };
 const search = async (p, t) => { await p.getByLabel("Search", { exact: true }).first().fill(t); await p.waitForTimeout(1300); };
 (async () => {
   const b = await chromium.launch(); const S = Date.now().toString().slice(-6);

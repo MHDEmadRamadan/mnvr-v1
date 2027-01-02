@@ -1,5 +1,6 @@
 import type { Issue } from "@/types/issue";
 import type { DataTableColumnGroup } from "@/components/data-table/types";
+import { VisitStatusBadge } from "@/components/issues/VisitStatusBadge";
 import {
   CellWrap,
   formatDisplayDate,
@@ -17,10 +18,6 @@ const text = (v: string | null | undefined) => <CellWrap>{sanitizeText(v)}</Cell
 const issueType = (v: string) => {
   const t = sanitizeText(v);
   return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} variant="issue" />;
-};
-const status = (v: string | null | undefined) => {
-  const t = sanitizeText(v);
-  return t === "—" ? <CellWrap>—</CellWrap> : <StatusPill value={t} />;
 };
 
 export const RECYCLE_BIN_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
@@ -65,10 +62,10 @@ export const RECYCLE_BIN_TABLE_GROUPS: DataTableColumnGroup<Issue>[] = [
       },
       {
         id: "status",
-        label: "Status",
-        className: "min-w-[6rem]",
-        sortValue: (r) => r.status ?? "",
-        render: (r) => status(r.status === "resolved" ? "Resolved" : "Open"),
+        label: "Visit status",
+        className: "min-w-[7rem]",
+        sortable: false,
+        render: (r) => <VisitStatusBadge status={r.visitStatus} />,
       },
       {
         id: "createdAt",

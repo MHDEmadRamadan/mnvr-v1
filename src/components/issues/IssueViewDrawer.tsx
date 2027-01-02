@@ -17,6 +17,7 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "@/components/data-table/cells";
+import { DeviceVisits, VisitLifecycle } from "@/components/issues/VisitLifecycle";
 import { DeviceTicketsDisplay } from "@/components/issues/DeviceTicketsDisplay";
 import { JordanReportLink } from "@/components/issues/JordanReportLink";
 import { parseSafeJordanReportUrl } from "@/lib/jordan-report-url";
@@ -32,6 +33,11 @@ type IssueViewDrawerProps = {
   onClose: () => void;
   onEdit?: (issue: Issue) => void;
   onCopy?: (issue: Issue) => void;
+  /** Why this person cannot edit the record, or null. */
+  refusal?: string | null;
+  /** A lifecycle step was saved. */
+  onChanged?: (message: string) => void;
+  onOpenVisit?: (issue: Issue) => void;
 };
 
 function Field({
@@ -486,7 +492,7 @@ function SharedReadingsBox({ issue }: { issue: Issue }) {
   );
 }
 
-export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueViewDrawerProps) {
+export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy, refusal, onChanged, onOpenVisit }: IssueViewDrawerProps) {
   if (!issue) return null;
 
   const known = (section: ReadingSection) => !issue.unknownSections?.includes(section);
@@ -494,6 +500,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
 
   return (
     <Sheet
+      key={issue.id}
       open={open}
       onClose={onClose}
       wide
@@ -501,7 +508,8 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       description={subtitle}
       titleAccessory={<JordanReportedHeaderBadge issue={issue} />}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {refusal && onEdit ? <p className="min-w-0 flex-1 basis-48 text-xs text-ink-muted">{refusal}</p> : null}
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
@@ -510,7 +518,7 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
               Copy
             </Button>
           ) : null}
-          {onEdit ? (
+          {onEdit && !refusal ? (
             <Button
               onClick={() => {
                 onEdit(issue);
@@ -524,6 +532,8 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
       }
     >
       <div className="space-y-4 pb-2">
+        <VisitLifecycle key={issue.id} issue={issue} onChanged={onChanged} />
+
         <IssueHeroHeader issue={issue} />
 
         <IssueInformationSection issue={issue} />
@@ -566,6 +576,8 @@ export function IssueViewDrawer({ open, issue, onClose, onEdit, onCopy }: IssueV
         ) : null}
 
         <JordanTeamCard issue={issue} />
+
+        <DeviceVisits issue={issue} onOpen={onOpenVisit} />
       </div>
     </Sheet>
   );

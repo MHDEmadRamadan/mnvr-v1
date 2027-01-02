@@ -90,6 +90,23 @@ export async function fetchIssuesForSelectedExport(ids: string[]): Promise<Issue
   return fetchIssuesByIds(ids.slice(0, ISSUES_MAX_EXPORT_ROWS));
 }
 
+const DEVICE_VISITS_SHOWN = 10;
+
+/** The newest other visits of a device. */
+export async function fetchDeviceVisits(deviceId: string, exceptId: string): Promise<{ visits: Issue[]; total: number }> {
+  const { data, error, count } = await getSupabaseClient()
+    .from("issues")
+    .select(ISSUES_ENRICHED_SELECT, { count: "exact" })
+    .eq("device_id", deviceId)
+    .neq("id", exceptId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(DEVICE_VISITS_SHOWN);
+  if (error) throw new Error(error.message);
+  const visits = ((data ?? []) as unknown as IssueRowWithRelations[]).map(mapIssueFromRow);
+  return { visits, total: count ?? visits.length };
+}
+
 /** Server-paginated enriched issues list with exact total count (same filter engine). */
 export async function fetchIssues(params: IssueQueryParams): Promise<IssuePageResult> {
   const pageSize = Math.max(1, params.pageSize);

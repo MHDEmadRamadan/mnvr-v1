@@ -1,3 +1,4 @@
+import { visitStatusLabel } from "@/lib/issues/lifecycle";
 import type { Issue, ReadingSection } from "@/types/issue";
 import { hasReplacementChange } from "@/lib/replacements-value-mapper";
 import { formatJiraTicketDisplay } from "@/lib/jira-ticket";
@@ -39,14 +40,6 @@ function formatClipboardBool(value: boolean | null | undefined): string {
 function formatClipboardNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "N/A";
   return value.toLocaleString();
-}
-
-function formatClipboardStatus(value: string | null | undefined): string {
-  if (!value || value.trim() === "") return "N/A";
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "open") return "Open";
-  if (normalized === "resolved") return "Resolved";
-  return value.trim();
 }
 
 /** IMEI/SIM replacement: real values as-is; no-change / empty → N/A; legacy true → Yes. */
@@ -202,14 +195,12 @@ function buildClipboardSections(record: Issue): ClipboardSection[] {
         { label: "SSD Issue", value: formatClipboardText(record.ssdIssue) },
         { label: "Other Issue", value: formatClipboardText(record.otherIssue) },
         { label: "Description", value: formatClipboardText(record.description) },
-        { label: "Status", value: formatClipboardStatus(record.status) },
+        { label: "Visit Status", value: visitStatusLabel(record.visitStatus) },
+        ...(record.closureReason ? [{ label: "Closure Reason", value: formatClipboardText(record.closureReason) }] : []),
         { label: "Created By", value: formatClipboardText(record.createdByName) },
         { label: "Edited By", value: formatClipboardText(record.editedByName) },
         { label: "Created At", value: formatClipboardDate(record.createdAt) },
         { label: "Updated At", value: formatClipboardDate(record.editedAt) },
-        // No separate resolved_* columns on Issue (resolved_by is Edited By)
-        { label: "Resolved By", value: "N/A" },
-        { label: "Resolved At", value: "N/A" },
       ],
     },
   ];

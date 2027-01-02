@@ -9,6 +9,8 @@ import { ISSUE_EXPORT_HEADERS } from "@/lib/issues/export-headers";
 const ISSUES_ORDERED_EXPORT_IDS = [
   "vehicleNumber",
   "deviceImei",
+  "visitStatus",
+  "closureReason",
   "repeatCount",
   "deviceTickets",
   "softwareVersion",

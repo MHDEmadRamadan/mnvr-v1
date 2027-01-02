@@ -30,6 +30,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 
+/** The choice decides the visit's whole lifecycle, so it is made once. */
+const JORDAN_LOCK = { jordanReported: "Fixed after the first save. Add a new issue for a new visit." };
+
 const ENTITY_HINT_DEBOUNCE_MS = 300;
 
 export function IssueModal({
@@ -156,7 +159,7 @@ export function IssueModal({
   const contextLabel = isEdit
     ? [issue.issueType, issue.deviceImei, issue.vehicleNumber].filter(Boolean).join(" · ") ||
       "Changes apply to this visit only."
-    : "Vehicle, IMEI and issue type are required. Leave any reading you did not take empty.";
+    : "Save when the device works again. Vehicle, IMEI and issue type are required. Leave any reading you did not take empty.";
 
   const submit = async () => {
     const validated = validateMaintenanceRecordForm(values);
@@ -248,6 +251,7 @@ export function IssueModal({
           fieldHints={fieldHints}
           focusErrorKey={focusErrorKey}
           onFocusErrorHandled={handleFocusErrorHandled}
+          lockedFields={issue?.visitStatus ? JORDAN_LOCK : undefined}
         />
       </Dialog>
       <DeleteConfirmModal

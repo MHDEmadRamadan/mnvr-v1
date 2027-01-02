@@ -7,6 +7,7 @@ import { useIssues } from "@/hooks/useIssues";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIssueColumns } from "@/hooks/useIssueColumns";
 import { useUrlSyncedFilters } from "@/hooks/useUrlSyncedFilters";
+import { useViewedIssue } from "@/hooks/useViewedIssue";
 import { useToasts } from "@/hooks/useToasts";
 import {
   describeFilterState,
@@ -29,6 +30,7 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { IssueKpiCards } from "@/components/IssueKpiCards";
 import { IssueFilters } from "@/components/IssueFilters";
+import { VisitStatusTabs } from "@/components/issues/VisitStatusTabs";
 import { IssuesToolbar } from "@/components/issues/IssuesToolbar";
 import { IssuesDashboardTable } from "@/components/issues/IssuesDashboardTable";
 import { IssueViewDrawer } from "@/components/issues/IssueViewDrawer";
@@ -107,7 +109,6 @@ export default function IssuesPageClient() {
   const [exporting, setExporting] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>("closed");
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
-  const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -250,10 +251,11 @@ export default function IssuesPageClient() {
       try {
         if (editingId) {
           await update(editingId, values as IssueUpdateInput);
-          pushToast("success", "Issue updated");
+          pushToast("success", "Changes saved");
         } else {
           await create(values as IssueCreateInput);
-          pushToast("success", "Issue created");
+          const reported = (values as IssueCreateInput).jordanReported;
+          pushToast("success", reported ? "Visit saved. It is in Monitoring for 30 days." : "Visit saved as Resolved. You can edit it for 24 hours.");
         }
         closeModal();
       } catch (e) {
@@ -288,6 +290,14 @@ export default function IssuesPageClient() {
       pushToast("error", toUserMessage(e, "Bulk delete failed"));
     }
   }, [selectedIds, removeMany, pushToast, safePage]);
+
+  const { viewIssue, setViewIssue, onLifecycleChange } = useViewedIssue(pushToast, items);
+  const handleLifecycleChange = useCallback(
+    async (message: string) => {
+      await Promise.all([onLifecycleChange(message), refetch()]);
+    },
+    [onLifecycleChange, refetch],
+  );
 
   const deleteLabel = deleteTarget
     ? [deleteTarget.issueType, deleteTarget.deviceImei, deleteTarget.vehicleNumber].filter(Boolean).join(" · ") ||
@@ -324,6 +334,7 @@ export default function IssuesPageClient() {
       ) : null}
 
       <div className={`${dashboardPanel} flex flex-col`}>
+        <VisitStatusTabs value={filters.visitStatus} onChange={(visitStatus) => handleFilterChange({ ...filters, visitStatus })} />
         <IssueFilters
           value={filters}
           onChange={handleFilterChange}
@@ -405,6 +416,9 @@ export default function IssuesPageClient() {
       <IssueViewDrawer
         open={!!viewIssue}
         issue={viewIssue}
+        refusal={viewIssue ? editRefusal(viewIssue, { isAdmin, userId: profile?.id }) : null}
+        onChanged={handleLifecycleChange}
+        onOpenVisit={setViewIssue}
         onClose={() => setViewIssue(null)}
         onEdit={openEdit}
         onCopy={handleCopyRow}

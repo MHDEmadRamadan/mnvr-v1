@@ -109,7 +109,7 @@ export function FilterValueControl({
           <option value="">Any</option>
           {(field.enumOptions ?? []).map((option) => (
             <option key={option} value={option}>
-              {option}
+              {field.enumLabels?.[option] ?? option}
             </option>
           ))}
         </select>

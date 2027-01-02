@@ -20,6 +20,8 @@ type FormFieldRendererProps = {
   getComboboxOptions: (field: MaintenanceFormFieldConfig, currentValue?: string | null) => string[];
   /** Optional non-blocking hints keyed by form field (e.g. vehicle / IMEI existence). */
   fieldHints?: Partial<Record<keyof MaintenanceRecordFormValues, EntityExistenceHint>>;
+  /** Why this field can no longer change (yes / no fields only). */
+  locked?: string;
 };
 
 export function FormFieldRenderer({
@@ -29,6 +31,7 @@ export function FormFieldRenderer({
   onChange,
   getComboboxOptions,
   fieldHints,
+  locked,
 }: FormFieldRendererProps) {
   const error = errors[field.key];
   const fieldKey = field.key;
@@ -111,6 +114,8 @@ export function FormFieldRenderer({
       return (
         <BoolField
           label={field.label}
+          disabled={Boolean(locked)}
+          hint={locked ?? field.helperText}
           checked={values[field.key] as boolean}
           onChange={set(field.key) as (v: boolean) => void}
           error={error}

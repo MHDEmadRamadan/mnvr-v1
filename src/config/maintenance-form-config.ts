@@ -337,6 +337,8 @@ export const MAINTENANCE_FORM_FIELDS: MaintenanceFormFieldConfig[] = [
     label: "Reported to Jordan",
     type: "boolean",
     section: "jordan",
+    className: "md:col-span-2",
+    helperText: "Choose this before the first save; it cannot change later. The visit then stays in Monitoring for up to 30 days.",
   },
   {
     key: "jordanReviewedBy",
