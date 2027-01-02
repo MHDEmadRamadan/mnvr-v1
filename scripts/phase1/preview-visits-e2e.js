@@ -1,6 +1,6 @@
 // Visits V2 checks that run inside its deployed preview. Paste preview-e2e.js first, then this, then (the admin part needs a closed Jordan visit on device TEST-P2V-IMEI-<number>): P2.run("tech", "<number>") or P2.run("admin", "<number>"). TEST database only.
 globalThis.P2 = (() => {
-  const { out, step, until, click, set, find, text, sleep, $ } = P1, st = (globalThis.P2state ??= {});
+  const { out, step, until, click, set, find, text, sleep, $ } = P1;
   const nav = async (n) => { $("aside a").find((a) => a.innerText.includes(n)).click(); await sleep(1500); };
   const list = async () => { await nav("Earlier visits"); await until(() => /TEST-VC4-IMEI-/.test(text()), "the visits list"); await sleep(500); };
   const open = async (t) => { await list(); const r = await until(() => $("tbody tr").find((x) => x.innerText.includes(t)), "row " + t); r.querySelector("a").click(); await until(() => /Status history/.test(text()), "the visit"); await sleep(400); };
