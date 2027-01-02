@@ -67,6 +67,33 @@ begin
     out := out || E'\n' || case when failed = r.refused then 'PASS ' else 'FAIL ' end || r.name || case when msg <> '' then ' -> ' || left(msg, 90) else '' end;
   end loop;
 
+  -- Recycle bin: only an admin reads a deleted record, and open lists get its id on a private channel.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set disabled_at = null where id = t1;
+  update public.issues set deleted_at = now() where id = rec;
+  for r in select * from (values ('its creator', t1, false), ('an admin', a, true)) v(name, who, sees) loop
+    perform set_config('request.jwt.claims', json_build_object('sub', r.who, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select (select count(*) from public.issues where id = rec) + (select count(*) from public.device_status where issue_id = rec) into n;
+    reset role;
+    ok := (n > 0) = r.sees;
+    if not ok then bad := bad + 1; end if;
+    out := out || E'\n' || case when ok then 'PASS ' else 'FAIL ' end || 'deleted record and its readings as read by ' || r.name || ': ' || n || ' rows';
+  end loop;
+  select count(*) into n from realtime.messages where topic = 'issues-removed' and payload = jsonb_build_object('id', rec) and private;
+  if n = 0 then bad := bad + 1; end if;
+  out := out || E'\n' || case when n > 0 then 'PASS ' else 'FAIL ' end || 'the deletion notice is private and holds only the record id';
+  failed := false; msg := '';
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    insert into realtime.messages (payload, event, topic, private, extension) values ('{}', 'removed', 'issues-removed', true, 'broadcast');
+  exception when others then failed := true; msg := sqlerrm;
+  end;
+  reset role;
+  if not failed then bad := bad + 1; end if;
+  out := out || E'\n' || case when failed then 'PASS ' else 'FAIL ' end || 'technician sends a false deletion notice -> ' || left(msg, 90);
+
   select count(*) into n from public.audit_log where actor_id in (t1, a) and transaction_id = txid_current();
   out := out || E'\n' || 'INFO audit rows written by these saves: ' || n;
   raise exception 'RESULTS failed=% %', bad, out;
