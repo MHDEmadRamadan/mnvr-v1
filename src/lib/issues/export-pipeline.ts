@@ -4,7 +4,6 @@
  * Excel presentation (styles) lives in export-xlsx.ts — same IssueExportTable as CSV.
  */
 
-import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import { formatReplacementDbValueForDisplay } from "@/lib/replacements-value-mapper";
@@ -232,36 +231,6 @@ export function buildIssueCsvBlob(table: IssueExportTable): Blob {
   const csv = buildIssueCsvString(table);
   const bom = "\uFEFF";
   return new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
-}
-
-function autoColumnWidths(table: IssueExportTable): { wch: number }[] {
-  return table.headers.map((header, colIndex) => {
-    let max = header.length;
-    for (const row of table.rows) {
-      const cell = row[colIndex];
-      const len = cell == null ? 0 : String(cell).length;
-      if (len > max) max = len;
-    }
-    return { wch: Math.min(48, Math.max(10, max + 2)) };
-  });
-}
-
-/**
- * Plain Excel (standard `xlsx`) — same IssueExportTable values as CSV, no styling.
- * Used for parity verification; production download uses the ExcelJS presentation layer.
- */
-export function buildPlainIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
-  const sheetData = [table.headers, ...table.rows.map((row) => row.map((cell) => cell))];
-  const sheet = XLSX.utils.aoa_to_sheet(sheetData);
-  sheet["!cols"] = autoColumnWidths(table);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "Issues");
-  return XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
-}
-
-/** @deprecated Prefer buildPlainIssueXlsxArrayBuffer — kept for call sites/tests. */
-export function buildIssueXlsxArrayBuffer(table: IssueExportTable): ArrayBuffer {
-  return buildPlainIssueXlsxArrayBuffer(table);
 }
 
 export async function buildIssueXlsxBlob(

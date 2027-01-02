@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
+import { buildPlainIssueXlsxArrayBuffer, cellAddress, readPlainIssueXlsx } from "@/lib/issues/export-plain-xlsx";
 import { describe, it } from "node:test";
-import * as XLSX from "xlsx";
 import type { Issue } from "@/types/issue";
 import type { DataTableColumn } from "@/components/data-table/types";
 import {
   buildIssueCsvString,
   buildIssueExportTable,
-  buildIssueXlsxArrayBuffer,
   escapeCsvField,
   formatExportCell,
   formatExportDateTime,
@@ -71,8 +70,8 @@ describe("issues export pipeline", () => {
     const table = buildIssueExportTable(
       [sampleIssue({ jordanReported: true, jordanReportUrl: url })],
       [
-        { id: "jordanReported", label: "Jordan", render: () => null },
-        { id: "jordanReportUrl", label: "Jordan Report", render: () => null },
+        { id: "jordanReported", label: "Jordan" },
+        { id: "jordanReportUrl", label: "Jordan Report" },
       ],
     );
     assert.deepEqual(table.headers, ["Reported to Jordan", "Jordan Report URL"]);
@@ -93,7 +92,7 @@ describe("issues export pipeline", () => {
     assert.ok(!table.columnIds.includes("_rowNum"));
   });
 
-  it("CSV and XLSX follow the resolved visible column order", () => {
+  it("CSV and XLSX follow the resolved visible column order", async () => {
     const order = ["vehicleNumber", "issueType", "deviceImei", "description", "createdAt", "repeatCount", "deviceTickets", "_rowNum"];
     const visible = new Set(["vehicleNumber", "issueType", "deviceImei", "description"]);
     const ordered = resolveVisibleOrderedColumns(columns, order, visible);
@@ -109,13 +108,11 @@ describe("issues export pipeline", () => {
     const csv = buildIssueCsvString(table);
     assert.ok(csv.startsWith("Vehicle,Issue Type,IMEI,Description\r\n"));
 
-    const buffer = buildIssueXlsxArrayBuffer(table);
-    const wb = XLSX.read(buffer, { type: "array" });
-    const sheet = wb.Sheets.Issues;
-    assert.equal(sheet.A1?.v, "Vehicle");
-    assert.equal(sheet.B1?.v, "Issue Type");
-    assert.equal(sheet.C1?.v, "IMEI");
-    assert.equal(sheet.D1?.v, "Description");
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
+    assert.equal(sheet.A1, "Vehicle");
+    assert.equal(sheet.B1, "Issue Type");
+    assert.equal(sheet.C1, "IMEI");
+    assert.equal(sheet.D1, "Description");
   });
 
   it("represents empty values as blank strings", () => {
@@ -145,23 +142,21 @@ describe("issues export pipeline", () => {
     );
   });
 
-  it("selected 1 row → Excel contains exactly 1 data row with values", () => {
+  it("selected 1 row → Excel contains exactly 1 data row with values", async () => {
     const table = buildIssueExportTable([sampleIssue()], columns);
     assert.equal(table.rows.length, 1);
-    const buffer = buildIssueXlsxArrayBuffer(table);
-    const wb = XLSX.read(buffer, { type: "array" });
-    const sheet = wb.Sheets.Issues;
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
     assert.ok(sheet);
-    assert.equal(sheet.A1?.v, "Vehicle");
-    assert.equal(sheet.A2?.v, "12345");
-    assert.equal(sheet.B2?.v, "123456789012345");
-    assert.equal(sheet.C2?.v, 3);
-    assert.equal(sheet.D2?.v, "25465");
-    assert.equal(sheet.E2?.v, "SSD Failure");
+    assert.equal(sheet.A1, "Vehicle");
+    assert.equal(sheet.A2, "12345");
+    assert.equal(sheet.B2, "123456789012345");
+    assert.equal(sheet.C2, 3);
+    assert.equal(sheet.D2, "25465");
+    assert.equal(sheet.E2, "SSD Failure");
     assert.equal(sheet.A3, undefined);
   });
 
-  it("selected multiple rows → Excel contains exactly those rows", () => {
+  it("selected multiple rows → Excel contains exactly those rows", async () => {
     const issues = [
       sampleIssue({ id: "a", vehicleNumber: "111" }),
       sampleIssue({ id: "b", vehicleNumber: "222" }),
@@ -169,42 +164,40 @@ describe("issues export pipeline", () => {
     ];
     const table = buildIssueExportTable(issues, columns);
     assert.equal(table.rows.length, 3);
-    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
-    const sheet = wb.Sheets.Issues;
-    assert.equal(sheet.A2?.v, "111");
-    assert.equal(sheet.A3?.v, "222");
-    assert.equal(sheet.A4?.v, "333");
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
+    assert.equal(sheet.A2, "111");
+    assert.equal(sheet.A3, "222");
+    assert.equal(sheet.A4, "333");
     assert.equal(sheet.A5, undefined);
   });
 
-  it("Excel values match CSV values from the same IssueExportTable", () => {
+  it("Excel values match CSV values from the same IssueExportTable", async () => {
     const issues = [
       sampleIssue({ vehicleNumber: "V1", deviceImei: "111111111111111", repeatCount: 1 }),
       sampleIssue({ vehicleNumber: "V2", deviceImei: "222222222222222", repeatCount: 5 }),
     ];
     const table = buildIssueExportTable(issues, columns);
     const csvLines = buildIssueCsvString(table).split("\r\n");
-    const wb = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" });
-    const sheet = wb.Sheets.Issues;
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
 
     assert.equal(csvLines.length - 1, table.rows.length);
     for (let r = 0; r < table.rows.length; r++) {
       for (let c = 0; c < table.columnIds.length; c++) {
         const expected = table.rows[r][c];
-        const ref = XLSX.utils.encode_cell({ r: r + 1, c });
-        assert.equal(sheet[ref]?.v, expected, `mismatch at ${ref}`);
+        const ref = cellAddress(r + 1, c);
+        assert.equal(sheet[ref], expected, `mismatch at ${ref}`);
       }
     }
   });
 
-  it("IMEI and vehicle remain string cell values in Excel", () => {
+  it("IMEI and vehicle remain string cell values in Excel", async () => {
     const table = buildIssueExportTable(
       [sampleIssue({ vehicleNumber: "012345", deviceImei: "123456789012345" })],
       columns,
     );
-    const sheet = XLSX.read(buildIssueXlsxArrayBuffer(table), { type: "array" }).Sheets.Issues;
-    assert.equal(sheet.A2?.t, "s");
-    assert.equal(sheet.B2?.t, "s");
-    assert.equal(String(sheet.B2?.v), "123456789012345");
+    const sheet = await readPlainIssueXlsx(await buildPlainIssueXlsxArrayBuffer(table));
+    assert.equal(typeof sheet.A2, "string");
+    assert.equal(typeof sheet.B2, "string");
+    assert.equal(String(sheet.B2), "123456789012345");
   });
 });
