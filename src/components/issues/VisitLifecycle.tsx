@@ -26,7 +26,7 @@ const ACTIONS: Record<Exclude<LifecycleAction, "add_update">, { button: string; 
   confirm_resolution: {
     button: "Confirm resolution",
     title: "Confirm that the fault is resolved?",
-    text: "The visit becomes Resolved and its technician can no longer edit it. You close it afterwards.",
+    text: "The visit becomes Resolved, and its technician can edit it only if you allow it. You close it afterwards.",
     done: "Resolution confirmed",
   },
   close: {
@@ -97,7 +97,7 @@ export function VisitLifecycle({ issue, onChanged }: { issue: Issue; onChanged?:
       await runLifecycleAction(issue.id, action, note);
       setAsking(null);
       setReason("");
-      setUpdate("");
+      if (action === "add_update") setUpdate("");
       load();
       onChanged?.(done);
     } catch (e) {
