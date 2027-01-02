@@ -247,7 +247,7 @@ export function computeEmployeeMetrics(
   const kpis: AnalyticsKpiCard[] = [
     {
       id: "total",
-      label: "Total Issues",
+      label: "Total issues",
       value: totalIssues,
       format: "count",
       trust: "trusted",
@@ -256,7 +256,7 @@ export function computeEmployeeMetrics(
     },
     {
       id: "thisMonth",
-      label: "Issues This Month",
+      label: "Issues this month",
       value: thisMonthIssues.length,
       format: "count",
       trust: "trusted",
@@ -265,7 +265,7 @@ export function computeEmployeeMetrics(
     },
     {
       id: "employees",
-      label: "Number of Employees",
+      label: "Number of employees",
       value: ranking.length,
       format: "count",
       trust: "trusted",
@@ -274,7 +274,7 @@ export function computeEmployeeMetrics(
     },
     {
       id: "topResolver",
-      label: "Top Resolver",
+      label: "Most records created",
       value: topResolver?.allTime ?? 0,
       format: "count",
       trust: "trusted",
@@ -287,14 +287,14 @@ export function computeEmployeeMetrics(
             baseFilters,
             topResolver.id,
             topResolver.name,
-            [...breadcrumbRoot, "Top Resolver", topResolver.name],
+            [...breadcrumbRoot, "Most records created", topResolver.name],
             `Top resolver — ${topResolver.name}`,
           )
         : allIssues,
     },
     {
       id: "topResolverThisMonth",
-      label: "Top Resolver This Month",
+      label: "Most records this month",
       value: topResolverThisMonth?.thisMonth ?? 0,
       format: "count",
       trust: "trusted",
@@ -307,7 +307,7 @@ export function computeEmployeeMetrics(
             baseFilters,
             topResolverThisMonth.id,
             topResolverThisMonth.name,
-            [...breadcrumbRoot, "Top Resolver This Month", topResolverThisMonth.name],
+            [...breadcrumbRoot, "Most records this month", topResolverThisMonth.name],
             `Top resolver this month — ${topResolverThisMonth.name}`,
             { createdFrom: months.thisFrom, createdTo: months.thisTo },
           )

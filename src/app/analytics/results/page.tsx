@@ -7,6 +7,7 @@ import type { Issue } from "@/types/issue";
 import type { AnalyticsDrill, AnalyticsPairRow, AnalyticsQueryResult } from "@/types/analytics";
 import { toUserMessage } from "@/lib/user-error";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   inheritDrillPostFilters,
@@ -42,6 +43,7 @@ function AnalyticsResultsInner() {
   const [result, setResult] = useState<AnalyticsQueryResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
   const lastDrillParamRef = useRef<string | null>(null);
@@ -55,8 +57,8 @@ function AnalyticsResultsInner() {
     if (drill.requireJordanNamedHandler) lines.push("Jordan: has named handler");
     if (drill.requireEmptyVehicle) lines.push("Vehicle: (empty)");
     if (drill.requireEmptyImei) lines.push("IMEI: (empty)");
-    if (drill.requireReplacementNew) lines.push("Replacement: NEW");
-    if (drill.requireReplacementUsed) lines.push("Replacement: USED");
+    if (drill.requireReplacementNew) lines.push("Replacement: new");
+    if (drill.requireReplacementUsed) lines.push("Replacement: used");
     if (drill.requireCreatedById) lines.push(`Employee id: ${drill.requireCreatedById}`);
     if (drill.requireEmptyCreatedBy) lines.push("Employee: (unassigned)");
     if (drill.requireExactField && drill.requireExactValue) {
@@ -100,7 +102,7 @@ function AnalyticsResultsInner() {
         if (!cancelled) setResult(data);
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load results"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setResult(null);
         }
       } finally {
@@ -110,7 +112,7 @@ function AnalyticsResultsInner() {
     return () => {
       cancelled = true;
     };
-  }, [drill, drillParam, page, getAccessToken, isAdmin]);
+  }, [drill, drillParam, page, getAccessToken, isAdmin, attempt]);
 
   const openPairIssues = useCallback(
     (pair: AnalyticsPairRow) => {
@@ -162,7 +164,9 @@ function AnalyticsResultsInner() {
             <p className="mt-1 text-sm text-ink-muted">
               {loading
                 ? "Loading…"
-                : `${(result?.total ?? 0).toLocaleString()} results`}
+                : result
+                  ? `${result.total.toLocaleString()} ${result.total === 1 ? "result" : "results"}`
+                  : "—"}
               {result?.truncated ? " (limit reached)" : null}
             </p>
           </div>
@@ -198,10 +202,19 @@ function AnalyticsResultsInner() {
       </div>
 
       {error ? (
-        <Alert>{error}</Alert>
+        <Alert
+          title="The records could not be loaded"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
       ) : null}
 
-      {result?.view === "pairs" ? (
+      {error ? null : result?.view === "pairs" ? (
         <AnalyticsPairsResultTable
           items={result.items}
           loading={loading}

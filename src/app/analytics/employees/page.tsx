@@ -21,6 +21,9 @@ import {
 import { describeIssueQueryFilters } from "@/lib/analytics/analytics-filters";
 import type { EmployeeMetrics } from "@/lib/analytics/employee-metrics";
 import { UNASSIGNED_EMPLOYEE_LABEL } from "@/lib/analytics/employee-metrics";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AnalyticsBody } from "@/components/analytics/AnalyticsBody";
 import { AnalyticsFilterPanel } from "@/components/analytics/AnalyticsFilterPanel";
 import { InvestigationMetricCards } from "@/components/analytics/InvestigationMetricCards";
 import { EmployeeRankingTable } from "@/components/analytics/InvestigationPanels";
@@ -78,6 +81,8 @@ function EmployeesPageInner() {
   const [metrics, setMetrics] = useState<EmployeeMetrics>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const ready = metrics.generatedAt !== "";
   const [employeeOptions, setEmployeeOptions] = useState<{ id: string; name: string }[]>([]);
 
   const [activeDrill, setActiveDrill] = useState<AnalyticsDrill>(EMPTY_DRILL);
@@ -85,6 +90,8 @@ function EmployeesPageInner() {
   const [issueItems, setIssueItems] = useState<Issue[]>([]);
   const [issueTotal, setIssueTotal] = useState(0);
   const [issuesLoading, setIssuesLoading] = useState(false);
+  const [issuesError, setIssuesError] = useState<string | null>(null);
+  const [issuesAttempt, setIssuesAttempt] = useState(0);
   const [viewIssue, setViewIssue] = useState<Issue | null>(null);
   const { toasts, pushToast, dismissToast } = useToasts();
 
@@ -102,16 +109,16 @@ function EmployeesPageInner() {
     const top = metrics.topResolver;
     const topMonth = metrics.topResolverThisMonth;
     return [
-      `Total Issues: ${s.totalIssues}`,
-      `Issues This Month (${metrics.monthLabels.thisMonth}): ${s.thisMonth}`,
+      `Total issues: ${s.totalIssues}`,
+      `Issues this month (${metrics.monthLabels.thisMonth}): ${s.thisMonth}`,
       `Previous Month (${metrics.monthLabels.previousMonth}): ${s.previousMonth}`,
       `Employees: ${s.employeeCount}`,
       top
-        ? `Top Resolver: ${top.name} (${top.allTime} all-time, ${top.thisMonth} this month)`
-        : "Top Resolver: —",
+        ? `Most records created: ${top.name} (${top.allTime} all-time, ${top.thisMonth} this month)`
+        : "Most records created: —",
       topMonth
-        ? `Top Resolver This Month: ${topMonth.name} (${topMonth.thisMonth})`
-        : "Top Resolver This Month: —",
+        ? `Most records this month: ${topMonth.name} (${topMonth.thisMonth})`
+        : "Most records this month: —",
       `Active result: ${activeDrill.title}`,
       `Result rows: ${issueTotal}`,
       ...metrics.ranking.map(
@@ -146,7 +153,7 @@ function EmployeesPageInner() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(toUserMessage(e, "Failed to load employee metrics"));
+          setError(toUserMessage(e, "Try again in a moment."));
           setMetrics(EMPTY);
           setActiveDrill(EMPTY_DRILL);
         }
@@ -157,13 +164,14 @@ function EmployeesPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [filtersKey, appliedFilters, getAccessToken, isAdmin]);
+  }, [filtersKey, appliedFilters, getAccessToken, isAdmin, attempt]);
 
   useEffect(() => {
-    if (!isAdmin || loading) return;
+    if (!isAdmin || loading || !ready) return;
     let cancelled = false;
     /* eslint-disable react-hooks/set-state-in-effect -- loading issue list for active drill */
     setIssuesLoading(true);
+    setIssuesError(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
@@ -172,8 +180,9 @@ function EmployeesPageInner() {
           setIssueItems(result.items);
           setIssueTotal(result.total);
         }
-      } catch {
+      } catch (e) {
         if (!cancelled) {
+          setIssuesError(toUserMessage(e, "Try again in a moment."));
           setIssueItems([]);
           setIssueTotal(0);
         }
@@ -184,7 +193,7 @@ function EmployeesPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, loading, drillKey, activeDrill, issuePage, getAccessToken]);
+  }, [isAdmin, loading, ready, issuesAttempt, drillKey, activeDrill, issuePage, getAccessToken]);
 
   const openDrill = useCallback((drill: AnalyticsDrill) => {
     setActiveDrill(drill);
@@ -257,6 +266,8 @@ function EmployeesPageInner() {
         scannedIssues={metrics.scannedIssues}
         truncated={metrics.truncated}
         error={error}
+        ready={ready}
+        onRetry={() => setAttempt((n) => n + 1)}
       >
         <label className="block max-w-xs text-xs font-medium text-ink-soft">
             Employee
@@ -266,7 +277,7 @@ function EmployeesPageInner() {
               onChange={(e) => selectEmployee(e.target.value)}
               disabled={loading}
             >
-              <option value="">All Employees</option>
+              <option value="">All employees</option>
               {employeeOptions
                 .filter((row) => row.name !== UNASSIGNED_EMPLOYEE_LABEL)
                 .map((row) => (
@@ -277,6 +288,8 @@ function EmployeesPageInner() {
             </select>
           </label>
       </AnalyticsFilterPanel>
+
+      <AnalyticsBody ready={ready} failed={!!error}>
 
       <InvestigationMetricCards metrics={metricCards} loading={loading} onSelect={openDrill} />
 
@@ -308,7 +321,7 @@ function EmployeesPageInner() {
               {activeDrill.title}
             </h3>
             <p className="mt-1 text-xs text-ink-muted">
-              {issueTotal.toLocaleString()} underlying issue
+              {issueTotal.toLocaleString()} issue
               {issueTotal === 1 ? "" : "s"}
               {activeDrill.trustNote ? ` · ${activeDrill.trustNote}` : ""}
             </p>
@@ -321,13 +334,26 @@ function EmployeesPageInner() {
             Open as a full page
           </button>
         </div>
-        <AnalyticsIssuesResultTable
-          items={issueItems}
-          loading={issuesLoading || loading}
-          page={issuePage}
-          pageSize={PAGE_SIZE}
-          onView={setViewIssue}
-        />
+        {issuesError ? (
+          <Alert
+            title="The records could not be loaded"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setIssuesAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          >
+            {issuesError}
+          </Alert>
+        ) : (
+          <AnalyticsIssuesResultTable
+            items={issueItems}
+            loading={issuesLoading || loading}
+            page={issuePage}
+            pageSize={PAGE_SIZE}
+            onView={setViewIssue}
+          />
+        )}
         <div className="analytics-no-print">
           <IssuePagination
             page={issuePage}
@@ -339,6 +365,7 @@ function EmployeesPageInner() {
           />
         </div>
       </section>
+      </AnalyticsBody>
 
       <IssueViewDrawer
         open={!!viewIssue}

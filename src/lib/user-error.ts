@@ -9,6 +9,8 @@ const RULES: [RegExp, string][] = [
   [/jwt expired|invalid jwt|jwserror|refresh token/i, "Your session has ended. Sign in again to continue."],
   [/row-level security|permission denied for|insufficient_privilege/i, "Your account is not allowed to do this."],
   [/statement timeout|canceling statement/i, "The server took too long. Narrow the filters, then try again."],
+  [/^request failed \(5\d\d\)$|internal server error/i, "The server had a problem. Try again in a moment."],
+  [/^failed to load [a-z ]+$/i, "Try again in a moment."],
   [/duplicate key value/i, "A record with these details already exists."],
 ];
 

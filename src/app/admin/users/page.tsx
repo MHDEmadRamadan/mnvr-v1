@@ -23,11 +23,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
+import { formatDisplayDay } from "@/components/data-table/cells";
 import { dashboardPanel } from "@/components/issues/dashboard-ui";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return formatDisplayDay(value);
 }
 
 type ConfirmAction =
@@ -97,7 +98,7 @@ export default function AdminUsersPage() {
       const rows = await fetchAdminUsers(getAccessToken);
       setUsers(rows);
     } catch (e) {
-      setError(toUserMessage(e, "Failed to load users"));
+      setError(toUserMessage(e, "Try again in a moment."));
     } finally {
       setLoading(false);
     }
@@ -114,7 +115,7 @@ export default function AdminUsersPage() {
         const rows = await fetchAdminUsers(getAccessToken);
         if (!cancelled) setUsers(rows);
       } catch (e) {
-        if (!cancelled) setError(toUserMessage(e, "Failed to load users"));
+        if (!cancelled) setError(toUserMessage(e, "Try again in a moment."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -481,6 +482,7 @@ export default function AdminUsersPage() {
         </form>
       </Dialog>
 
+      {error && users.length === 0 ? null : (
       <div className={`${dashboardPanel} overflow-hidden`}>
         {loading && users.length === 0 ? (
           <div className="space-y-3 p-4" role="status" aria-label="Loading users">
@@ -489,7 +491,7 @@ export default function AdminUsersPage() {
             ))}
           </div>
         ) : users.length === 0 ? (
-          <p className="p-6 text-center text-sm text-ink-muted">{error ? "No accounts to show right now." : "No users yet."}</p>
+          <p className="p-6 text-center text-sm text-ink-muted">No users yet.</p>
         ) : (
           <table className="block w-full text-left text-sm lg:table" aria-busy={loading}>
             <thead className="hidden bg-subtle text-xs text-ink-soft lg:table-header-group">
@@ -566,6 +568,7 @@ export default function AdminUsersPage() {
           </table>
         )}
       </div>
+      )}
     </div>
   );
 }

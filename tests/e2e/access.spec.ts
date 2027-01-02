@@ -55,7 +55,7 @@ test.describe("an admin", () => {
     test(`can open ${path}`, async ({ page }) => {
       await open(page, path);
       expect(new URL(page.url()).pathname).toBe(path);
-      await expect(page.getByText(/went wrong|failed to load|not configured/i)).toHaveCount(0);
+      await expect(page.getByText(/went wrong|failed to load|could not be loaded|not configured/i)).toHaveCount(0);
     });
   }
   for (const path of FORWARDED) {

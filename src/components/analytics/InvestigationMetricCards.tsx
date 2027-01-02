@@ -23,14 +23,14 @@ type Props = {
 
 export function InvestigationMetricCards({ metrics, loading, onSelect }: Props) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
       {metrics.map((m) => (
         <button
           key={m.id}
           type="button"
           disabled={loading}
           onClick={() => onSelect(m.drill)}
-          className={`${dashboardPanel} flex flex-col p-4 text-left transition hover:bg-subtle disabled:opacity-60`}
+          className={`${dashboardPanel} flex flex-col p-3 text-left sm:p-4 transition hover:bg-subtle disabled:opacity-60`}
         >
           <div className="flex w-full items-start justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">
