@@ -9,6 +9,7 @@ import {
 } from "@/lib/issues-mapper";
 import {
   deepSanitizeMaintenanceRpcPayload,
+  mergeConfirmationRequests,
   toMaintenanceRpcError,
   VehicleConfirmationError,
 } from "@/lib/maintenance-record-rpc";
@@ -55,12 +56,14 @@ describe("readings and vehicle of one visit", () => {
   it("marks shared readings as unknown and never copies them into the edit form", () => {
     const base = row();
     const issue = mapIssueFromRow(
-      row({ storage: [], device: { ...base.device!, storage: [storage(13, null, 500, "2026-09-05T08:00:00Z")] } }),
+      row({ storage: [], device: { ...base.device!, storage: [{ ...storage(13, null, 500, "2026-09-05T08:00:00Z"), description: "SSD reseated" }] } }),
     );
     assert.deepEqual(issue.unknownSections, ["storage"]);
     assert.equal(issue.powerOnHours, null);
     assert.equal(issue.storageId, null);
     assert.equal(issue.sharedReadings?.powerOnHours, 500);
+    assert.equal(issue.sharedReadings?.storageDescription, "SSD reseated");
+    assert.equal(issue.storageDescription, null);
     const form = issueToMaintenanceForm(issue);
     assert.equal(form.powerOnHours, null);
     assert.equal(form.diskHealth, null);
@@ -130,5 +133,21 @@ describe("Not recorded filter", () => {
     assert.equal(state.deviceChanged, "");
     const payload = issueQueryFiltersToRpcPayload(toIssueQueryFilters(state));
     assert.deepEqual(payload, { diskHealth: "notRecorded" });
+  });
+});
+
+describe("vehicle questions asked more than once", () => {
+  const add = { kind: "new_vehicle", vehicle: "TEST-9" } as const;
+  const move = (from: string) => ({ kind: "move_device", vehicle: "TEST-9", from_vehicle: from, from_vehicle_id: from }) as const;
+  const only = { kind: "record_only", vehicle: "TEST-9", from_vehicle: "TEST-1" } as const;
+
+  it("keeps the accepted answer when another question is asked again", () => {
+    const next = mergeConfirmationRequests([add, move("A")], { new_vehicle: true, move_device: true }, [move("B")]);
+    assert.deepEqual(next, { requests: [add, move("B")], confirmed: { new_vehicle: true } });
+  });
+
+  it("never keeps an unticked answer, or the opposite vehicle answer", () => {
+    assert.deepEqual(mergeConfirmationRequests([add], {}, [move("A")]), { requests: [move("A")], confirmed: {} });
+    assert.deepEqual(mergeConfirmationRequests([move("A")], { move_device: true }, [only]), { requests: [only], confirmed: {} });
   });
 });

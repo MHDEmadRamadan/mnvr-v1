@@ -84,6 +84,31 @@ export type VehicleConfirmationRequest =
   | { kind: "move_device"; vehicle: string; from_vehicle: string | null; from_vehicle_id: string }
   | { kind: "record_only"; vehicle: string; from_vehicle: string | null };
 
+/** Moving the device and saving on this record only exclude each other. */
+const VEHICLE_ANSWERS = new Set<VehicleConfirmationRequest["kind"]>(["move_device", "record_only"]);
+
+/**
+ * The database lists only what is still unanswered. Keep the answers it accepted, so they are sent again,
+ * and ask anew for everything it lists.
+ */
+export function mergeConfirmationRequests(
+  current: VehicleConfirmationRequest[],
+  confirmed: Record<string, boolean>,
+  asked: VehicleConfirmationRequest[],
+): { requests: VehicleConfirmationRequest[]; confirmed: Record<string, boolean> } {
+  const vehicleAsked = asked.some((request) => VEHICLE_ANSWERS.has(request.kind));
+  const kept = current.filter(
+    (request) =>
+      confirmed[request.kind] &&
+      !asked.some((next) => next.kind === request.kind) &&
+      !(vehicleAsked && VEHICLE_ANSWERS.has(request.kind)),
+  );
+  return {
+    requests: [...kept, ...asked],
+    confirmed: Object.fromEntries(kept.map((request) => [request.kind, true])),
+  };
+}
+
 /** The database needs the user's agreement before it changes a vehicle. Nothing was saved. */
 export class VehicleConfirmationError extends Error {
   readonly requests: VehicleConfirmationRequest[];

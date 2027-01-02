@@ -89,6 +89,13 @@ const READING_SECTION_TITLES: Record<string, ReadingSection> = {
   Replacements: "replacements",
 };
 
+const NOTE_KEYS = {
+  deviceStatus: "deviceStatusDescription",
+  hardware: "hardwareDescription",
+  storage: "storageDescription",
+  replacements: "replacementsDescription",
+} as const satisfies Record<ReadingSection, string>;
+
 /** A missing reading says "Not recorded"; readings of an unknown visit say so. */
 function markMissingReadings(record: Issue, section: ClipboardSection): ClipboardSection {
   const reading = READING_SECTION_TITLES[section.title];
@@ -97,8 +104,11 @@ function markMissingReadings(record: Issue, section: ClipboardSection): Clipboar
   return {
     ...section,
     fields: section.fields.map((field) => {
-      if (unknown) return { ...field, value: "Visit unknown" };
       const isNote = field.label.endsWith("Description");
+      if (unknown) {
+        const note = isNote ? record.sharedReadings?.[NOTE_KEYS[reading]] : null;
+        return { ...field, value: note ? `${formatClipboardText(note)} (visit unknown)` : "Visit unknown" };
+      }
       const isNoChange =
         (field.label === "IMEI Changed" && record.imeiChanged != null) ||
         (field.label === "SIM Changed" && record.simChanged != null);
