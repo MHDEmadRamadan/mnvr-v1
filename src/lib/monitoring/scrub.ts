@@ -40,10 +40,13 @@ export function withoutQuery(address: string): string {
 
 /** PostgreSQL and PostgREST codes such as 42501 or PGRST202. Anything else is not a code. */
 export function errorCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  const code = "code" in error ? error.code : undefined;
-  if (typeof code === "string" && /^(?:[\dA-Z]{5}|PGRST[\dA-Z]{1,3})$/.test(code)) return code;
-  return "cause" in error && error.cause !== error ? errorCode(error.cause) : undefined;
+  // Causes can form a circle, so the search ends after a few.
+  for (let current = error, depth = 0; depth < 5 && typeof current === "object" && current !== null; depth++) {
+    const code = "code" in current ? current.code : undefined;
+    if (typeof code === "string" && /^(?:[\dA-Z]{5}|PGRST[\dA-Z]{1,3})$/.test(code)) return code;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return undefined;
 }
 
 export function errorMessage(error: unknown): string {

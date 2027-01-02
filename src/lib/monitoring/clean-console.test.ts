@@ -22,13 +22,40 @@ test("errors printed by Next.js or a library lose personal values but keep the s
   assert.match(text, /Caused by Error: inner \[number\] \(23505\)/);
 });
 
-test("plain error objects are cleaned, other values are left alone", () => {
+test("plain error objects are cleaned, harmless values are left alone", () => {
   assert.equal(printed({ message: `Device ${IMEI}`, details: IMEI, code: "42501" }), "Error: Device [number] (42501)");
   assert.equal(printed("plain text", 5), "plain text 5");
 });
 
-test("an error that is its own cause ends", () => {
-  const error = new Error("loop");
-  error.cause = error;
-  assert.ok(printed(error).split("Caused by").length <= 4);
+test("causes that form a circle end", () => {
+  const first = new Error("first");
+  const second = new Error("second", { cause: first });
+  first.cause = second;
+  assert.ok(printed(first).split("Caused by").length <= 4);
+});
+
+test("a message that imitates a stack is cleaned", () => {
+  for (const line of [`  at ${IMEI} a@b.co`, `  at ${IMEI} (a@b.co:1:2)`]) {
+    const text = printed(new Error(`m\n${line}`), new Error(`m\n${line}`).stack);
+    assert.ok(!text.includes(IMEI) && !text.includes("a@b.co"), text);
+    assert.match(text, /clean-console\.test\.ts:\d+/);
+  }
+});
+
+test("values inside objects, lists and texts are cleaned", () => {
+  const text = printed("x", { error: new Error(`imei ${IMEI}`), list: [IMEI, Number(IMEI)], [IMEI]: 1 }, `again ${IMEI}`, Number(IMEI), new Map([[IMEI, IMEI]]));
+  assert.ok(!text.includes(IMEI), text);
+  assert.match(text, /imei \[number\]/);
+});
+
+test("the number shown to the browser, network codes and bundled errors stay readable", () => {
+  assert.match(printed(Object.assign(new Error("m"), { digest: "1234567890" })), /^Error: m \(digest 1234567890\)/);
+  assert.ok(!printed(Object.assign(new Error("m"), { digest: IMEI, code: `E${IMEI}` })).includes(IMEI));
+  const refused = Object.assign(new Error(""), { code: "ECONNREFUSED" });
+  assert.match(printed(new AggregateError([refused], "")), /One of: Error: {2}\(ECONNREFUSED\)/);
+});
+
+test("an object that cannot be read does not stop the caller and is not printed", () => {
+  const broken = { get secret(): string { throw new Error(IMEI); } };
+  assert.match(printed(broken), /^\[a log line was left out/);
 });

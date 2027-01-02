@@ -37,7 +37,7 @@ In a route handler, use `reportServerError(event, error, request)`. Never write 
 - **From every message:** IMEI, SIM, phone, ticket and vehicle numbers (any number of four digits or more), email addresses, record ids, tokens, keys, passwords, the search part of addresses, and stored values that PostgreSQL repeats in an error. It removes too much on purpose: the end of such a message goes too.
 - **From Sentry reports:** each report is rebuilt from a short list of fields: error type, cleaned message, file names and line numbers, version, environment, and five labels. User, IP address, cookies, headers, page address, clicks, request contents, variables and console output are never on that list. There is no session recording and no performance tracking.
 
-- **From errors that Next.js or a library prints itself:** the same cleaning happens on their way to the log (`clean-console.ts`), because Next.js has no setting for it. The stack stays.
+- **From errors that Next.js or a library prints itself:** the same cleaning happens on their way to the log (`clean-console.ts`), because Next.js has no setting for it. The stack stays. It covers texts, lists and objects given to `console.error` and `console.warn`. `console.log` is not covered, so don't print records with it.
 
 Vercel's own request list is outside the app's control. It records the address of every request, and the Issues page keeps its filters in the address, so a search for an IMEI appears there. Only people with access to the Vercel project can see it, and the Hobby plan keeps it for one hour.
 

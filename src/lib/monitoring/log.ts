@@ -1,3 +1,4 @@
+import { uncleanedPrint } from "@/lib/monitoring/clean-console";
 import { errorCode, scrubText } from "@/lib/monitoring/scrub";
 
 type Level = "info" | "warn" | "error";
@@ -33,5 +34,6 @@ export function formatLog(level: Level, event: string, fields: Fields = {}, id?:
 
 /** One line of JSON per event on the server, so that Vercel's log screen can search it. */
 export function logEvent(level: Level, event: string, fields?: Fields, request?: Request): void {
-  console[level](formatLog(level, event, fields, requestId(request)));
+  // Every field is cleaned above. Cleaning the finished line again would damage its time and release.
+  uncleanedPrint(level)(formatLog(level, event, fields, requestId(request)));
 }
