@@ -92,6 +92,10 @@ describe("formatMaintenanceRecordForClipboard", () => {
     assert.match(empty, /SIM Changed\s+: N\/A/);
     const unknown = formatMaintenanceRecordForClipboard(sampleIssue({ unknownSections: ["storage"] }));
     assert.match(unknown, /Disk Health\s+: Visit unknown/);
+    const note = formatMaintenanceRecordForClipboard(
+      sampleIssue({ unknownSections: ["storage"], sharedReadings: { storageDescription: "SSD reseated" } }),
+    );
+    assert.match(note, /Storage Description\s+: SSD reseated \(visit unknown\)/);
   });
 
   it("preserves description line breaks with aligned continuation", () => {

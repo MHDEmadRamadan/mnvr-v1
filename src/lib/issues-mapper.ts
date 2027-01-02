@@ -224,6 +224,7 @@ function mapStatusReadings(status: DeviceStatusRow | null) {
     dotMatrixStatus: nullableStr(status?.dotmatrix_status ?? null),
     sshStatus: status?.ssh_status ?? null,
     pmmSoftware: nullableStr(status?.pmm_software ?? null),
+    deviceStatusDescription: nullableStr(status?.description ?? null),
   };
 }
 
@@ -231,6 +232,7 @@ function mapHardwareReadings(hardware: HardwareRow | null) {
   return {
     motherboardType: nullableStr(hardware?.motherboard_type ?? null),
     pmmType: nullableStr(hardware?.pmm_type ?? null),
+    hardwareDescription: nullableStr(hardware?.description ?? null),
   };
 }
 
@@ -243,6 +245,7 @@ function mapStorageReadings(storage: StorageRow | null) {
     powerOffCount: storage?.power_off ?? null,
     lifetime: storage?.lifetime ?? null,
     summarySsd: nullableStr(storage?.summary_ssd ?? null),
+    storageDescription: nullableStr(storage?.description ?? null),
   };
 }
 
@@ -255,6 +258,7 @@ function mapReplacementReadings(replacements: ReplacementsRow | null) {
     simChanged: replacements?.sim_changed ?? null,
     deviceChanged: replacements ? coerceDbBoolean(replacements.device_changed) : null,
     pmmReplaced: replacements ? coerceDbBoolean(replacements.pmm_replaced) : null,
+    replacementsDescription: nullableStr(replacements?.description ?? null),
   };
 }
 
@@ -330,16 +334,12 @@ export function mapIssueFromRow(row: IssueRowWithRelations): Issue {
     })(),
     deviceStatusId: joinRowId(status?.id),
     ...mapStatusReadings(status),
-    deviceStatusDescription: nullableStr(status?.description ?? null),
     hardwareId: joinRowId(hardware?.id),
     ...mapHardwareReadings(hardware),
-    hardwareDescription: nullableStr(hardware?.description ?? null),
     storageId: joinRowId(storage?.id),
     ...mapStorageReadings(storage),
-    storageDescription: nullableStr(storage?.description ?? null),
     replacementsId: joinRowId(replacements?.id),
     ...mapReplacementReadings(replacements),
-    replacementsDescription: nullableStr(replacements?.description ?? null),
     unknownSections,
     sharedReadings,
     jordanReported: coerceDbBoolean(row.jordan_reported),

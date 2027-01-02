@@ -26,6 +26,7 @@ export type SharedReadings = Partial<
     | "motherboardType" | "pmmType"
     | "ssdType" | "diskHealth" | "powerOnHours" | "powerCycles" | "powerOffCount" | "lifetime" | "summarySsd"
     | "ssd" | "motherboard" | "sataCable" | "imeiChanged" | "simChanged" | "deviceChanged" | "pmmReplaced"
+    | "deviceStatusDescription" | "hardwareDescription" | "storageDescription" | "replacementsDescription"
   >
 >;
 

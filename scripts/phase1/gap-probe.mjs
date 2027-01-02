@@ -1,5 +1,6 @@
 // The PR 4 review's gap probe with the Phase 1 fields added. LOCAL ONLY. Needs SUPABASE_URL ANON_KEY SERVICE_ROLE_KEY.
 const U=process.env.SUPABASE_URL,A=process.env.ANON_KEY,S=process.env.SERVICE_ROLE_KEY,PW="Test-Password-1!";
+if(!["127.0.0.1","localhost"].includes(new URL(U).hostname)){console.error("Refusing a non-local host");process.exit(2)}
 const h=async(m,p,{t,k=A,b,pr}={})=>{const r=await fetch(U+p,{method:m,headers:{apikey:k,"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(pr?{Prefer:pr}:{})},body:b?JSON.stringify(b):undefined});const x=await r.text();let j;try{j=JSON.parse(x)}catch{j=x}return{s:r.status,j}};
 const SV={k:S,t:S},g=(p)=>h("GET","/rest/v1/"+p,SV).then(r=>r.j);
 const login=async e=>{const r=await h("POST","/auth/v1/token?grant_type=password",{b:{email:e,password:PW}});return{id:r.j.user.id,t:r.j.access_token}};
