@@ -4,7 +4,15 @@ import { expect, open, test } from "./pages";
 // Pictures of the main screens with invented data. A test fails when a screen looks different.
 // After a wanted design change, run `npm run e2e:visual:update` and review the new pictures in the pull request.
 async function picture(page: Page, name: string) {
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // Short dates are hidden below, but their width moves the columns next to them ("Jan 2" is narrower than "Dec 31").
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      text.nodeValue = text.nodeValue!.replace(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/, "$1Dec 31, 2026");
+    }
+  });
   await expect(page).toHaveScreenshot(`${name}.png`, {
     // These two change with the calendar.
     mask: [page.getByText("This month", { exact: true }).locator(".."), page.getByText(/^(Created )?[A-Z][a-z]{2} \d{1,2}, 20\d\d$/)],
