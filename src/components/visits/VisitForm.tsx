@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { dashboardInput } from "@/components/issues/dashboard-ui";
 import type { VisitLookups } from "@/lib/visits/visits-api";
 import {
+  V3_STORAGE_SETUPS,
   SNAPSHOT_FIELDS,
   STORAGE_FIELDS,
   emptyAction,
@@ -188,9 +189,7 @@ export function VisitForm({ mode, initial, lookups, busy, onSubmit, onCancel }: 
                 onChange={(e) => set("snapshot", { ...f.snapshot, v3_storage_config: e.target.value })}
               >
                 <option value="">—</option>
-                <option value="emmc_ssd">eMMC + SSD</option>
-                <option value="ssd128_msata">SSD 128 + mSATA</option>
-                <option value="emmc_msata">eMMC + mSATA</option>
+                {Object.entries(V3_STORAGE_SETUPS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             ) : (
               <input className={input} name={`snapshot.${k}`} value={f.snapshot[k]} onChange={(e) => set("snapshot", { ...f.snapshot, [k]: e.target.value })} />

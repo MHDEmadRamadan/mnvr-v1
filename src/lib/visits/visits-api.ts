@@ -49,19 +49,53 @@ const LIST_SELECT =
 
 export const VISITS_PAGE = 100;
 
+/** Most devices or vehicles one search may match; more than that would not fit in a request address. */
+export const SEARCH_MATCHES = 80;
+
+export type VisitListFilters = { inRecycleBin?: boolean; search?: string; status?: VisitStatus | "" };
+export type VisitListPage = { rows: VisitListRow[]; more: boolean; /** The search matched too many devices or vehicles to list them all. */ tooBroad: boolean };
+
+/** Finds the devices and vehicles whose number contains the text, so the visits can be filtered on the server. */
+async function searchIds(text: string): Promise<{ devices: string[]; vehicles: string[]; tooBroad: boolean }> {
+  const s = getSupabaseClient();
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  const [devices, vehicles] = (
+    await Promise.all([
+      s.from("mnvr_devices").select("id").ilike("imei", pattern).order("imei").limit(SEARCH_MATCHES + 1),
+      s.from("fleet_vehicles").select("id").ilike("vehicle_number", pattern).order("vehicle_number").limit(SEARCH_MATCHES + 1),
+    ])
+  ).map((res) => (check<{ id: string }[]>(res)).map((row) => row.id));
+  return {
+    devices: devices.slice(0, SEARCH_MATCHES),
+    vehicles: vehicles.slice(0, SEARCH_MATCHES),
+    tooBroad: devices.length > SEARCH_MATCHES || vehicles.length > SEARCH_MATCHES,
+  };
+}
+
 /** One page, newest first. Older pages start at the last visit already shown, so new visits never shift them. */
-export async function listVisits(opts: { inRecycleBin?: boolean; after?: VisitListRow } = {}): Promise<{ rows: VisitListRow[]; more: boolean }> {
+export async function listVisits(opts: VisitListFilters & { after?: VisitListRow } = {}): Promise<VisitListPage> {
+  const text = opts.search?.trim() ?? "";
+  const found = text ? await searchIds(text) : null;
+  if (found && found.devices.length + found.vehicles.length === 0) return { rows: [], more: false, tooBroad: false };
   let q = getSupabaseClient().from("visits").select(LIST_SELECT)
     .order("first_saved_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(VISITS_PAGE + 1);
   q = opts.inRecycleBin ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
+  if (opts.status) q = q.eq("status", opts.status);
+  if (found) {
+    const parts = [
+      found.devices.length ? `device_id.in.(${found.devices.join(",")})` : "",
+      found.vehicles.length ? `vehicle_id.in.(${found.vehicles.join(",")})` : "",
+    ];
+    q = q.or(parts.filter(Boolean).join(","));
+  }
   if (opts.after) {
     const { first_saved_at: at, id } = opts.after;
     q = q.or(`first_saved_at.lt."${at}",and(first_saved_at.eq."${at}",id.lt.${id})`);
   }
   const rows = check(await q) as unknown as VisitListRow[];
-  return { rows: rows.slice(0, VISITS_PAGE), more: rows.length > VISITS_PAGE };
+  return { rows: rows.slice(0, VISITS_PAGE), more: rows.length > VISITS_PAGE, tooBroad: found?.tooBroad ?? false };
 }
 
 export type Lookup = { id: string; code?: string; name: string; is_corrective?: boolean };

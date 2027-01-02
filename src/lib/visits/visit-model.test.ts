@@ -8,6 +8,7 @@ import {
   emptyVisitForm,
   formFromSavedVisit,
   formatReading,
+  storageSetupLabel,
   isVisitsV2Enabled,
   parseVisitRpcError,
   visitEditAccess,
@@ -22,7 +23,7 @@ test("feature switch is off unless explicitly enabled", () => {
   assert.equal(isVisitsV2Enabled(" TRUE "), true);
 });
 
-test("missing readings show Not Recorded, real values are kept", () => {
+test("missing readings show Not recorded, real values are kept", () => {
   assert.equal(formatReading(null), NOT_RECORDED);
   assert.equal(formatReading(undefined), NOT_RECORDED);
   assert.equal(formatReading("  "), NOT_RECORDED);
@@ -164,4 +165,10 @@ test("the V3 storage choice is dropped once the platform is not V3", () => {
   assert.equal((buildVisitPayload(f, "create").snapshot as Record<string, unknown>).v3_storage_config, "emmc_ssd");
   f.snapshot.platform = "V1";
   assert.equal("v3_storage_config" in (buildVisitPayload(f, "create").snapshot as Record<string, unknown>), false);
+});
+
+test("a stored storage setup is shown by its name, other values unchanged", () => {
+  assert.equal(storageSetupLabel("ssd128_msata"), "SSD 128 + mSATA");
+  assert.equal(storageSetupLabel("something else"), "something else");
+  assert.equal(storageSetupLabel(null), null);
 });

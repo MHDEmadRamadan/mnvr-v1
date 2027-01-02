@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { dashboardPanel } from "@/components/issues/dashboard-ui";
+import { toUserMessage } from "@/lib/user-error";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +10,7 @@ import { closureLabel, statusLabel, type VisitStatus } from "@/lib/visits/visit-
 
 export function VisitsSwitchedOff() {
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="max-w-xl">
       <Alert tone="info" title="Visits (new) is switched off">
         Record and find maintenance visits in <Link className="font-medium underline" href="/issues">Issues</Link>.
       </Alert>
@@ -26,13 +28,18 @@ export function StatusBadge({ status, closureType }: { status: VisitStatus; clos
   );
 }
 
-export function formatDateTime(v: string | null | undefined): string {
-  if (!v) return "—";
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? v : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+/** Grey bars in place of content that is on its way. */
+export function LoadingBlocks({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className={`${dashboardPanel} space-y-3 p-4`}>
+      {[0, 1, 2, 3, 4].map((n) => (
+        <div key={n} className="h-9 animate-pulse rounded bg-hover" />
+      ))}
+    </div>
+  );
 }
 
-export function ErrorNote({ text, onRetry }: { text: string | null; onRetry?: () => void }) {
+export function ErrorNote({ title, text, onRetry }: { title?: string; text: string | null; onRetry?: () => void }) {
   if (!text) return null;
-  return <Alert action={onRetry ? <Button variant="secondary" size="sm" onClick={onRetry}>Try again</Button> : undefined}>{text}</Alert>;
+  return <Alert title={title} action={onRetry ? <Button variant="secondary" size="sm" onClick={onRetry}>Try again</Button> : undefined}>{toUserMessage(text)}</Alert>;
 }

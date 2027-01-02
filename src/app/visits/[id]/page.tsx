@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { formatDisplayDate } from "@/components/data-table/cells";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Icon } from "@/components/ui/icon";
 import { dashboardInput } from "@/components/issues/dashboard-ui";
 import { useAuth } from "@/contexts/AuthContext";
+import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { VisitForm } from "@/components/visits/VisitForm";
-import { ErrorNote, StatusBadge, VisitsSwitchedOff, formatDateTime } from "@/components/visits/VisitsCommon";
+import { ErrorNote, LoadingBlocks, StatusBadge, VisitsSwitchedOff } from "@/components/visits/VisitsCommon";
 import {
+  NOT_RECORDED,
   SNAPSHOT_FIELDS,
   EXTRA_STORAGE_FIELDS,
   STORAGE_FIELDS,
@@ -20,6 +23,7 @@ import {
   formFromSavedVisit,
   formatReading,
   isVisitsV2Enabled,
+  storageSetupLabel,
   visitEditAccess,
   type VisitFormState,
 } from "@/lib/visits/visit-model";
@@ -56,7 +60,7 @@ function Readings({ rows }: { rows: [string, unknown][] }) {
         return (
           <div key={label} className="flex justify-between gap-3 border-b border-line py-1.5">
             <dt className="shrink-0 text-ink-muted">{label}</dt>
-            <dd className={`min-w-0 break-words text-right ${text === "Not Recorded" ? "text-ink-faint" : "text-ink"}`}>{text}</dd>
+            <dd className={`min-w-0 break-words text-right ${text === NOT_RECORDED ? "text-ink-faint" : "text-ink"}`}>{text}</dd>
           </div>
         );
       })}
@@ -76,6 +80,7 @@ export default function VisitDetailPage() {
   const [stale, setStale] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [reason, setReason] = useState("");
   const [updateText, setUpdateText] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
@@ -107,7 +112,7 @@ export default function VisitDetailPage() {
   }, [enabled, load, loadLists]);
 
   if (!enabled) return <VisitsSwitchedOff />;
-  if (!d) return <div><ErrorNote text={error} onRetry={load} />{!error && <p className="text-sm text-ink-muted">Loading visit…</p>}</div>;
+  if (!d) return <div className="max-w-5xl">{error ? <ErrorNote title="The visit could not be opened" text={error} onRetry={load} /> : <LoadingBlocks label="Loading visit" />}</div>;
 
   const v = d.visit;
   const access = visitEditAccess({ isAdmin, userId: user?.id ?? null, visit: v, exceptions: d.exceptions });
@@ -147,7 +152,7 @@ export default function VisitDetailPage() {
   const isDeleted = !!v.deleted_at;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="max-w-5xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Link href="/visits" className="inline-flex items-center gap-1 py-1 text-sm font-medium text-accent hover:underline"><Icon name="left" className="h-4 w-4" />All visits</Link>
@@ -156,7 +161,7 @@ export default function VisitDetailPage() {
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
             <StatusBadge status={v.status} closureType={v.closure_type} />
-            {isDeleted && <Badge variant="danger">In recycle bin</Badge>}
+            {isDeleted && <Badge variant="danger">In Recycle Bin</Badge>}
             {Boolean(v.is_test_data) && <Badge variant="outline">test data</Badge>}
           </div>
         </div>
@@ -170,6 +175,19 @@ export default function VisitDetailPage() {
       <ErrorNote text={listError && `The choices for the edit form could not be loaded. ${listError}`} onRetry={() => void loadLists()} />
       {notice && <Alert tone="ok">{notice}</Alert>}
 
+      <DeleteConfirmModal
+        open={removing}
+        title="Move visit to Recycle Bin?"
+        description="It leaves the list of visits. An Admin can restore it from the Recycle Bin."
+        confirmLabel="Move to Recycle Bin"
+        busyLabel="Moving…"
+        onClose={() => setRemoving(false)}
+        onConfirm={async () => {
+          await run("Moved to the Recycle Bin.", () => softDeleteVisits([v.id]));
+          setRemoving(false);
+        }}
+      />
+
       {editing && lookups ? (
         <VisitForm mode="update" initial={formFromSavedVisit(d)} lookups={lookups} busy={busy} onSubmit={saveEdit} onCancel={() => setEditing(false)} />
       ) : (
@@ -179,8 +197,8 @@ export default function VisitDetailPage() {
               rows={[
                 ["Vehicle number", d.vehicle?.vehicle_number],
                 ["Technician", d.technician?.full_name || d.technician?.email],
-                ["First Save", formatDateTime(v.first_saved_at)],
-                [v.is_jordan ? "Monitoring ends" : "Editing window ends", formatDateTime(v.is_jordan ? v.monitoring_ends_at : v.edit_window_ends_at)],
+                ["First saved", formatDisplayDate(v.first_saved_at)],
+                [v.is_jordan ? "Monitoring ends" : "Editing window ends", formatDisplayDate(v.is_jordan ? v.monitoring_ends_at : v.edit_window_ends_at)],
                 ["Visit kind", v.visit_kind === "rma" ? "RMA" : v.visit_kind === "on_site" ? "On site" : null],
                 ...(v.visit_kind === "rma" ? [["Removed from vehicle (RMA)", v.rma_removed_from_vehicle] as [string, unknown]] : []),
                 ["Customer", d.customer?.name],
@@ -194,7 +212,7 @@ export default function VisitDetailPage() {
             />
           </Card>
           <Card title="Device readings at this visit">
-            <Readings rows={SNAPSHOT_FIELDS.map(([k, label]) => [label, d.snapshot?.[k]])} />
+            <Readings rows={SNAPSHOT_FIELDS.map(([k, label]) => [label, k === "v3_storage_config" ? storageSetupLabel(d.snapshot?.[k]) : d.snapshot?.[k]])} />
           </Card>
           {(["os", "recording"] as const).map((role) => (
             <Card key={role} title={role === "os" ? "OS drive" : "Recording drive"}>
@@ -265,7 +283,7 @@ export default function VisitDetailPage() {
           <ul className="mt-1 space-y-1 text-sm">
             {d.updates.map((u) => (
               <li key={u.id}>
-                <span className="text-xs text-ink-muted">{formatDateTime(u.created_at)} · {u.author?.full_name || u.author?.email}</span>
+                <span className="text-xs text-ink-muted">{formatDisplayDate(u.created_at)} · {u.author?.full_name || u.author?.email}</span>
                 <div>{u.body}</div>
               </li>
             ))}
@@ -292,7 +310,7 @@ export default function VisitDetailPage() {
         <Card title="Admin actions">
           <div className="flex flex-wrap items-center gap-2">
             {isDeleted ? (
-              <Button size="sm" disabled={busy} onClick={() => void run("Restored.", () => restoreVisits([v.id]))}>Restore from recycle bin</Button>
+              <Button size="sm" disabled={busy} onClick={() => void run("Restored.", () => restoreVisits([v.id]))}>Restore from Recycle Bin</Button>
             ) : (
               <>
                 {v.is_jordan && v.status === "monitoring" && (
@@ -309,7 +327,7 @@ export default function VisitDetailPage() {
                     Grant 24-hour edit exception
                   </Button>
                 )}
-                <Button size="sm" variant="destructive" disabled={busy} onClick={() => void run("Moved to the recycle bin.", () => softDeleteVisits([v.id]))}>Move to recycle bin</Button>
+                <Button size="sm" variant="destructive" disabled={busy} onClick={() => setRemoving(true)}>Move to Recycle Bin</Button>
               </>
             )}
           </div>
@@ -334,7 +352,7 @@ export default function VisitDetailPage() {
         <ul className="space-y-1 text-sm">
           {d.events.map((e) => (
             <li key={e.id}>
-              <span className="text-xs text-ink-muted">{formatDateTime(e.occurred_at)}</span> · {e.event_kind.replaceAll("_", " ")}:{" "}
+              <span className="text-xs text-ink-muted">{formatDisplayDate(e.occurred_at)}</span> · {e.event_kind.replaceAll("_", " ")}:{" "}
               {e.from_status ?? "—"} → {e.to_status}
               {e.reason ? ` (${e.reason})` : ""}
             </li>
@@ -342,7 +360,7 @@ export default function VisitDetailPage() {
         </ul>
         {d.exceptions.length > 0 && (
           <p className="mt-2 text-xs text-ink-muted">
-            Edit exceptions: {d.exceptions.map((x) => `granted ${formatDateTime(x.granted_at)}, ends ${formatDateTime(x.expires_at)}`).join("; ")}
+            Edit exceptions: {d.exceptions.map((x) => `granted ${formatDisplayDate(x.granted_at)}, ends ${formatDisplayDate(x.expires_at)}`).join("; ")}
           </p>
         )}
       </Card>

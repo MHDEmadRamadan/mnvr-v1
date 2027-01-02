@@ -6,7 +6,7 @@
  * whether an Edit button appears) is a convenience only; the server re-checks.
  */
 
-export const NOT_RECORDED = "Not Recorded";
+export const NOT_RECORDED = "Not recorded";
 
 /** The new Visits screens stay hidden unless NEXT_PUBLIC_VISITS_V2 is "1" or "true". */
 export function isVisitsV2Enabled(value: string | undefined = process.env.NEXT_PUBLIC_VISITS_V2): boolean {
@@ -14,11 +14,18 @@ export function isVisitsV2Enabled(value: string | undefined = process.env.NEXT_P
   return v === "1" || v === "true";
 }
 
-/** A reading that was not recorded (NULL) is shown as "Not Recorded" — never guessed. */
+/** A reading that was not recorded (NULL) is shown as "Not recorded" — never guessed. */
 export function formatReading(value: unknown): string {
   if (value === null || value === undefined) return NOT_RECORDED;
   if (typeof value === "string" && value.trim() === "") return NOT_RECORDED;
   return String(value);
+}
+
+/** What the stored storage setups are called on screen. */
+export const V3_STORAGE_SETUPS = { emmc_ssd: "eMMC + SSD", ssd128_msata: "SSD 128 + mSATA", emmc_msata: "eMMC + mSATA" } as const;
+
+export function storageSetupLabel(value: unknown): unknown {
+  return V3_STORAGE_SETUPS[value as keyof typeof V3_STORAGE_SETUPS] ?? value;
 }
 
 export type VisitStatus = "monitoring" | "resolved" | "closed";
@@ -355,7 +362,7 @@ export type VisitAccessInput = {
 export function visitEditAccess(input: VisitAccessInput): { canEdit: boolean; reason: string } {
   const { visit, isAdmin, userId } = input;
   const now = (input.now ?? new Date()).getTime();
-  if (visit.deleted_at) return { canEdit: false, reason: "This visit is in the recycle bin." };
+  if (visit.deleted_at) return { canEdit: false, reason: "This visit is in the Recycle Bin." };
   if (isAdmin) return { canEdit: true, reason: "Admin" };
   if (!userId || visit.technician_id !== userId) return { canEdit: false, reason: "Only the visit's technician or an Admin can edit it." };
   if (!visit.is_jordan && visit.status === "resolved" && visit.edit_window_ends_at && now < Date.parse(visit.edit_window_ends_at)) {

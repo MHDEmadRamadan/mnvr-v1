@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisitForm } from "@/components/visits/VisitForm";
-import { ErrorNote, VisitsSwitchedOff } from "@/components/visits/VisitsCommon";
+import { ErrorNote, LoadingBlocks, VisitsSwitchedOff } from "@/components/visits/VisitsCommon";
 import { VisitFormError, buildVisitPayload, emptyVisitForm, isVisitsV2Enabled, type VisitFormState } from "@/lib/visits/visit-model";
 import { VisitApiError, createVisit, loadLookups, type VisitLookups } from "@/lib/visits/visits-api";
 
@@ -68,8 +68,8 @@ export default function NewVisitPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader title="New maintenance visit" description="Only the IMEI and “Jordan Team informed” are required. Anything left empty is shown as “Not Recorded”. Save completes the visit, so save when the device is working." />
+    <div className="max-w-5xl space-y-4">
+      <PageHeader title="New maintenance visit" description="Only the IMEI and “Jordan Team informed” are required. Anything left empty is shown as “Not recorded”. Save completes the visit, so save when the device is working." />
       <div ref={topRef} className="scroll-mt-20" />
       <ErrorNote text={error} />
       {savedEarlier && (
@@ -99,7 +99,7 @@ export default function NewVisitPage() {
           <VisitForm mode="create" initial={emptyVisitForm()} lookups={lookups} busy={busy} onSubmit={submit} onCancel={() => router.push("/visits")} />
         </fieldset>
       ) : (
-        !error && <p className="text-sm text-ink-muted">Loading…</p>
+        !error && <LoadingBlocks label="Loading the form" />
       )}
     </div>
   );

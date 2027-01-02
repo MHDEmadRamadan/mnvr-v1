@@ -46,8 +46,8 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
 
   const d4 = visitOf("TEST-VC4-IMEI-0004", "test.tech1@example.invalid");
   await t.goto(APP + "/visits/" + d4); await settle(t);
-  const nr = await t.getByText("Not Recorded", { exact: true }).count();
-  rec("V2", "a reading never recorded is shown as “Not Recorded”", nr > 0, `${nr} fields`);
+  const nr = await t.getByText("Not recorded", { exact: true }).count();
+  rec("V2", "a reading never recorded is shown as “Not recorded”", nr > 0, `${nr} fields`);
   await t.screenshot({ path: shots + "/vc5-detail-not-recorded.jpg", type: "jpeg", quality: 70, fullPage: true });
 
   // Unknown IMEI needs explicit confirmation.
@@ -112,11 +112,11 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
 
   // Admin: recycle bin round trip on the visit created above.
   await a.goto(APP + "/visits/" + newId); await settle(a);
-  await a.getByRole("button", { name: "Move to recycle bin" }).click();
-  await a.getByText("Moved to the recycle bin.").waitFor({ timeout: 10000 }).catch(() => {});
+  await a.getByRole("button", { name: "Move to Recycle Bin" }).click(); await a.getByRole("dialog").getByRole("button", { name: "Move to Recycle Bin" }).click();
+  await a.getByText("Moved to the Recycle Bin.").waitFor({ timeout: 10000 }).catch(() => {});
   const del = sql(`select deleted_at is not null from visits where id='${newId}'`);
   await a.goto(APP + "/visits"); await settle(a);
-  await a.getByRole("button", { name: "Recycle bin" }).click(); await settle(a);
+  await a.getByRole("button", { name: "Recycle Bin" }).click(); await settle(a);
   const inBin = (await a.textContent("body")).includes(NEW_IMEI);
   await a.getByRole("row", { name: new RegExp(NEW_IMEI) }).getByRole("button", { name: "Restore" }).click();
   await a.waitForTimeout(1500);
@@ -125,7 +125,7 @@ const settle = (p) => p.waitForLoadState("networkidle").then(() => p.waitForTime
 
   // Technician cannot see the recycle bin control.
   await t.goto(APP + "/visits"); await settle(t);
-  rec("V11", "technician has no recycle-bin control", (await t.getByRole("button", { name: "Recycle bin" }).count()) === 0);
+  rec("V11", "technician has no recycle-bin control", (await t.getByRole("button", { name: "Recycle Bin" }).count()) === 0);
 
   rec("V12", "no uncaught page errors", T.errors.length + A.errors.length === 0, [...T.errors, ...A.errors].join(" | ").slice(0, 200));
   await browser.close();
