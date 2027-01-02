@@ -12,11 +12,12 @@ updates:
       small-updates: { update-types: [minor, patch] }
     ignore:
       # Next.js, React and Playwright move together and by hand (Playwright also changes the reference pictures).
-      - { dependency-name: next }
-      - { dependency-name: eslint-config-next }
-      - { dependency-name: react }
-      - { dependency-name: react-dom }
-      - { dependency-name: "@playwright/test" }
+      # Keep update-types on each line: without it GitHub also skips the security updates of that package.
+      - { dependency-name: next, update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: eslint-config-next, update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: react, update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: react-dom, update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: "@playwright/test", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
       - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
